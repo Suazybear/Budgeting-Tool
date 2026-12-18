@@ -463,7 +463,17 @@ input[type=file] { display: none; }
 .view.active > :nth-child(4) { animation-delay: .15s; }
 .view.active > :nth-child(5) { animation-delay: .2s; }
 .view.active > :nth-child(n+6) { animation-delay: .25s; }
-#setupBody.step-in { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+/* setup: the welcome card glides in, then each screen's heading and fields arrive one after another */
+.setup-card.intro { animation: cardIn .9s cubic-bezier(.16,1,.3,1) both; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(48px) scale(.96); } }
+#setupBody .wd { display: inline-block; animation: wordIn .7s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i) * 70ms + var(--d, 0ms)); }
+@keyframes wordIn { from { opacity: 0; transform: translateY(.45em); filter: blur(6px); } }
+#setupBody .st { animation: stepIn .55s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i) * 55ms + var(--d, 0ms)); }
+@keyframes stepIn { from { opacity: 0; transform: translateX(var(--dx, 22px)); } }
+#setupBody[data-dir="back"] { --dx: -22px; }
+#setupBody[data-dir="up"] { --dx: 0px; }
+#setupBody[data-dir="up"] .st { animation-name: rise; }
+.setup-live.pop { animation: rise .4s cubic-bezier(.16,1,.3,1) both; }
 .panel { animation: rise .3s cubic-bezier(.2,.8,.2,1) both; }
 /* Appearance switch in the account menu */
 .theme-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: 13px; color: var(--text-2); }
@@ -2245,7 +2255,7 @@ input[type=file] { display: none; }
     step = 0;
     $("app").style.display = "none";
     setupEl.hidden = false;
-    renderStep();
+    renderStep("intro");
   }
   function closeSetup() { setupEl.hidden = true; $("app").style.display = ""; }
 
@@ -2362,10 +2372,12 @@ input[type=file] { display: none; }
         row("Travel savings", sd.travelOn ? "On, plan trips next" : "Off") + '</div>';
     }
   };
-  function renderStep() {
+  // dir: "fwd" / "back" slides the new screen in from that side, "intro" is the first open,
+  // "reveal" only animates fields that just appeared (e.g. after answering Yes); no dir = no motion
+  function renderStep(dir) {
     var name = STEPS[step], last = STEPS.length - 1;
     setupBody.innerHTML = SCREENS[name]() + (LIVE[name] ? '<div class="setup-live" id="setupLive"></div>' : "");
-    setupBody.classList.remove("step-in"); void setupBody.offsetWidth; setupBody.classList.add("step-in");
+    if (dir) animateStep(dir);
     refreshLive();
     $("setupBar").style.width = (step / last * 100) + "%";
     text("setupStepNo", step < last ? "Step " + (step + 1) + " of " + last : "Done");
@@ -2375,7 +2387,26 @@ input[type=file] { display: none; }
     $("setupNext").textContent = step < last ? "Continue" : firstRun ? "Go to my dashboard" : "Save changes";
     window.scrollTo(0, 0);
   }
-  function refreshLive() { var l = $("setupLive"); if (l) l.innerHTML = LIVE[STEPS[step]](); }
+  function refreshLive() {
+    var l = $("setupLive");
+    if (!l) return;
+    var was = l.innerHTML;
+    l.innerHTML = LIVE[STEPS[step]]();
+    if (!was && l.innerHTML) { l.classList.remove("pop"); void l.offsetWidth; l.classList.add("pop"); }   // glides in when it first shows
+  }
+  function animateStep(dir) {
+    var intro = dir === "intro", i = 0;
+    setupBody.dataset.dir = intro ? "up" : dir;
+    setupBody.style.setProperty("--d", intro ? "380ms" : "0ms");   // the welcome waits for its card to land
+    if (intro) { var card = setupEl.querySelector(".setup-card"); card.classList.remove("intro"); void card.offsetWidth; card.classList.add("intro"); }
+    if (dir !== "reveal") {
+      var h = setupBody.querySelector("h1");   // heading: word by word
+      if (h) h.innerHTML = h.textContent.split(" ").map(function (w) { return '<span class="wd" style="--i:' + (i++) + '">' + esc(w) + "</span>"; }).join(" ");
+      i = Math.max(2, Math.ceil(i * 0.8));
+    }
+    var items = setupBody.querySelectorAll(dir === "reveal" ? ".fields > *" : ".lead, .fields > *, .choices, .s-cat, .s-actions, .sum-row, .secondary-link, .setup-live");
+    items.forEach(function (el) { el.classList.add("st"); el.style.setProperty("--i", i++); });
+  }
   function validate() {
     var s = sd;
     switch (STEPS[step]) {
@@ -2435,10 +2466,10 @@ input[type=file] { display: none; }
   $("setupNext").addEventListener("click", function () {
     var err = validate();
     if (err) { text("setupErr", err); return; }
-    if (step === STEPS.length - 1) finishSetup(); else { step++; renderStep(); }
+    if (step === STEPS.length - 1) finishSetup(); else { step++; renderStep("fwd"); }
   });
   $("setupBack").addEventListener("click", function () {
-    if (step > 0) { step--; renderStep(); }
+    if (step > 0) { step--; renderStep("back"); }
     else if (!firstRun) { closeSetup(); go(); }
   });
   setupBody.addEventListener("input", function (e) {
@@ -2447,7 +2478,7 @@ input[type=file] { display: none; }
     else if (d.d) {
       var ks = d.d.split("."), obj = ks.length > 1 ? sd[ks[0]] : sd, key = ks[ks.length - 1];
       obj[key] = el.type === "number" || key === "startMonth" ? numOrNull(el.value) : el.value;
-      if (d.rerender != null) { renderStep(); return; }
+      if (d.rerender != null) { renderStep("reveal"); return; }
     } else return;
     text("setupErr", "");
     refreshLive();
@@ -2455,7 +2486,7 @@ input[type=file] { display: none; }
   setupBody.addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.choice) { sd[b.dataset.choice] = b.dataset.v === "1"; renderStep(); }
+    if (b.dataset.choice) { sd[b.dataset.choice] = b.dataset.v === "1"; renderStep("reveal"); }
     else if (b.dataset.delcat != null) { sd.cats.splice(+b.dataset.delcat, 1); renderStep(); }
     else if (b.id === "addCat") {
       sd.cats.push({ id: null, name: "", limit: 0 }); renderStep();
