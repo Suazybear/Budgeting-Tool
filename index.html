@@ -640,13 +640,14 @@ input[type=file] { display: none; }
 
   // ---------- Budget profile → suggested monthly limits ----------
   // Age comes from the 401(k) page's "Your age now".
-  var PROFILE_DEFAULT = { sex: "male", housing: "alone", area: "high", car: "no", internet: "family", subs: "none", dining: "sometimes" };
+  var PROFILE_DEFAULT = { sex: "male", housing: "alone", area: "high", car: "no", internet: "family", phone: "me", subs: "none", dining: "sometimes" };
   var PROFILE_QUESTIONS = [
     { key: "sex", label: "Sex", opts: [["male", "Male"], ["female", "Female"], ["other", "Prefer not to say"]] },
     { key: "housing", label: "I live", opts: [["alone", "Alone"], ["roommates", "With roommates"], ["family", "With family"]] },
     { key: "area", label: "Cost of living where I live", opts: [["high", "High (SF, LA, NYC…)"], ["average", "Average"], ["low", "Low"]] },
     { key: "car", label: "Do you have a car?", opts: [["no", "No, public transit"], ["yes", "Yes"]] },
     { key: "internet", label: "Internet bill", opts: [["family", "Someone else pays"], ["me", "I pay"]] },
+    { key: "phone", label: "Phone bill", opts: [["family", "Someone else pays"], ["me", "I pay"]] },
     { key: "subs", label: "Subscriptions (streaming, gym…)", opts: [["none", "None"], ["few", "A few"], ["many", "Several"]] },
     { key: "dining", label: "Eating out", opts: [["rarely", "Rarely"], ["sometimes", "A few times a month"], ["often", "Most weeks"]] }
   ];
@@ -667,7 +668,7 @@ input[type=file] { display: none; }
       row("Utilities", round5({ alone: 110, roommates: 65, family: 0 }[p.housing] * f), ["utilities"]),
       row("Groceries", round5(food[sx] * f * (p.housing === "family" ? 0.5 : 1)), ["groceries", "food"]),
       row("Transportation", round5(transport), ["transportation", "public transit", "transit", "car"]),
-      row("Phone", 45, ["phone", "phone & internet"]),
+      row("Phone", p.phone === "family" ? 0 : 45, ["phone", "phone & internet"]),
       row("Internet", p.internet === "me" ? { alone: 60, roommates: 30, family: 0 }[p.housing] : 0, ["internet"]),
       row("Subscriptions", { none: 0, few: 30, many: 60 }[p.subs] || 0, ["subscriptions"]),
       row("Dining out", round5(({ rarely: 110, sometimes: 225, often: 360 }[p.dining] || 225) * f), ["dining out", "restaurants", "eating out"])
