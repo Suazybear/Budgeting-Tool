@@ -421,6 +421,7 @@ input[type=file] { display: none; }
 .trip-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
 .trip-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 86px 146px 146px 86px !important; }
 .trip-top .ow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; height: 40px; white-space: nowrap; }
+.trip.one-way .end-f { display: none; }
 .trip-top .ow input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 .trip-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
 .trip-sum .where { font-family: var(--serif); font-size: 24px; line-height: 1.1; }
@@ -1390,7 +1391,7 @@ input[type=file] { display: none; }
     return hit ? REGIONS[hit[2]] : REGIONS.other;
   }
   function parseD(iso) { return iso ? new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) : null; }
-  function tripNights(t) { var a = parseD(t.start), b = parseD(t.end); return a && b ? Math.max(0, Math.round((b - a) / 864e5)) : 0; }
+  function tripNights(t) { if (t.oneWay) return 0; var a = parseD(t.start), b = parseD(t.end); return a && b ? Math.max(0, Math.round((b - a) / 864e5)) : 0; }
   function tripCalc(t) {
     var r = destInfo(t), nights = tripNights(t), n = t.travelers, start = parseD(t.start);
     var m = start ? start.getMonth() : -1, peak = m === 5 || m === 6 || m === 7 || m === 11;   // summer and December cost more
@@ -1431,7 +1432,7 @@ input[type=file] { display: none; }
   }
   function hotelsUrl(t) {
     return "https://www.booking.com/searchresults.html?ss=" + encodeURIComponent(t.place.trim()) +
-      (t.start ? "&checkin=" + t.start : "") + (t.end ? "&checkout=" + t.end : "") + "&group_adults=" + t.travelers + "&no_rooms=1";
+      (t.start ? "&checkin=" + t.start : "") + (t.end && !t.oneWay ? "&checkout=" + t.end : "") + "&group_adults=" + t.travelers + "&no_rooms=1";
   }
   var ICON_OUT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
   function tripLine(key, name, extra) {
@@ -1457,7 +1458,7 @@ input[type=file] { display: none; }
           '<label class="field ap">To<input type="text" data-f="to" data-ac placeholder="Where you\'re going" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>' +
           '<label class="field">Travelers<input type="number" min="1" max="20" step="1" data-f="travelers"></label>' +
           '<label class="field">Leave<input type="date" data-f="start"></label>' +
-          '<label class="field"><span data-o="endLbl">Return</span><input type="date" data-f="end"></label>' +
+          '<label class="field end-f">Return<input type="date" data-f="end"></label>' +
           '<label class="ow"><input type="checkbox" data-f="oneWay">One way</label>' +
         '</div>' +
         '<div class="links"><a data-link="flights" target="_blank" rel="noopener">Check flights' + ICON_OUT + '</a><a data-link="hotels" target="_blank" rel="noopener">Check hotels' + ICON_OUT + '</a></div>' +
@@ -1484,10 +1485,10 @@ input[type=file] { display: none; }
     });
     function why(key, s) { card.querySelector('[data-line="' + key + '"] .why').innerHTML = s; }
     var estTag = function (k) { return t[k] === null ? ' <span class="est">· estimate</span>' : ""; };
-    card.querySelector('[data-o="endLbl"]').textContent = t.oneWay ? "Stay until" : "Return";
+    card.classList.toggle("one-way", t.oneWay);
     why("flight", money(c.lines.flight) + (t.oneWay ? " · one way per person" : " · round trip per person") + (n > 1 ? " × " + n : "") +
       (t.flight === null ? ' <span class="est">· typical ' + (c.peak ? "peak-season " : "") + "fare to " + esc(c.r.label) + ", check for the real price</span>" : ""));
-    why("nightly", money(c.lines.hotel) + " · per night × " + plural(c.nights, "night") + estTag("nightly"));
+    why("nightly", t.oneWay ? "not counted on a one way trip (no return date)" : money(c.lines.hotel) + " · per night × " + plural(c.nights, "night") + estTag("nightly"));
     var perDay = c.nights ? c.lines.food / c.nights : 0;
     why("food", "total for the trip" + (c.nights ? " · about " + money(perDay) + " a day" + (n > 1 ? " (" + money(perDay / n) + " per person)" : "") : "") + estTag("food"));
     why("fun", "total for the trip" + estTag("fun"));
@@ -1495,7 +1496,8 @@ input[type=file] { display: none; }
     card.querySelector("[data-cush]").textContent = money(c.cushion) + " for surprises";
     var fromNm = t.fromPlace.trim().split(",")[0], toNm = t.place.trim();
     card.querySelector(".where").textContent = fromNm && toNm ? fromNm + " to " + toNm : toNm || fromNm || "New trip";
-    card.querySelector(".when").textContent = t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler") + (t.oneWay ? " · one way" : "")
+    card.querySelector(".when").textContent = t.oneWay ? (t.start ? longDate(t.start) + " · one way · " + plural(n, "traveler") : "Pick your date to estimate the trip")
+      : t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler")
       : "Pick your dates to estimate the trip";
     card.querySelector('[data-link="flights"]').href = flightsUrl(t);
     card.querySelector('[data-link="hotels"]').href = hotelsUrl(t);
