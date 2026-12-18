@@ -2041,7 +2041,7 @@ input[type=file] { display: none; }
       undated ? plural(undated, "trip") + " without dates (not counted yet)" : ""].filter(Boolean).join(" · ") + '</div>' : "");
     text("tTotal", money(yTot)); text("tTotalD", plural(yr.length, "trip") + " this year");
     text("tSavedD", yTot > 0 ? pct(Math.min(100, ySaved / yTot * 100)) + " of the way" : "Money already in your travel fund");
-    text("tLeft", money(yLeft)); text("tLeftD", yTot > 0 && yLeft <= 0 ? "You're all set" : "For this year's trips");
+    text("tLeft", money(yLeft)); text("tLeftD", yTot > 0 && yLeft <= 0 ? "You're all set. Safe travels!" : "For this year's trips");
     $("tMeterFill").style.width = (yTot > 0 ? Math.min(100, ySaved / yTot * 100) : 0) + "%";
     text("tMonthly", money(tm) + "/mo");
     text("tMonthlyD", tm > 0 ? "Roughly what to set aside so each trip is paid for by about " + BOOK_AHEAD + " months before you leave, when most people book. It's added to your budget as \"Travel savings\"."
