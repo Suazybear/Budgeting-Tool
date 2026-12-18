@@ -1489,7 +1489,8 @@ input[type=file] { display: none; }
     why("fun", "total for the trip" + estTag("fun"));
     why("rides", "airport rides, taxis, transit" + estTag("rides"));
     card.querySelector("[data-cush]").textContent = money(c.cushion) + " for surprises";
-    card.querySelector(".where").textContent = (t.place.trim() || "New trip") + (t.fromPlace.trim() ? " from " + t.fromPlace.trim().split(",")[0] : "");
+    var fromNm = t.fromPlace.trim().split(",")[0], toNm = t.place.trim();
+    card.querySelector(".where").textContent = fromNm && toNm ? "From " + fromNm + " to " + toNm : toNm || (fromNm ? "From " + fromNm : "New trip");
     card.querySelector(".when").textContent = t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler")
       : "Pick your dates to estimate the trip";
     card.querySelector('[data-link="flights"]').href = flightsUrl(t);
