@@ -1440,7 +1440,6 @@ input[type=file] { display: none; }
   var openTrips = {};   // which trip cards are expanded (not saved)
   function renderTrips() {
     var el = $("trips");
-    if (state.trips.length === 1) openTrips[state.trips[0].id] = true;
     if (!state.trips.length) { el.innerHTML = '<p class="trips-empty">No trips yet. Add one, like "Cancún, Mexico" in June, to see what it will cost.</p>'; return; }
     el.innerHTML = state.trips.map(function (t) {
       return '<div class="trip' + (openTrips[t.id] ? " open" : "") + '" data-id="' + esc(t.id) + '">' +
