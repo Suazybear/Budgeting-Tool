@@ -476,7 +476,7 @@ input[type=file] { display: none; }
           <div class="hero-sub" id="leftoverSub"></div>
           <details class="mini" id="leftDetails"><summary>Details</summary><div id="leftNote"></div></details>
           <div class="hero2" id="leftMonthlyBox">
-            <div class="hero-label">Monthly average left</div>
+            <div class="hero-label">Monthly average left so far</div>
             <div class="hero hero-sm" id="leftMonthly">$0</div>
             <div class="hero-sub" id="leftMonthlySub"></div>
           </div>
@@ -1255,7 +1255,7 @@ input[type=file] { display: none; }
     show("leftDetails", avg);
     show("leftMonthlyBox", avg);
     if (avg) {   // per-paycheck estimate first, monthly average underneath
-      text("heroLabel", "Left each paycheck (est.) · " + mName);
+      text("heroLabel", "Left so far each paycheck (est.) · " + mName);
       text("leftover", money(b.left * pp));
       text("leftoverSub", P.name + " · " + money(b.income * pp) + " take-home per paycheck");
       text("leftNote", "Your monthly expenses (" + money(b.exp) + ") spread over " + P.n + " paychecks a year come to " +
@@ -1264,7 +1264,7 @@ input[type=file] { display: none; }
       $("leftMonthly").classList.toggle("neg", b.left < 0);
       text("leftMonthlySub", spentLine);
     } else {
-      text("heroLabel", "Left after expenses · " + mName);
+      text("heroLabel", "Left so far · " + mName);
       text("leftover", money(b.left));
       text("leftoverSub", spentLine);
     }
@@ -1329,7 +1329,7 @@ input[type=file] { display: none; }
     $("tMeterFill").style.width = (t.yearly > 0 ? Math.min(100, t.balance / t.yearly * 100) : 0) + "%";
 
     // --- home ---
-    text("hBudgetK", "Left after expenses · " + mName);
+    text("hBudgetK", "Left so far · " + mName);
     text("hBudget", money(b.left));
     $("hBudget").classList.toggle("neg", b.left < 0);
     text("hBudgetD", b.income > 0 ? money(b.exp) + " spent of " + money(b.income) : "Add your pre-tax salary");
