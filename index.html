@@ -418,6 +418,14 @@ input[type=file] { display: none; }
 .trip-total .v { font-family: var(--serif); font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .trip-total .d { font-size: 12px; color: var(--text-2); }
 .trip .meter { margin-top: 12px; background: var(--border); }
+.trip-top .dest { position: relative; }
+.ac { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 30; list-style: none; padding: 4px; max-height: 280px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,0.16); animation: rise .18s ease-out both; }
+.ac li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--text); font-size: 14px; }
+.ac li span { color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.ac li[aria-selected="true"], .ac li:hover { background: var(--surface-2); }
+.ac b { font-weight: 600; }
+.ac em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trips-empty { color: var(--text-2); font-size: 14px; margin: 10px 0 4px; }
 @media (max-width: 760px) {
   .trip-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -756,7 +764,6 @@ input[type=file] { display: none; }
       </div>
       <div id="trips"></div>
       <button class="add-row" id="addTrip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add trip</button>
-      <datalist id="destList"></datalist>
     </section>
   </section>
 
@@ -1302,6 +1309,8 @@ input[type=file] { display: none; }
   var DESTS = [
     ["Cancún, Mexico", "CUN", "mexico"], ["Tulum, Mexico", "TQO", "mexico"], ["Mexico City, Mexico", "MEX", "mexico"], ["Cabo San Lucas, Mexico", "SJD", "mexico"],
     ["Puerto Vallarta, Mexico", "PVR", "mexico"], ["Guadalajara, Mexico", "GDL", "mexico"], ["Oaxaca, Mexico", "OAX", "mexico"],
+    ["Playa del Carmen, Mexico", "CUN", "mexico"], ["Cozumel, Mexico", "CZM", "mexico"], ["Mérida, Mexico", "MID", "mexico"], ["Mazatlán, Mexico", "MZT", "mexico"],
+    ["Monterrey, Mexico", "MTY", "mexico"], ["Puerto Escondido, Mexico", "PXM", "mexico"], ["San Miguel de Allende, Mexico", "BJX", "mexico"],
     ["San Juan, Puerto Rico", "SJU", "caribbean"], ["Punta Cana, Dominican Republic", "PUJ", "caribbean"], ["Montego Bay, Jamaica", "MBJ", "caribbean"], ["Nassau, Bahamas", "NAS", "caribbean"], ["Aruba", "AUA", "caribbean"],
     ["Honolulu, Hawaii", "HNL", "hawaii"], ["Maui, Hawaii", "OGG", "hawaii"], ["Kauai, Hawaii", "LIH", "hawaii"],
     ["New York, NY", "JFK", "us"], ["Los Angeles, CA", "LAX", "us"], ["San Francisco, CA", "SFO", "us"], ["Las Vegas, NV", "LAS", "us"], ["Miami, FL", "MIA", "us"],
@@ -1312,7 +1321,6 @@ input[type=file] { display: none; }
     ["Tokyo, Japan", "HND", "asia"], ["Seoul, South Korea", "ICN", "asia"], ["Bangkok, Thailand", "BKK", "asia"], ["Bali, Indonesia", "DPS", "asia"], ["Manila, Philippines", "MNL", "asia"], ["Hong Kong", "HKG", "asia"],
     ["San José, Costa Rica", "SJO", "latam"], ["Lima, Peru", "LIM", "latam"], ["Bogotá, Colombia", "BOG", "latam"], ["Medellín, Colombia", "MDE", "latam"], ["Buenos Aires, Argentina", "EZE", "latam"], ["Rio de Janeiro, Brazil", "GIG", "latam"]
   ];
-  $("destList").innerHTML = DESTS.map(function (d) { return '<option value="' + esc(d[0]) + '"></option>'; }).join("");
   function destInfo(trip) {
     var p = trip.place.trim().toLowerCase(), code = trip.code;
     var hit = DESTS.filter(function (d) { return d[0].toLowerCase() === p || (code && d[1] === code); })[0];
@@ -1355,8 +1363,8 @@ input[type=file] { display: none; }
     el.innerHTML = state.trips.map(function (t) {
       return '<div class="trip" data-id="' + esc(t.id) + '">' +
         '<div class="trip-top">' +
-          '<label class="field dest">Where to<input type="text" data-f="place" list="destList" placeholder="City, country" autocomplete="off"></label>' +
-          '<label class="field">Airport<input type="text" class="code" data-f="code" maxlength="4" placeholder="CUN" autocomplete="off"></label>' +
+          '<label class="field dest">Where to<input type="text" data-f="place" placeholder="Start typing a city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>' +
+          '<label class="field">Airport<input type="text" class="code" data-f="code" maxlength="4" placeholder="Code" autocomplete="off"></label>' +
           '<label class="field">Travelers<input type="number" min="1" max="20" step="1" data-f="travelers"></label>' +
           '<label class="field">Leave<input type="date" data-f="start"></label>' +
           '<label class="field">Return<input type="date" data-f="end"></label>' +
@@ -1414,7 +1422,7 @@ input[type=file] { display: none; }
     card.querySelector('[data-o="meter"]').style.width = (c.total > 0 ? Math.min(100, t.saved / c.total * 100) : 0) + "%";
   }
   var DEST_BY_NAME = {};
-  DESTS.forEach(function (d) { DEST_BY_NAME[d[0].toLowerCase()] = d; });
+  DESTS.forEach(function (d) { DEST_BY_NAME[fold(d[0])] = d; });
   $("trips").addEventListener("input", function (e) {
     var i = e.target, card = i.closest(".trip"), k = i.dataset.f;
     if (!card || !k) return;
@@ -1422,7 +1430,7 @@ input[type=file] { display: none; }
     if (i.type === "checkbox") t[k] = i.checked;
     else if (k === "place") {
       t.place = i.value.slice(0, 80);
-      var d = DEST_BY_NAME[t.place.trim().toLowerCase()];   // picked from the list: fill in the airport
+      var d = DEST_BY_NAME[fold(t.place.trim())];   // picked from the list: fill in the airport
       if (d) { t.code = d[1]; card.querySelector('[data-f="code"]').value = d[1]; }
     }
     else if (k === "code") { t.code = i.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); }
@@ -1437,6 +1445,70 @@ input[type=file] { display: none; }
     else if (k === "saved") t.saved = Math.max(0, num(i.value));
     else t[k] = i.value === "" ? null : Math.max(0, num(i.value));   // blank = use the estimate
     fillTrip(card, false); save(); update();
+  });
+  // ---------- "Where to" suggestions: filter as you type, pick one to fill the airport ----------
+  function fold(x) { return x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function destMatches(q) {
+    q = fold(q.trim());
+    if (!q) return [];
+    var first = [], starts = [], inside = [];   // name starts with it, then any word does, then anywhere
+    DESTS.forEach(function (d) {
+      var name = fold(d[0]), words = name.split(/[\s,]+/);
+      if (d[1].toLowerCase() === q || name.indexOf(q) === 0) first.push(d);
+      else if (words.some(function (w) { return w.indexOf(q) === 0; })) starts.push(d);
+      else if (name.indexOf(q) >= 0) inside.push(d);
+    });
+    return first.concat(starts, inside).slice(0, 8);
+  }
+  var ac = null;   // { input, list, items, sel }
+  function closeAc() {
+    if (!ac) return;
+    ac.list.remove(); ac.input.setAttribute("aria-expanded", "false"); ac = null;
+  }
+  function openAc(input) {
+    var items = destMatches(input.value);
+    if (ac && ac.input !== input) closeAc();
+    if (!items.length || (items.length === 1 && fold(items[0][0]) === fold(input.value.trim()))) { closeAc(); return; }
+    if (!ac) {
+      var list = document.createElement("ul");
+      list.className = "ac"; list.setAttribute("role", "listbox");
+      input.parentNode.appendChild(list);
+      list.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep focus in the box
+      list.addEventListener("click", function (e) { var li = e.target.closest("li"); if (li) pickAc(+li.dataset.i); });
+      ac = { input: input, list: list };
+      input.setAttribute("aria-expanded", "true");
+    }
+    var q = fold(input.value.trim());
+    ac.items = items; ac.sel = 0;
+    ac.list.innerHTML = items.map(function (d, i) {
+      var name = esc(d[0]), at = fold(d[0]).indexOf(q);
+      if (at >= 0 && q) name = esc(d[0].slice(0, at)) + "<b>" + esc(d[0].slice(at, at + q.length)) + "</b>" + esc(d[0].slice(at + q.length));
+      return '<li role="option" data-i="' + i + '" aria-selected="' + (i === 0) + '"><em>' + name + '</em><span>' + d[1] + '</span></li>';
+    }).join("");
+  }
+  function moveAc(step) {
+    if (!ac) return;
+    ac.sel = (ac.sel + step + ac.items.length) % ac.items.length;
+    ac.list.querySelectorAll("li").forEach(function (li, i) { li.setAttribute("aria-selected", String(i === ac.sel)); if (i === ac.sel) li.scrollIntoView({ block: "nearest" }); });
+  }
+  function pickAc(i) {
+    if (!ac) return;
+    var d = ac.items[i], input = ac.input, card = input.closest(".trip"), t = tripOf(card);
+    t.place = d[0]; t.code = d[1];
+    input.value = d[0]; card.querySelector('[data-f="code"]').value = d[1];
+    closeAc(); fillTrip(card, false); save(); update();
+    var next = card.querySelector('[data-f="start"]'); if (next && !t.start) next.focus();
+  }
+  $("trips").addEventListener("input", function (e) { if (e.target.dataset.f === "place") openAc(e.target); });
+  $("trips").addEventListener("focusin", function (e) { if (e.target.dataset.f === "place" && e.target.value) openAc(e.target); });
+  $("trips").addEventListener("focusout", function (e) { if (ac && e.target === ac.input) closeAc(); });
+  $("trips").addEventListener("keydown", function (e) {
+    if (!ac || e.target !== ac.input) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); moveAc(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveAc(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); pickAc(ac.sel); }
+    else if (e.key === "Tab") closeAc();
+    else if (e.key === "Escape") closeAc();
   });
   $("trips").addEventListener("click", function (e) {
     var b = e.target.closest('[data-act="del"]');
