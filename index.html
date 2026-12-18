@@ -1,0 +1,1768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal budget</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f7f9; --surface: #ffffff; --surface-2: #f3f4f6; --border: rgba(11,11,11,0.10);
+  --text: #191919; --text-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --s1: #257de0; --s2: #f47230; --accent: #257de0; --accent-ink: #ffffff; --accent-soft: rgba(37,125,224,0.10);
+  --bad: #c42b2c; --bad-bg: #fdecec; --input-bg: #ffffff;
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 1px 8px rgba(0,0,0,0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --border: rgba(255,255,255,0.10);
+    --text: #efefef; --text-2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --s1: #338ced; --s2: #e76624; --accent: #338ced; --accent-soft: rgba(51,140,237,0.16);
+    --bad: #eb6263; --bad-bg: #3a1c1c; --input-bg: #111111; --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+.narrow { max-width: 820px; margin: 0 auto; }
+
+/* Header + nav */
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.brand { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+.brand:hover { text-decoration: none; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.saved { color: var(--text-2); font-size: 12px; margin-right: 4px; transition: opacity .3s; }
+nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 22px; border-bottom: 1px solid var(--border); }
+nav.tabs a { color: var(--text-2); padding: 9px 12px; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav.tabs a:hover { color: var(--text); text-decoration: none; }
+nav.tabs a.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.view { display: none; }
+.view.active { display: block; }
+.page-title { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.page-sub { color: var(--text-2); margin: 0 0 20px; font-size: 14px; }
+
+button {
+  font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 7px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+}
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+button.primary:hover { filter: brightness(1.07); background: var(--accent); }
+button.ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+button.ghost:hover { color: var(--bad); background: var(--surface-2); }
+button.icon { padding: 6px; justify-content: center; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font-size: 16px; margin: 0 0 4px; }
+.card .hint { color: var(--text-2); font-size: 13px; margin: 0 0 16px; }
+
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.money, .pct, .plain { position: relative; display: flex; align-items: center; }
+.money::before { content: "$"; position: absolute; left: 10px; color: var(--text-2); pointer-events: none; }
+.pct::after { content: "%"; position: absolute; right: 10px; color: var(--text-2); pointer-events: none; }
+input[type=number], input[type=text], input[type=date] {
+  font: inherit; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.money input { padding-left: 22px; }
+.pct input { padding-right: 26px; }
+/* plain number boxes: no up/down arrows anywhere */
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+/* Home */
+.home-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+a.home-card { display: flex; flex-direction: column; gap: 6px; color: var(--text); transition: border-color .15s, transform .15s; }
+a.home-card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.home-card .ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+.home-card .t { font-weight: 600; }
+.home-card .k { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.home-card .v { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.home-card .v.neg { color: var(--bad); }
+.home-card .d { font-size: 13px; color: var(--text-2); }
+.home-card .go { margin-top: 12px; font-size: 13px; color: var(--accent); font-weight: 500; }
+
+/* Budget: pay period + profile */
+.period-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.period-label { font-size: 13px; color: var(--text-2); }
+.select-wrap { position: relative; display: inline-flex; }
+.select-wrap::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(45deg); pointer-events: none; }
+.select-wrap select {
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 34px 7px 12px; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.select-wrap select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.profile-btn { margin-left: auto; font-size: 13px; color: var(--text-2); }
+.profile-btn:hover { color: var(--text); }
+
+/* Budget profile dialog */
+#profileDlg {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,0.18);
+}
+#profileDlg::backdrop { background: rgba(0,0,0,0.35); }
+#profileDlg form { padding: 20px; }
+.dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dlg-head h2 { font-size: 18px; margin: 0 0 2px; }
+.dlg-head .hint { color: var(--text-2); font-size: 13px; margin: 0; }
+.survey { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 18px 0; }
+label.field { min-width: 0; }
+label.field .select-wrap, label.field .select-wrap select { width: 100%; }
+label.field .select-wrap select { font-weight: 400; background: var(--input-bg); padding-top: 8px; padding-bottom: 8px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 6px; }
+.field.wide { grid-column: span 2; }
+@media (max-width: 420px) { .field.wide { grid-column: auto; } }
+#stateRateWrap { width: 84px; }
+.suggest { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.suggest-head { font-size: 12px; color: var(--text-2); font-weight: 600; margin-bottom: 6px; }
+.sg-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.sg-row .was { color: var(--text-2); font-size: 12px; margin-right: 8px; text-decoration: line-through; }
+.sg-row.zero { color: var(--text-2); }
+.suggest-total { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+.suggest-total .left { font-weight: 400; color: var(--text-2); }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (max-width: 520px) { .survey { grid-template-columns: 1fr; } }
+
+/* Budget: top card */
+.top-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; align-items: center; }
+@media (max-width: 640px) { .top-card { grid-template-columns: 1fr; gap: 18px; } }
+.big-input input { font-size: 22px; font-weight: 600; padding: 10px 12px 10px 26px; }
+.big-input.money::before { font-size: 22px; left: 11px; }
+.takehome { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.th-label { font-size: 12px; color: var(--text-2); }
+.th-value { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.th-monthly { margin-top: 8px; background: var(--accent-soft); }
+details.mini { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+details.mini summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; user-select: none; }
+details.mini summary::-webkit-details-marker { display: none; }
+details.mini summary::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin: -3px 0 0 2px; transition: transform .15s; }
+details.mini[open] summary::after { transform: rotate(-135deg); margin-top: 2px; }
+details.mini summary:hover { color: var(--text); }
+details.mini > div { margin-top: 4px; line-height: 1.4; }
+.hero-label { font-size: 13px; color: var(--text-2); }
+.hero { font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+.hero.hero-sm { font-size: 34px; }
+.hero.neg { color: var(--bad); }
+.hero-sub { color: var(--text-2); font-size: 13px; }
+.hero2 { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.meter { height: 8px; border-radius: 4px; background: var(--surface-2); margin-top: 18px; overflow: hidden; grid-column: 1 / -1; }
+.meter div { height: 100%; background: var(--s1); border-radius: 4px; transition: width .25s; }
+.meter.over div { background: var(--bad); }
+.alert { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-size: 13px; gap: 8px; align-items: flex-start; grid-column: 1 / -1; }
+.alert.show { display: flex; }
+
+/* Budget: expenses */
+.exp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.month { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; }
+.month span { min-width: 120px; text-align: center; }
+.expenses { display: flex; flex-direction: column; gap: 8px; }
+.exp-row, .exp-cols { display: grid; grid-template-columns: 32px minmax(0, 1fr) 128px 128px 54px 36px; gap: 8px; align-items: center; }
+.exp-cols { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+.exp-cols span:nth-child(n+3) { text-align: left; padding-left: 2px; }
+.exp-cols span.r { text-align: right; }
+.exp-row .share { font-size: 12px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.exp-row .share.over { color: var(--bad); font-weight: 600; }
+.spent {
+  display: flex; align-items: center; gap: 2px; padding: 8px 10px; border-radius: 8px; min-width: 0; width: 100%;
+  background: var(--surface-2); border: 1px solid transparent; font: inherit; color: var(--text); cursor: pointer; text-align: left;
+}
+.spent:hover { border-color: var(--border); background: var(--surface-2); }
+.spent .cur { color: var(--text-2); margin-right: 4px; }
+.spent.over { color: var(--bad); font-weight: 600; }
+.spent.static { cursor: default; }
+.spent.static:hover { border-color: transparent; }
+.k4-btn { justify-content: center; font-size: 13px; padding: 8px 10px; }
+.chev { color: var(--text-2); border-color: transparent; background: transparent; }
+.chev svg { transition: transform .15s; }
+.cat.open .chev svg, .yr.open .chev svg { transform: rotate(90deg); }
+.chev.has { color: var(--accent); }
+.cat-sub { margin: 4px 0 0 40px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.cat-sub b { color: var(--text); font-weight: 600; }
+.panel { margin: 8px 0 6px 40px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.panel .ph { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.entries { display: flex; flex-direction: column; margin-bottom: 10px; }
+.entry { display: grid; grid-template-columns: 64px 1fr auto 32px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.entry:last-child { border-bottom: none; }
+.entry .dt { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.entry .nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry .nt.empty { color: var(--text-2); }
+.entry .am { font-weight: 600; font-variant-numeric: tabular-nums; }
+.entry button { padding: 4px; }
+.entry-add { display: grid; grid-template-columns: 150px 1fr 120px auto; gap: 8px; align-items: center; }
+.empty-msg { font-size: 13px; color: var(--text-2); margin-bottom: 10px; }
+.k4 .ic4 { width: 32px; height: 32px; display: grid; place-items: center; color: var(--accent); }
+.k4 .name { font-weight: 500; padding: 0 2px; }
+.divider { height: 1px; background: var(--border); }
+.add-row { margin-top: 12px; }
+.total-line { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  /* name on its own line, Spent + Budget limit side by side underneath */
+  .exp-row, .exp-cols { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 30px; gap: 6px; }
+  .exp-row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .exp-row > :nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
+  .exp-row > :nth-child(3) { grid-column: 2; grid-row: 2; }
+  .exp-row > :nth-child(4) { grid-column: 3; grid-row: 2; }
+  .exp-row > :nth-child(6) { grid-column: 4; grid-row: 1; }
+  .exp-cols > :nth-child(2) { display: none; }
+  .exp-cols > :nth-child(3) { grid-column: 2; }
+  .exp-cols > :nth-child(4) { grid-column: 3; }
+  .exp-row .share, .exp-cols .share-h { display: none; }
+  .expenses { gap: 14px; }
+  .cat-sub { margin-left: 34px; }
+  .panel { margin-left: 0; }
+  .entry-add { grid-template-columns: 1fr 1fr; }
+  .entry-add .note { grid-column: 1 / -1; grid-row: 1; }
+  .entry-add button { grid-column: 1 / -1; justify-content: center; }
+}
+
+/* 401(k) year by year */
+.yr-cols, .yr-row { display: grid; grid-template-columns: 32px 124px minmax(110px, 1fr) 1fr 1fr 1.2fr 1.2fr 36px; gap: 10px; align-items: center; }
+.yr-cols { font-size: 12px; color: var(--text-2); margin: 14px 0 6px; }
+.yr-cols .r, .yr-row .num { text-align: right; }
+.yr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.yr:last-child { border-bottom: none; }
+.yr-row .num { font-variant-numeric: tabular-nums; font-size: 14px; }
+.yr-row .num.strong { font-weight: 700; }
+.yr-row .lbl { display: none; }
+.yr-year { display: flex; flex-direction: column; line-height: 1.2; }
+.yr-year b { font-size: 15px; white-space: nowrap; }
+.yr-year small { color: var(--text-2); font-size: 12px; }
+.months { margin: 10px 0 4px 42px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.months table td, .months table th { padding: 6px 12px; }
+.months td input { width: 120px; padding: 5px 8px 5px 20px; text-align: right; }
+.months .money::before { left: 8px; }
+.months td .money { display: inline-flex; }
+.months tfoot td { font-weight: 700; background: var(--surface-2); border-top: 1px solid var(--border); }
+.months-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--text-2); background: var(--surface-2); flex-wrap: wrap; }
+.months-foot button { font-size: 12px; padding: 4px 10px; }
+@media (max-width: 720px) {
+  .yr-cols { display: none; }
+  .yr-row { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 28px; row-gap: 8px; }
+  .yr-row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .yr-row > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .yr-row > :nth-child(3) { grid-column: 3; grid-row: 1; }
+  .yr-row > :nth-child(4) { grid-column: 2; grid-row: 2; }
+  .yr-row > :nth-child(5) { grid-column: 3; grid-row: 2; }
+  .yr-row > :nth-child(6) { grid-column: 2; grid-row: 3; }
+  .yr-row > :nth-child(7) { grid-column: 3; grid-row: 3; }
+  .yr-row > :nth-child(8) { grid-column: 4; grid-row: 1; }
+  .yr-row .num { text-align: left; }
+  .yr-row .lbl { display: block; font-size: 11px; color: var(--text-2); font-weight: 400; }
+  .months { margin-left: 0; overflow-x: auto; }
+  .months td input { width: 96px; }
+}
+
+/* Stat tiles */
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 18px 0 8px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.stat .k { font-size: 12px; color: var(--text-2); }
+.stat .v { font-size: 20px; font-weight: 700; margin-top: 2px; letter-spacing: -0.01em; }
+.stat .d { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+
+/* Charts */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ln { width: 14px; height: 2px; border-radius: 1px; }
+.legend .ln.dash { background: repeating-linear-gradient(90deg, var(--text-2) 0 4px, transparent 4px 7px) !important; }
+.chart { position: relative; width: 100%; margin-top: 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.chart text.end { font-size: 12px; fill: var(--text); font-weight: 600; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .1s;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12px; min-width: 160px; font-variant-numeric: tabular-nums;
+}
+.tip .t { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.tip .r b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 12px; }
+details.table-view { margin-top: 10px; font-size: 13px; }
+details.table-view summary { cursor: pointer; color: var(--text-2); user-select: none; }
+.tbl-wrap { max-height: 280px; overflow: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; color: var(--text-2); font-size: 12px; }
+tr:last-child td { border-bottom: none; }
+
+.note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
+footer { color: var(--text-2); font-size: 12px; text-align: center; margin-top: 28px; }
+input[type=file] { display: none; }
+
+/* Account menu */
+.acct { position: relative; }
+.acct-btn { padding: 4px 10px 4px 4px; border-radius: 999px; font-weight: 500; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 200px; z-index: 20; display: flex; flex-direction: column; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.14); }
+.acct-menu[hidden] { display: none; }
+.acct-menu button { border: none; background: transparent; width: 100%; border-radius: 8px; }
+.acct-menu button:hover { background: var(--surface-2); }
+.acct-menu .danger { color: var(--bad); }
+.acct-menu .divider { margin: 4px 0; }
+
+/* Setup */
+.setup { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; }
+.setup[hidden] { display: none; }
+.setup-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+@media (max-width: 480px) { .setup { padding: 20px 12px; } .setup-card { padding: 20px; } }
+.setup-top { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 12px; color: var(--text-2); }
+.setup-progress { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.setup-progress div { height: 100%; background: var(--accent); border-radius: 3px; transition: width .25s; }
+.setup h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.02em; line-height: 1.2; }
+.setup .lead { color: var(--text-2); margin: 0 0 22px; font-size: 14px; }
+.setup .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.setup .full { grid-column: 1 / -1; }
+@media (max-width: 480px) { .setup .fields { grid-template-columns: 1fr; } }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.choice { justify-content: center; padding: 14px; font-weight: 600; border-radius: 12px; }
+.choice.on, .choice.on:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.setup-live { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
+.setup-live:empty { display: none; }
+.setup-live b { font-size: 17px; }
+.setup-err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 14px 0 0; }
+.setup-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.setup-foot .primary { padding: 10px 22px; font-weight: 600; margin-left: auto; }
+.s-cat { display: grid; grid-template-columns: minmax(0, 1fr) 130px 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.s-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.s-actions button { font-size: 13px; }
+.sum { margin: 4px 0 0; }
+.sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.sum-row:last-child { border-bottom: none; }
+.sum-row span:first-child { color: var(--text-2); }
+.sum-row b { font-variant-numeric: tabular-nums; text-align: right; }
+.setup .secondary-link { margin-top: 16px; font-size: 13px; color: var(--text-2); }
+.setup .secondary-link button { border: none; background: none; padding: 0; color: var(--accent); font-size: 13px; display: inline; }
+</style>
+</head>
+<body>
+<input type="file" id="importFile" accept="application/json,.json">
+
+<!-- ================= SETUP (first visit, or "Edit my setup") ================= -->
+<div class="setup" id="setup" hidden>
+  <div class="setup-card">
+    <div class="setup-top"><div class="setup-progress"><div id="setupBar"></div></div><span id="setupStepNo"></span></div>
+    <div id="setupBody"></div>
+    <p class="setup-err" id="setupErr" role="alert"></p>
+    <div class="setup-foot">
+      <button type="button" id="setupBack">Back</button>
+      <button type="button" class="primary" id="setupNext">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <a class="brand" href="#home">Personal budget</a>
+    <div class="toolbar">
+      <span class="saved" id="saved"></span>
+      <div class="acct">
+        <button type="button" class="acct-btn" id="acctBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" id="acctAvatar"></span><span id="acctName"></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="acct-menu" id="acctMenu" hidden>
+          <button type="button" data-act="setup">Edit my setup</button>
+          <button type="button" data-act="export">Export a backup</button>
+          <button type="button" data-act="import">Import a backup</button>
+          <div class="divider"></div>
+          <button type="button" data-act="delete" class="danger">Delete my data</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#home" data-route="home">Home</a>
+    <a href="#budget" data-route="budget">Budget</a>
+    <a href="#k401" data-route="k401">401(k)</a>
+    <a href="#travel" data-route="travel">Travel savings</a>
+  </nav>
+
+  <!-- ================= HOME ================= -->
+  <section class="view" id="view-home">
+    <h1 class="page-title" id="homeTitle">Overview</h1>
+    <p class="page-sub">Pick a page to dig in. Everything is saved automatically in this browser.</p>
+    <div class="home-grid">
+      <a class="card home-card" href="#budget">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
+        <span class="t">Budget</span>
+        <span class="k" id="hBudgetK"></span>
+        <span class="v" id="hBudget">—</span>
+        <span class="d" id="hBudgetD"></span>
+        <span class="go">Open budget →</span>
+      </a>
+      <a class="card home-card" href="#k401" id="hCardK401">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
+        <span class="t">401(k)</span>
+        <span class="k" id="hK401K"></span>
+        <span class="v" id="hK401">—</span>
+        <span class="d" id="hK401D"></span>
+        <span class="go">Open 401(k) →</span>
+      </a>
+      <a class="card home-card" href="#travel" id="hCardTravel">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
+        <span class="t">Travel savings</span>
+        <span class="k" id="hTravelK"></span>
+        <span class="v" id="hTravel">—</span>
+        <span class="d" id="hTravelD"></span>
+        <span class="go">Open travel savings →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ================= BUDGET ================= -->
+  <section class="view" id="view-budget">
+    <div class="narrow">
+      <div class="period-bar">
+        <label class="period-label" for="periodSel">I get paid</label>
+        <span class="select-wrap">
+          <select id="periodSel">
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Every 2 weeks</option>
+            <option value="semimonthly">Twice a month</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </span>
+        <label class="period-label" for="stateSel">State tax</label>
+        <span class="select-wrap">
+          <select id="stateSel">
+            <option value="CA">California</option>
+            <option value="none">No state income tax</option>
+            <option value="flat">Other (flat %)</option>
+          </select>
+        </span>
+        <span class="pct" id="stateRateWrap"><input type="number" min="0" max="15" step="0.1" id="stateRate" aria-label="State income tax rate"></span>
+        <button type="button" class="profile-btn" id="profileBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          Budget profile
+        </button>
+      </div>
+      <h1 class="page-title">Monthly budget</h1>
+      <p class="page-sub">Add your expenses and watch what's left. Open a category to log individual purchases.</p>
+
+      <div class="card top-card">
+        <div>
+          <label class="field"><span id="pretaxLabel"></span>
+            <span class="money big-input"><input type="number" min="0" step="50" id="pretaxIn" inputmode="decimal"></span>
+          </label>
+          <div class="takehome">
+            <div class="th-label" id="thLabel"></div>
+            <div class="th-value" id="thValue">—</div>
+            <details class="mini"><summary>Details</summary><div id="thNote"></div></details>
+          </div>
+          <div class="takehome th-monthly" id="thMonthly">
+            <div class="th-label">Monthly average take-home</div>
+            <div class="th-value" id="thMonthlyValue">—</div>
+            <details class="mini"><summary>Details</summary><div id="thMonthlyNote"></div></details>
+          </div>
+        </div>
+        <div>
+          <div class="hero-label" id="heroLabel"></div>
+          <div class="hero" id="leftover">$0</div>
+          <div class="hero-sub" id="leftoverSub"></div>
+          <details class="mini" id="leftDetails"><summary>Details</summary><div id="leftNote"></div></details>
+          <div class="hero2" id="leftMonthlyBox">
+            <div class="hero-label">Monthly average left</div>
+            <div class="hero hero-sm" id="leftMonthly">$0</div>
+            <div class="hero-sub" id="leftMonthlySub"></div>
+          </div>
+        </div>
+        <div class="meter" id="meter" aria-hidden="true"><div id="meterFill"></div></div>
+        <div class="alert" id="overAlert" role="alert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:1px"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span>Your expenses are more than your take-home pay.</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="exp-head">
+          <h2 style="margin:0">Expenses</h2>
+          <div class="month">
+            <button class="icon ghost" id="prevMonth" aria-label="Previous month" style="color:var(--text-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span id="monthLabel"></span>
+            <button class="icon ghost" id="nextMonth" aria-label="Next month" style="color:var(--text-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+        </div>
+
+        <div class="exp-cols" aria-hidden="true"><span></span><span>Category</span><span>Spent</span><span>Monthly budget</span><span class="r share-h">Used</span><span></span></div>
+        <div class="expenses" id="expenses"></div>
+
+        <div class="divider" id="k4Div" style="margin:12px 0 10px"></div>
+        <!-- 401(k) row, linked to the 401(k) page -->
+        <div class="k4" id="k4Row">
+          <div class="exp-row">
+            <span class="ic4" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
+            <span class="name">401(k) contribution</span>
+            <span class="spent static" id="k4Val" title="Contribution, taken out of your paycheck before take-home"></span>
+            <button type="button" class="k4-btn" id="k4Edit">Edit plan</button>
+          </div>
+        </div>
+
+        <button class="add-row" id="addExpense">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add expense
+        </button>
+        <div class="total-line"><span id="expTotalLabel"></span><span id="expTotal"></span></div>
+      </div>
+    </div>
+
+    <!-- Budget profile survey: answers drive the suggested monthly limits -->
+    <dialog id="profileDlg" aria-labelledby="profileTitle">
+      <form method="dialog">
+        <div class="dlg-head">
+          <div>
+            <h2 id="profileTitle">Budget profile</h2>
+            <p class="hint">Answer a few questions and we'll suggest a monthly limit for each category.</p>
+          </div>
+          <button type="button" class="icon ghost" id="profileClose" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="survey" id="surveyFields"></div>
+        <div class="suggest">
+          <div class="suggest-head">Suggested monthly limits</div>
+          <div id="suggestList"></div>
+          <div class="suggest-total" id="suggestTotal"></div>
+        </div>
+        <div class="dlg-foot">
+          <button type="button" id="profileCancel">Cancel</button>
+          <button type="button" class="primary" id="profileApply">Use these limits</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+
+  <!-- ================= 401(k) ================= -->
+  <section class="view" id="view-k401">
+    <h1 class="page-title">401(k)</h1>
+    <p class="page-sub" id="k401Sub"></p>
+
+    <section class="card">
+      <h2>Year by year</h2>
+      <p class="hint" style="margin:4px 0 0" id="yrHint"></p>
+      <div class="fields" style="margin-top:14px">
+        <label class="field">You contribute<span class="pct"><input type="number" min="0" max="100" step="0.5" data-path="k401.contrib"></span></label>
+        <label class="field" title="How much of each dollar you put in the firm adds (100% = dollar for dollar)">Firm matches<span class="pct"><input type="number" min="0" max="200" step="5" data-path="k401.matchRate"></span></label>
+        <label class="field" title="The firm stops matching once its match reaches this share of your salary">Match up to (of salary)<span class="pct"><input type="number" min="0" max="100" step="0.5" data-path="k401.matchUpTo"></span></label>
+        <label class="field" title="What's already in the account when the first plan year starts">Starting balance<span class="money"><input type="number" min="0" step="100" data-path="k401.balance"></span></label>
+        <label class="field wide">First plan year starts<span class="split">
+          <span class="select-wrap"><select data-path="k401plan.startMonth" aria-label="Start month">
+            <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option>
+            <option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option>
+            <option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+          </select></span>
+          <span class="plain"><input type="number" min="1990" max="2100" step="1" data-path="k401plan.startYear" aria-label="Start year"></span>
+        </span></label>
+        <label class="field" title="Average yearly investment return the projection assumes">Yearly return<span class="pct"><input type="number" min="0" max="20" step="0.5" data-path="k401.returnRate"></span></label>
+        <label class="field">Your age now<span class="plain"><input type="number" min="14" max="90" step="1" data-path="k401.age"></span></label>
+        <label class="field">Retire at age<span class="plain"><input type="number" min="15" max="100" step="1" data-path="k401.retireAge"></span></label>
+      </div>
+      <div class="yr-cols" aria-hidden="true">
+        <span></span><span>Plan year</span><span>Annual salary</span><span class="r">You</span><span class="r">Firm match</span><span class="r">Contributed this year</span><span class="r" id="yrBalHead"></span><span></span>
+      </div>
+      <div id="years"></div>
+      <button class="add-row" id="addYear">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add year
+      </button>
+      <div class="total-line"><span id="yrTotalLabel"></span><span id="yrTotal"></span></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Projection</h2>
+      <p class="hint" id="kProjHint"></p>
+      <div class="stats">
+        <div class="stat"><div class="k">Balance at retirement</div><div class="v" id="kFinal">—</div><div class="d" id="kFinalD"></div></div>
+        <div class="stat"><div class="k">Your contributions</div><div class="v" id="kYou">—</div><div class="d" id="kYouD"></div></div>
+        <div class="stat"><div class="k">Firm match</div><div class="v" id="kEmp">—</div><div class="d" id="kEmpD"></div></div>
+        <div class="stat"><div class="k">Investment growth</div><div class="v" id="kGrowth">—</div><div class="d" id="kGrowthD"></div></div>
+      </div>
+      <div class="legend">
+        <span><i class="ln" style="background:var(--s1)"></i>Balance</span>
+        <span><i class="ln" style="background:var(--s2)"></i>Total contributed</span>
+      </div>
+      <div class="chart" id="kChart"></div>
+      <p class="note" id="kNote"></p>
+    </section>
+  </section>
+
+  <!-- ================= TRAVEL ================= -->
+  <section class="view" id="view-travel">
+    <h1 class="page-title">Travel savings</h1>
+    <p class="page-sub">How much to set aside each month for the travel you want this year.</p>
+    <section class="card">
+      <h2>Travel fund</h2>
+      <div class="fields">
+        <label class="field">Travel per year<span class="money"><input type="number" min="0" step="100" data-path="travel.yearly"></span></label>
+        <label class="field">Already saved<span class="money"><input type="number" min="0" step="100" data-path="travel.balance"></span></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Set aside each month</div><div class="v" id="tMonthly">—</div><div class="d" id="tMonthlyD"></div></div>
+        <div class="stat"><div class="k">Saved so far</div><div class="v" id="tSaved">—</div><div class="d" id="tSavedD"></div></div>
+        <div class="stat"><div class="k">After that</div><div class="v" id="tAfter">—</div><div class="d">to cover each year after</div></div>
+      </div>
+      <div class="meter" id="tMeter" aria-hidden="true"><div id="tMeterFill"></div></div>
+    </section>
+  </section>
+
+  <footer>Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "personal-budget-v1";
+  // 2026 IRS limit on your own 401(k) contributions, plus catch-up from age 50 (larger at 60–63)
+  function irsLimit(age) { return 24500 + (age >= 60 && age <= 63 ? 11250 : age >= 50 ? 8000 : 0); }
+  var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function isoDate(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function todayISO() { return isoDate(new Date()); }
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : (d || 0); }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function round5(v) { return Math.round(v / 5) * 5; }
+  function sum(list, f) { return list.reduce(function (a, x) { return a + f(x); }, 0); }
+
+  // ---------- Budget profile → suggested monthly limits ----------
+  // Age comes from the 401(k) page's "Your age now".
+  var PROFILE_DEFAULT = { sex: "male", housing: "alone", area: "high", car: "no", internet: "family", subs: "none", dining: "sometimes" };
+  var PROFILE_QUESTIONS = [
+    { key: "sex", label: "Sex", opts: [["male", "Male"], ["female", "Female"], ["other", "Prefer not to say"]] },
+    { key: "housing", label: "I live", opts: [["alone", "Alone"], ["roommates", "With roommates"], ["family", "With family"]] },
+    { key: "area", label: "Cost of living where I live", opts: [["high", "High (SF, LA, NYC…)"], ["average", "Average"], ["low", "Low"]] },
+    { key: "car", label: "Do you have a car?", opts: [["no", "No, public transit"], ["yes", "Yes"]] },
+    { key: "internet", label: "Internet bill", opts: [["family", "Someone else pays"], ["me", "I pay"]] },
+    { key: "subs", label: "Subscriptions (streaming, gym…)", opts: [["none", "None"], ["few", "A few"], ["many", "Several"]] },
+    { key: "dining", label: "Eating out", opts: [["rarely", "Rarely"], ["sometimes", "A few times a month"], ["often", "Most weeks"]] }
+  ];
+  // Rough estimates: rent from typical 1-bedroom / shared-room prices (capped at 30% of gross pay);
+  // groceries ≈ USDA moderate-cost food plan by age and sex; car = gas, insurance and upkeep
+  // (no car loan; insurance is higher under 25); dining out ≈ typical spend for a single adult.
+  function suggestLimits(p, age, grossAnnual) {
+    var f = { high: 1.1, average: 1, low: 0.88 }[p.area] || 1;
+    var rents = { alone: { high: 1800, average: 1350, low: 1000 }, roommates: { high: 1100, average: 800, low: 600 } }[p.housing];
+    var rent = rents ? rents[p.area] || 0 : 0;
+    if (grossAnnual > 0) rent = Math.min(rent, Math.floor(grossAnnual / 12 * 0.3 / 50) * 50);
+    var sx = p.sex === "male" ? 0 : p.sex === "female" ? 1 : 2;
+    var food = age < 19 ? [360, 295, 330] : age <= 50 ? [340, 290, 315] : age <= 70 ? [320, 280, 300] : [310, 270, 290];
+    var transport = p.car === "yes" ? (300 + (age < 25 ? [250, 200, 225][sx] : 150)) * f : { high: 100, average: 80, low: 60 }[p.area];
+    function row(name, limit, alias) { return { name: name, limit: limit, alias: alias }; }
+    return [
+      row("Rent", rent, ["rent", "housing"]),
+      row("Utilities", round5({ alone: 110, roommates: 65, family: 0 }[p.housing] * f), ["utilities"]),
+      row("Groceries", round5(food[sx] * f * (p.housing === "family" ? 0.5 : 1)), ["groceries", "food"]),
+      row("Transportation", round5(transport), ["transportation", "public transit", "transit", "car"]),
+      row("Phone", 45, ["phone", "phone & internet"]),
+      row("Internet", p.internet === "me" ? { alone: 60, roommates: 30, family: 0 }[p.housing] : 0, ["internet"]),
+      row("Subscriptions", { none: 0, few: 30, many: 60 }[p.subs] || 0, ["subscriptions"]),
+      row("Dining out", round5(({ rarely: 110, sometimes: 225, often: 360 }[p.dining] || 225) * f), ["dining out", "restaurants", "eating out"])
+    ];
+  }
+
+  // Pay periods. Expenses are stored per month; pay is shown per period.
+  var PERIODS = {
+    weekly:      { n: 52, name: "Weekly",       per: "per week",       short: "/wk" },
+    biweekly:    { n: 26, name: "Biweekly",     per: "every 2 weeks",  short: "/2 wks" },
+    semimonthly: { n: 24, name: "Semi-monthly", per: "per half-month", short: "/½ mo" },
+    monthly:     { n: 12, name: "Monthly",      per: "per month",      short: "/mo" },
+    yearly:      { n: 1,  name: "Yearly",       per: "per year",       short: "/yr" }
+  };
+
+  // ---------- 401(k) plan years: 12 months from startMonth, named by the year they start in ----------
+  function emptyMonths() { return [null, null, null, null, null, null, null, null, null, null, null, null]; }
+  function planYear(plan, year) { return plan.years[year - plan.startYear] || null; }
+  function sm() { return state.k401plan.startMonth; }
+  function currentPlanStart(plan) { var d = new Date(); return d.getMonth() >= (plan || state.k401plan).startMonth ? d.getFullYear() : d.getFullYear() - 1; }
+  function planLabel(start) { return sm() === 0 ? String(start) : start + "–" + (start + 1); }
+  // month m (0–11) of the plan year that starts in `start`
+  function planMonth(m, start) { var i = sm() + m; return { name: MONTH_NAMES[i % 12], year: start + Math.floor(i / 12), idx: i % 12 }; }
+  function monthLabel(m, start) { var p = planMonth(m, start); return p.name + " " + p.year; }
+  function planStartDate(start, long) { return MONTH_NAMES[sm()].slice(0, long ? 99 : 3) + " 1" + (start != null ? ", " + start : ""); }
+  function planEndDate(start, long) {
+    var p = planMonth(11, start || 2001);
+    return p.name.slice(0, long ? 99 : 3) + " " + new Date(p.year, p.idx + 1, 0).getDate() + (start != null ? ", " + p.year : "");
+  }
+
+  // ---------- take-home estimate (single filer, 401(k) taken pre-tax) ----------
+  //  Federal: 2026 brackets, $16,100 standard deduction · Social Security 6.2% (to $184,500) + Medicare 1.45%
+  //  State: California (2025 brackets, $5,706 standard deduction, $153 exemption credit, 1% surcharge over $1M,
+  //  CA SDI 1.3%), no state income tax, or a flat rate on wages after the 401(k)
+  function bracketTax(taxable, br) {
+    var tax = 0, prev = 0;
+    for (var i = 0; i < br.length && taxable > prev; i++) { tax += (Math.min(taxable, br[i][0]) - prev) * br[i][1]; prev = br[i][0]; }
+    return tax;
+  }
+  function estimateTakeHome(grossAnnual, k401Annual, taxChoice) {
+    var g = Math.max(0, grossAnnual), k4 = Math.min(Math.max(0, k401Annual), g);
+    var fed = bracketTax(Math.max(0, g - k4 - 16100),
+      [[12400, .10], [50400, .12], [105700, .22], [201775, .24], [256225, .32], [640600, .35], [Infinity, .37]]);
+    var fica = Math.min(g, 184500) * 0.062 + g * 0.0145;
+    var st = 0, tax = taxChoice || state.tax;
+    if (tax.state === "CA") {
+      var caTaxable = Math.max(0, g - k4 - 5706);
+      st = Math.max(0, bracketTax(caTaxable,
+        [[11079, .01], [26264, .02], [41452, .04], [57542, .06], [72724, .08], [371479, .093], [445771, .103], [742953, .113], [Infinity, .123]]) - 153) +
+        Math.max(0, caTaxable - 1e6) * 0.01 + g * 0.013;
+    } else if (tax.state === "flat") {
+      st = (g - k4) * Math.max(0, tax.rate) / 100;
+    }
+    return (g - k4 - fed - fica - st) / 12;
+  }
+  function stateTaxText() {
+    var t = state.tax;
+    return t.state === "CA" ? "California tax" : t.state === "flat" ? (+t.rate.toFixed(2)) + "% state tax" : "no state income tax";
+  }
+
+  // ---------- saved data ----------
+  // A new person starts blank and goes through setup
+  function makeDefaults() {
+    var now = new Date();
+    return {
+      setupDone: false,
+      user: { name: "" },
+      expenses: [],
+      payPeriod: "biweekly",
+      tax: { state: "CA", rate: 0 },
+      profile: Object.assign({}, PROFILE_DEFAULT),
+      k401on: true,
+      travelOn: true,
+      travel: { yearly: 0, balance: 0 },
+      k401: { gross: 0, contrib: 0, matchRate: 0, matchUpTo: 0, returnRate: 7, balance: 0, age: 0, retireAge: 65 },
+      k401plan: { startYear: now.getFullYear(), startMonth: now.getMonth(), years: [{ salary: 0, months: emptyMonths() }] }
+    };
+  }
+  // Merge loaded data onto defaults so missing/extra fields never break the app
+  function normalize(raw) {
+    var s = makeDefaults();
+    if (!raw || typeof raw !== "object") return s;
+    // data saved before setup existed counts as already set up
+    s.setupDone = "setupDone" in raw ? !!raw.setupDone : true;
+    s.user.name = String((raw.user && raw.user.name) || "").slice(0, 40);
+    s.k401on = "k401on" in raw ? !!raw.k401on : true;
+    s.travelOn = "travelOn" in raw ? !!raw.travelOn : true;
+    function objs(a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x === "object"; }) : []; }
+    if (Array.isArray(raw.expenses)) {
+      s.expenses = objs(raw.expenses).map(function (e) {
+        return {
+          id: typeof e.id === "string" ? e.id : uid(),
+          name: String(e.name == null ? "" : e.name).slice(0, 80),
+          limit: num(e.limit),
+          entries: objs(e.entries).map(function (x) {
+            return { id: typeof x.id === "string" ? x.id : uid(),
+                     date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(),
+                     note: String(x.note == null ? "" : x.note).slice(0, 120),
+                     amount: num(x.amount) };
+          })
+        };
+      });
+    }
+    if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
+    if (raw.tax && typeof raw.tax === "object") {
+      if (["CA", "none", "flat"].indexOf(raw.tax.state) >= 0) s.tax.state = raw.tax.state;
+      s.tax.rate = Math.max(0, num(raw.tax.rate, s.tax.rate));
+    }
+    var rp = raw.profile || {};
+    PROFILE_QUESTIONS.forEach(function (q) {
+      if (q.opts.some(function (o) { return o[0] === rp[q.key]; })) s.profile[q.key] = rp[q.key];
+    });
+    ["travel", "k401"].forEach(function (k) {
+      var src = raw[k];
+      if (src && typeof src === "object") Object.keys(s[k]).forEach(function (f) { if (f in src) s[k][f] = num(src[f], s[k][f]); });
+    });
+    // older saves had a monthly contribution instead of a yearly amount
+    if (raw.travel && !("yearly" in raw.travel)) s.travel.yearly = Math.max(0, num(raw.travel.monthly)) * 12;
+    // Year-by-year salaries and optional per-month contribution overrides
+    var years = objs(raw.k401plan && raw.k401plan.years).slice(0, 80).map(function (y) {
+      var m = Array.isArray(y.months) ? y.months : [], months = [];
+      for (var i = 0; i < 12; i++) { var v = parseFloat(m[i]); months.push(isFinite(v) ? Math.max(0, v) : null); }
+      return { salary: Math.max(0, num(y.salary)), months: months };
+    });
+    var pl = raw.k401plan || {};
+    if (years.length) s.k401plan.years = years; else s.k401plan.years[0].salary = s.k401.gross;
+    // plans saved before the start date was editable began Sept 2027
+    s.k401plan.startYear = Math.min(2100, Math.max(1990, Math.round(num(pl.startYear, raw.k401plan ? 2027 : s.k401plan.startYear))));
+    s.k401plan.startMonth = Math.min(11, Math.max(0, Math.round(num(pl.startMonth, raw.k401plan ? 8 : s.k401plan.startMonth))));
+    var cur = planYear(s.k401plan, currentPlanStart(s.k401plan));
+    if (cur) s.k401.gross = cur.salary;   // the current year's row is the "salary this year"
+    return s;
+  }
+  function load() {
+    try { var txt = localStorage.getItem(STORAGE_KEY); if (txt) return normalize(JSON.parse(txt)); } catch (e) {}
+    return normalize(null);
+  }
+  var state = load();
+  var savedEl = $("saved"), saveTimer;
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); savedEl.textContent = "All changes saved"; }
+    catch (e) { savedEl.textContent = "Couldn't save in this browser — use Export"; }
+    savedEl.style.opacity = 1;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { savedEl.style.opacity = 0.6; }, 1200);
+  }
+
+  // ---------- formatting ----------
+  var fmt0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  var fmt2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function money(v) { return fmt0.format(Math.round(v)).replace("-$", "−$"); }
+  // show cents only when the value has them
+  function moneyC(v) { return (Math.abs(v - Math.round(v)) > 0.004 ? fmt2.format(v) : fmt0.format(Math.round(v))).replace("-$", "−$"); }
+  function compact(v) {
+    var a = Math.abs(v), sign = v < 0 ? "−" : "";
+    if (a >= 1e6) return sign + "$" + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M";
+    if (a >= 1e3) return sign + "$" + (a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "k";
+    return sign + "$" + Math.round(a);
+  }
+  function pct(v) { return isFinite(v) ? Math.round(v) + "%" : "—"; }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  // ---------- month being viewed on the budget page ----------
+  var viewYM = todayISO().slice(0, 7);
+  function ymDate(ym) { return new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1); }
+  function monthName(ym) { return ymDate(ym).toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
+  function shiftMonth(delta) {
+    var d = ymDate(viewYM); d.setMonth(d.getMonth() + delta);
+    viewYM = d.getFullYear() + "-" + pad2(d.getMonth() + 1);
+    renderExpenses(); update();
+  }
+  function defaultEntryDate() { var t = todayISO(); return t.slice(0, 7) === viewYM ? t : viewYM + "-01"; }
+  function shortDate(iso) { return new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  $("prevMonth").addEventListener("click", function () { shiftMonth(-1); });
+  $("nextMonth").addEventListener("click", function () { shiftMonth(1); });
+
+  // ---------- inputs bound to state via data-path ----------
+  var bound = document.querySelectorAll("[data-path]");
+  function getPath(p) { return p.split(".").reduce(function (o, k) { return o[k]; }, state); }
+  function setPath(p, v) { var ks = p.split("."); getPath(ks[0])[ks[1]] = v; }
+  function fillInputs() {
+    bound.forEach(function (el) {   // number boxes holding 0 show as blank
+      var v = getPath(el.dataset.path);
+      if (el !== document.activeElement) el.value = el.tagName === "INPUT" && v === 0 ? "" : v;
+    });
+    var p = $("pretaxIn");
+    if (p !== document.activeElement) p.value = state.k401.gross ? round2(state.k401.gross / period().n) : "";
+    fillTax();
+  }
+  bound.forEach(function (el) {
+    el.addEventListener("input", function () {
+      var p = el.dataset.path, v = num(el.value);
+      if (p === "k401plan.startYear" && !(v >= 1990 && v <= 2100)) return;   // wait until a full year is typed
+      setPath(p, p.indexOf("k401plan") === 0 ? Math.round(v) : v);
+      if (p.indexOf("k401plan") === 0) { syncCurrentSalary(); renderYears(); }   // labels and months move with the start date
+      save(); update();
+    });
+  });
+  // after the plan start moves, the salary for "this plan year" may come from a different row
+  function syncCurrentSalary() {
+    var row = planYear(state.k401plan, currentPlanStart());
+    if (row) { state.k401.gross = row.salary; fillInputs(); }
+  }
+  // state tax choice on the budget page
+  function fillTax() {
+    $("stateSel").value = state.tax.state;
+    $("stateRateWrap").style.display = state.tax.state === "flat" ? "" : "none";
+    if ($("stateRate") !== document.activeElement) $("stateRate").value = state.tax.rate;
+  }
+  $("stateSel").addEventListener("change", function () { state.tax.state = this.value; fillTax(); save(); update(); });
+  $("stateRate").addEventListener("input", function () { state.tax.rate = Math.max(0, num(this.value)); save(); update(); });
+  // the budget's pre-tax pay, state.k401.gross and this plan year's row stay the same number
+  function setCurrentSalary(v) {
+    state.k401.gross = v;
+    var row = planYear(state.k401plan, currentPlanStart());
+    if (row) { row.salary = v; refreshYearSalaries(); }
+  }
+  $("pretaxIn").addEventListener("input", function () { setCurrentSalary(Math.max(0, num(this.value)) * period().n); save(); update(); });
+  // stop the mouse wheel from nudging any number box while it's focused
+  document.addEventListener("wheel", function (e) {
+    var t = e.target;
+    if (t && t.type === "number" && t === document.activeElement) t.blur();
+  }, { passive: true });
+
+  // ---------- calculations ----------
+  function entriesIn(cat) { return cat.entries.filter(function (x) { return x.date.slice(0, 7) === viewYM; }); }
+  function catTotal(cat) { return sum(entriesIn(cat), function (x) { return Math.max(0, x.amount); }); }
+  function k401Monthly() { var k = state.k401; return Math.min(Math.max(0, k.gross) * Math.max(0, k.contrib) / 100, irsLimit(k.age)) / 12; }
+  function period() { return PERIODS[state.payPeriod] || PERIODS.monthly; }
+  function pf() { return 12 / period().n; }   // monthly amount → per-period amount
+  function takeHome() { return Math.max(0, estimateTakeHome(state.k401.gross, k401Monthly() * 12)); }
+  // 401(k) comes out of the paycheck before take-home pay, so it isn't subtracted here
+  function budgetTotals() {
+    var income = takeHome(), exp = sum(state.expenses, catTotal);
+    return { income: income, exp: exp, left: income - exp, budget: sum(state.expenses, function (c) { return Math.max(0, c.limit); }) };
+  }
+  $("periodSel").addEventListener("change", function () {
+    if (!(this.value in PERIODS)) return;
+    state.payPeriod = this.value;
+    save(); fillInputs(); renderExpenses(); update();
+  });
+
+  // ---------- expense categories ----------
+  var expEl = $("expenses");
+  var openCats = {};   // which categories are expanded (not saved)
+  var rowRefs = [];
+  var ICON_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  var ICON_CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>';
+
+  function renderExpenses(focusCatId) {
+    expEl.innerHTML = "";
+    rowRefs = [];
+    var toFocus = null;
+    state.expenses.forEach(function (cat, i) {
+      var open = !!openCats[cat.id];
+      var month = entriesIn(cat).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+      var wrap = document.createElement("div");
+      wrap.className = "cat" + (open ? " open" : "");
+      var row = document.createElement("div");
+      row.className = "exp-row";
+      row.innerHTML =
+        '<button class="icon chev' + (month.length ? " has" : "") + '" aria-expanded="' + open + '" title="Show purchases">' + ICON_CHEV + '</button>' +
+        '<input type="text" placeholder="Expense name" aria-label="Expense name">' +
+        '<button class="spent" title="Sum of purchases this month — click to add or view"><span class="cur">$</span><span class="sv"></span></button>' +
+        '<span class="money"><input type="number" min="0" step="10" inputmode="decimal" aria-label="Monthly budget" placeholder="0"></span>' +
+        '<span class="share"></span>' +
+        '<button class="icon ghost" title="Remove category" aria-label="Remove expense">' + ICON_X + '</button>';
+      var c = row.children, nameI = c[1], spentB = c[2], limI = c[3].firstChild;
+      nameI.value = cat.name;
+      limI.value = cat.limit ? round2(cat.limit) : "";
+      function toggle() { openCats[cat.id] = !open; renderExpenses(cat.id); update(); }
+      c[0].addEventListener("click", toggle);
+      spentB.addEventListener("click", toggle);
+      nameI.addEventListener("input", function () { cat.name = nameI.value; save(); });
+      limI.addEventListener("input", function () { cat.limit = num(limI.value); save(); update(); });
+      limI.addEventListener("keydown", function (ev) { if (ev.key === "Enter") addExpense(); });
+      c[5].addEventListener("click", function () {
+        var n = cat.entries.length;
+        if (n && !confirm("Remove “" + (cat.name || "this category") + "” and its " + plural(n, "logged purchase") + "?")) return;
+        state.expenses.splice(i, 1); save(); renderExpenses(); update();
+      });
+      wrap.appendChild(row);
+      var sub = document.createElement("div");
+      sub.className = "cat-sub";
+      wrap.appendChild(sub);
+
+      if (open) {
+        var panel = document.createElement("div");
+        panel.className = "panel";
+        var html = '<div class="ph">Purchases in ' + esc(monthName(viewYM)) + '</div>';
+        if (month.length) {
+          html += '<div class="entries">' + month.map(function (x) {
+            return '<div class="entry" data-id="' + esc(x.id) + '"><span class="dt">' + esc(shortDate(x.date)) + '</span>' +
+                   '<span class="nt' + (x.note ? "" : " empty") + '">' + esc(x.note || "Purchase") + '</span>' +
+                   '<span class="am">' + moneyC(x.amount) + '</span>' +
+                   '<button class="icon ghost" aria-label="Delete purchase" title="Delete">' + ICON_X + '</button></div>';
+          }).join("") + '</div>';
+        } else {
+          html += '<div class="empty-msg">No purchases logged this month. Add one below — it adds to this category\'s total.</div>';
+        }
+        panel.innerHTML = html + '<div class="entry-add">' +
+          '<input type="date" aria-label="Date">' +
+          '<input type="text" class="note" placeholder="Note (optional), e.g. Costco" aria-label="Note">' +
+          '<span class="money"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount"></span>' +
+          '<button class="primary">Add</button></div>';
+        panel.querySelectorAll(".entry button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var id = b.parentNode.dataset.id;
+            cat.entries = cat.entries.filter(function (x) { return x.id !== id; });
+            save(); renderExpenses(cat.id); update();
+          });
+        });
+        var add = panel.querySelector(".entry-add").children;
+        var dI = add[0], nI = add[1], aI = add[2].firstChild;
+        dI.value = defaultEntryDate();
+        function submit() {
+          var amount = num(aI.value);
+          if (!(amount > 0)) { aI.focus(); return; }
+          var date = /^\d{4}-\d{2}-\d{2}$/.test(dI.value) ? dI.value : defaultEntryDate();
+          cat.entries.push({ id: uid(), date: date, note: nI.value.trim().slice(0, 120), amount: round2(amount) });
+          viewYM = date.slice(0, 7);  // jump to the month the purchase belongs to
+          save(); renderExpenses(cat.id); update();
+        }
+        add[3].addEventListener("click", submit);
+        [nI, aI, dI].forEach(function (el) { el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") submit(); }); });
+        wrap.appendChild(panel);
+        if (focusCatId === cat.id) toFocus = aI;
+      }
+      rowRefs.push({ cat: cat, spent: spentB, sv: spentB.lastChild, share: c[4], sub: sub });
+      expEl.appendChild(wrap);
+    });
+    if (toFocus) toFocus.focus();
+  }
+  function addExpense() {
+    state.expenses.push({ id: uid(), name: "", limit: 0, entries: [] });
+    save(); renderExpenses(); update();
+    var names = expEl.querySelectorAll(".exp-row input[type=text]");
+    if (names.length) names[names.length - 1].focus();
+  }
+  $("addExpense").addEventListener("click", addExpense);
+  $("k4Edit").addEventListener("click", function () { location.hash = "k401"; });
+
+  // ---------- 401(k) projection ----------
+  // Driven by the Year-by-year salaries (and any per-month overrides).
+  // After the last listed year, the last salary carries on until retirement.
+  function ageAt(calYear) { return state.k401.age + (calYear - new Date().getFullYear()); }
+  function project401k() {
+    var k = state.k401, plan = state.k401plan;
+    var mr = Math.pow(1 + Math.max(0, k.returnRate) / 100, 1 / 12) - 1;
+    var retireYears = Math.round(k.retireAge - ageAt(plan.startYear));
+    var n = Math.min(80, Math.max(0, retireYears, plan.years.length));
+    var bal = Math.max(0, k.balance), you = 0, emp = 0, salary = plan.years[0].salary;
+    var rows = [{ cal: plan.startYear, age: ageAt(plan.startYear), balance: bal, you: 0, emp: 0 }];
+    for (var i = 0; i < n; i++) {
+      var listed = plan.years[i] || null;
+      if (listed) salary = listed.salary;
+      var capLeft = irsLimit(ageAt(plan.startYear + i)), matchCapM = salary * Math.max(0, k.matchUpTo) / 100 / 12;
+      var yYou = 0, yEmp = 0, months = [];
+      for (var m = 0; m < 12; m++) {
+        var over = listed ? listed.months[m] : null;
+        var y = Math.min(over !== null ? over : Math.max(0, salary) * Math.max(0, k.contrib) / 100 / 12, capLeft);
+        var f = Math.min(y, matchCapM) * k.matchRate / 100;
+        capLeft -= y;
+        bal = (bal + y + f) * (1 + mr);   // paid in on the 1st, grows through the month
+        yYou += y; yEmp += f;
+        months.push({ you: y, firm: f, balance: bal });
+      }
+      you += yYou; emp += yEmp;
+      rows.push({ cal: plan.startYear + i, age: ageAt(plan.startYear + i) + 1, balance: bal, you: you, emp: emp,
+                  yourAnnual: yYou, empAnnual: yEmp, months: months, retired: i >= retireYears });
+    }
+    return rows;
+  }
+
+  // ---------- year-by-year section ----------
+  var openYears = {}, yearRefs = [];
+  function renderYears() {
+    var box = $("years"), plan = state.k401plan;
+    box.innerHTML = "";
+    yearRefs = [];
+    plan.years.forEach(function (yr, i) {
+      var cal = plan.startYear + i, open = !!openYears[cal];
+      var last = i === plan.years.length - 1 && plan.years.length > 1;
+      var wrap = document.createElement("div");
+      wrap.className = "yr" + (open ? " open" : "");
+      var row = document.createElement("div");
+      row.className = "yr-row";
+      function cell(label, cls) { return '<span class="num' + (cls || "") + '"><span class="lbl">' + label + '</span><span class="v"></span></span>'; }
+      row.innerHTML =
+        '<button class="icon chev" aria-expanded="' + open + '" title="Show months">' + ICON_CHEV + '</button>' +
+        '<div class="yr-year"><b>' + planLabel(cal) + '</b><small></small></div>' +
+        '<span class="money"><input type="number" min="0" step="1000" inputmode="decimal" aria-label="Annual salary for ' + cal + '"></span>' +
+        cell("You") + cell("Firm match") + cell("Contributed this year", " strong") + cell("Year-end balance") +
+        (last ? '<button class="icon ghost" title="Remove this year" aria-label="Remove ' + cal + '">' + ICON_X + '</button>' : '<span></span>');
+      var cells = row.children, salI = cells[2].firstChild;
+      cells[0].addEventListener("click", function () { openYears[cal] = !open; renderYears(); });
+      salI.value = yr.salary || "";
+      salI.addEventListener("input", function () {
+        yr.salary = Math.max(0, num(salI.value));
+        if (cal === currentPlanStart()) { state.k401.gross = yr.salary; fillInputs(); }
+        save(); update();
+      });
+      if (last) cells[7].addEventListener("click", function () { plan.years.pop(); delete openYears[cal]; save(); renderYears(); update(); });
+      wrap.appendChild(row);
+
+      var monthRefs = [];
+      if (open) {
+        var mp = document.createElement("div");
+        mp.className = "months";
+        var h = '<table><thead><tr><th>Month</th><th>You contribute</th><th>Firm match</th><th>Total</th><th>Balance</th></tr></thead><tbody>';
+        for (var m = 0; m < 12; m++) {
+          h += '<tr><td>' + monthLabel(m, cal) + '</td><td><span class="money"><input type="number" min="0" step="10" inputmode="decimal" data-m="' + m + '"></span></td>' +
+               '<td class="mf"></td><td class="mt"></td><td class="mb"></td></tr>';
+        }
+        mp.innerHTML = h + '</tbody><tfoot><tr><td>Year total</td><td class="ty" style="padding-right:12px"></td><td class="tf"></td><td class="tt"></td><td class="tb"></td></tr></tfoot></table>' +
+          '<div class="months-foot"><span>Blank months use ' + (+state.k401.contrib.toFixed(2)) + '% of this year\'s salary. Type an amount to change a month.</span>' +
+          '<button type="button" class="reset-m">Reset months</button></div>';
+        mp.querySelectorAll("input[data-m]").forEach(function (inp) {
+          var m = +inp.dataset.m;
+          if (yr.months[m] !== null) inp.value = round2(yr.months[m]);
+          inp.addEventListener("input", function () {
+            yr.months[m] = inp.value.trim() === "" ? null : Math.max(0, num(inp.value));
+            save(); update();
+          });
+          monthRefs.push(inp);
+        });
+        mp.querySelector(".reset-m").addEventListener("click", function () { yr.months = emptyMonths(); save(); renderYears(); update(); });
+        wrap.appendChild(mp);
+      }
+      yearRefs.push({ i: i, cal: cal, small: cells[1].lastChild, you: cells[3].lastChild, firm: cells[4].lastChild,
+                      tot: cells[5].lastChild, bal: cells[6].lastChild, sal: salI, panel: wrap.querySelector(".months"), monthRefs: monthRefs });
+      box.appendChild(wrap);
+    });
+    fillYears(project401k());
+  }
+  // Fill numbers into the year rows without rebuilding them (keeps typing focus)
+  function fillYears(rows) {
+    var total = 0;
+    yearRefs.forEach(function (ref) {
+      var r = rows[ref.i + 1];
+      if (!r) return;
+      var yt = r.yourAnnual + r.empAnnual;
+      total += yt;
+      ref.small.textContent = "Age " + ageAt(ref.cal) + (r.retired ? " · after retirement" : "");
+      ref.you.textContent = money(r.yourAnnual);
+      ref.firm.textContent = money(r.empAnnual);
+      ref.tot.textContent = money(yt);
+      ref.bal.textContent = money(r.balance);
+      var p = ref.panel;
+      if (!p) return;
+      p.querySelectorAll("tbody tr").forEach(function (tr, m) {
+        var md = r.months[m];
+        ref.monthRefs[m].placeholder = round2(md.you).toLocaleString("en-US");
+        tr.querySelector(".mf").textContent = moneyC(md.firm);
+        tr.querySelector(".mt").textContent = moneyC(md.you + md.firm);
+        tr.querySelector(".mb").textContent = money(md.balance);
+      });
+      p.querySelector(".ty").textContent = moneyC(r.yourAnnual);
+      p.querySelector(".tf").textContent = moneyC(r.empAnnual);
+      p.querySelector(".tt").textContent = moneyC(yt);
+      p.querySelector(".tb").textContent = money(r.balance);
+    });
+    $("yrTotalLabel").textContent = "Total contributed · " + plural(yearRefs.length, "year");
+    $("yrTotal").textContent = money(total);
+  }
+  function refreshYearSalaries() {
+    yearRefs.forEach(function (ref) { if (ref.sal !== document.activeElement) ref.sal.value = state.k401plan.years[ref.i].salary || ""; });
+  }
+  $("addYear").addEventListener("click", function () {
+    var ys = state.k401plan.years;
+    ys.push({ salary: ys[ys.length - 1].salary, months: emptyMonths() });
+    save(); renderYears(); update();
+    var inputs = $("years").querySelectorAll(".yr-row .money input"), lastI = inputs[inputs.length - 1];
+    lastI.focus(); lastI.select();
+  });
+
+  // ---------- travel ----------
+  // what's already saved counts toward the next 12 months; after that it's the yearly amount spread over 12 months
+  function travelMonthly(yearly, saved) { return Math.max(0, yearly - Math.max(0, saved)) / 12; }
+  function dateIn(months) {
+    var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + months);
+    return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  }
+
+  // ---------- line chart with hover crosshair ----------
+  function niceStep(range, count) {
+    var raw = range / count, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
+    return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mag;
+  }
+  function svgEl(tag, attrs, parent, text) {
+    var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+  function lineChart(container, opts) {
+    container.innerHTML = "";
+    var W = Math.max(280, container.clientWidth), narrow = W < 520, H = narrow ? 230 : 290;
+    var padL = 52, padR = narrow ? 12 : 86, padT = 14, padB = 28;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    var xs = opts.xs, n = xs.length, max = 0;
+    opts.series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
+    if (max <= 0) max = 100;
+    var step = niceStep(max, narrow ? 4 : 5), yMax = Math.ceil(max / step) * step;
+    function X(i) { return padL + (n <= 1 ? pw / 2 : (i / (n - 1)) * pw); }
+    function Y(v) { return padT + ph - (Math.max(0, v) / yMax) * ph; }
+
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": opts.aria }, container);
+    for (var v = 0; v <= yMax + 1e-9; v += step) {
+      var y = Y(v);
+      svgEl("line", { x1: padL, x2: padL + pw, y1: y, y2: y, stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
+      svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end" }, svg, compact(v));
+    }
+    var every = Math.max(1, Math.ceil((n - 1) / Math.max(2, Math.floor(pw / 56))));
+    for (var i = 0; i < n; i += every) {
+      if (n - 1 - i < every / 2 && i !== n - 1 && i !== 0) continue;
+      svgEl("text", { x: X(i), y: H - 8, "text-anchor": "middle" }, svg, opts.xLabel(xs[i]));
+    }
+    if ((n - 1) % every !== 0) svgEl("text", { x: X(n - 1), y: H - 8, "text-anchor": "middle" }, svg, opts.xLabel(xs[n - 1]));
+    opts.series.forEach(function (s) {
+      var d = s.values.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join("");
+      if (s.area) svgEl("path", { d: d + "L" + X(n - 1) + "," + Y(0) + "L" + X(0) + "," + Y(0) + "Z", fill: s.color, "fill-opacity": 0.1, stroke: "none" }, svg);
+      svgEl("path", { d: d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    });
+    if (!narrow) {   // end-of-line value labels, nudged apart
+      var labels = opts.series.map(function (s) { return { s: s, y: Y(s.values[n - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+      for (var j = 1; j < labels.length; j++) if (labels[j].y - labels[j - 1].y < 15) labels[j].y = labels[j - 1].y + 15;
+      labels.forEach(function (l) { svgEl("text", { x: padL + pw + 8, y: l.y + 4, class: "end" }, svg, compact(l.s.values[n - 1])); });
+    }
+
+    var cross = svgEl("line", { y1: padT, y2: padT + ph, stroke: "var(--axis)", "stroke-width": 1, opacity: 0 }, svg);
+    var dots = opts.series.map(function (s) { return svgEl("circle", { r: 4.5, fill: s.color, stroke: "var(--surface)", "stroke-width": 2, opacity: 0 }, svg); });
+    var hit = svgEl("rect", { x: padL, y: padT, width: pw, height: ph, fill: "transparent" }, svg);
+    var tip = document.createElement("div");
+    tip.className = "tip";
+    container.appendChild(tip);
+    function tipRow(color, label, value) { return '<div class="r"><span class="swatch" style="background:' + color + '"></span>' + label + "<b>" + value + "</b></div>"; }
+    function show(clientX) {
+      var rect = svg.getBoundingClientRect(), scale = rect.width / W;
+      var i = Math.max(0, Math.min(n - 1, Math.round(((clientX - rect.left) / scale - padL) / pw * (n - 1))));
+      var x = X(i);
+      cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("opacity", 1);
+      dots.forEach(function (dt, k) { dt.setAttribute("cx", x); dt.setAttribute("cy", Y(opts.series[k].values[i])); dt.setAttribute("opacity", 1); });
+      tip.innerHTML = '<div class="t">' + opts.xTitle(xs[i], i) + "</div>" +
+        opts.series.map(function (s) { return tipRow(s.color, s.name, money(s.values[i])); }).join("") +
+        (opts.extraTip ? opts.extraTip(i) : []).map(function (r) { return tipRow("transparent", r[0], r[1]); }).join("");
+      tip.style.opacity = 1;
+      var tw = tip.offsetWidth, left = x * scale + 14;
+      if (left + tw > rect.width) left = x * scale - tw - 14;
+      tip.style.left = Math.max(0, left) + "px";
+      tip.style.top = (padT * scale + 4) + "px";
+    }
+    function hide() {
+      tip.style.opacity = 0; cross.setAttribute("opacity", 0);
+      dots.forEach(function (d) { d.setAttribute("opacity", 0); });
+    }
+    hit.addEventListener("mousemove", function (e) { show(e.clientX); });
+    hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("touchstart", function (e) { show(e.touches[0].clientX); }, { passive: true });
+    hit.addEventListener("touchmove", function (e) { show(e.touches[0].clientX); }, { passive: true });
+    hit.addEventListener("touchend", function () { setTimeout(hide, 1500); });
+  }
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  // ---------- update every number on every page ----------
+  var last401k;
+  function text(id, s) { $(id).textContent = s; }
+  function show(id, on) { $(id).style.display = on ? "" : "none"; }
+  function update() {
+    applyAccount();
+    // --- budget: pay is entered per pay period; expenses, limits and "left" are monthly ---
+    var b = budgetTotals(), P = period(), avg = state.payPeriod !== "monthly", pp = pf();
+    var mName = monthName(viewYM);
+    text("monthLabel", mName);
+    $("periodSel").value = state.payPeriod;
+    text("pretaxLabel", "Pre-tax pay " + P.per);
+    var spentLine = b.income > 0
+      ? money(b.exp) + " spent of " + money(b.income) + " (" + pct(b.exp / b.income * 100) + ")"
+      : "Enter your pre-tax salary to get started";
+    $("overAlert").classList.toggle("show", b.left < 0);
+    $("leftover").classList.toggle("neg", b.left < 0);
+    show("leftDetails", avg);
+    show("leftMonthlyBox", avg);
+    if (avg) {   // per-paycheck estimate first, monthly average underneath
+      text("heroLabel", "Left each paycheck (est.) · " + mName);
+      text("leftover", money(b.left * pp));
+      text("leftoverSub", P.name + " · " + money(b.income * pp) + " take-home per paycheck");
+      text("leftNote", "Your monthly expenses (" + money(b.exp) + ") spread over " + P.n + " paychecks a year come to " +
+        money(b.exp * pp) + " per paycheck, subtracted from " + money(b.income * pp) + ".");
+      text("leftMonthly", money(b.left));
+      $("leftMonthly").classList.toggle("neg", b.left < 0);
+      text("leftMonthlySub", spentLine);
+    } else {
+      text("heroLabel", "Left after expenses · " + mName);
+      text("leftover", money(b.left));
+      text("leftoverSub", spentLine);
+    }
+    $("meterFill").style.width = (b.income > 0 ? Math.min(100, b.exp / b.income * 100) : (b.exp > 0 ? 100 : 0)) + "%";
+    $("meter").classList.toggle("over", b.left < 0);
+    text("expTotalLabel", "Total spent · " + mName);
+    text("expTotal", moneyC(b.exp) + " of " + money(b.budget) + " budget");
+    text("thLabel", avg ? "Estimated take-home per paycheck" : "Estimated take-home");
+    text("thValue", money(b.income * pp) + P.short);
+    text("thNote", "After your " + (+state.k401.contrib.toFixed(2)) + "% 401(k), federal tax, Social Security, Medicare and " + stateTaxText() + ".");
+    show("thMonthly", avg);
+    text("thMonthlyValue", money(b.income) + "/mo");
+    text("thMonthlyNote", plural(P.n, "paycheck") + " a year × " + money(b.income * pp) + " ÷ 12 months. Your expenses below use this number.");
+
+    rowRefs.forEach(function (r) {
+      var total = catTotal(r.cat), n = entriesIn(r.cat).length, lim = Math.max(0, r.cat.limit), over = lim > 0 && total > lim;
+      r.sv.textContent = moneyC(total).replace(/^\$/, "");
+      r.spent.classList.toggle("over", over);
+      r.share.textContent = lim > 0 ? pct(total / lim * 100) : "";
+      r.share.classList.toggle("over", over);
+      r.sub.style.display = n ? "" : "none";
+      if (n) r.sub.innerHTML = plural(n, "purchase") +
+        (lim > 0 ? (over ? " · <b style='color:var(--bad)'>" + moneyC(total - lim) + " over budget</b>" : " · <b>" + moneyC(lim - total) + "</b> left in budget") : "");
+    });
+    $("k4Val").innerHTML = '<span class="cur">$</span>' + Math.round(k401Monthly()).toLocaleString("en-US");
+
+    // --- 401(k): stats + chart stop at retirement (rows past it still show in Year by year) ---
+    var allRows = project401k(), rows = allRows.filter(function (r) { return !r.retired; });
+    var plan = state.k401plan, startLabel = planLabel(plan.startYear);
+    var first = rows[1], end = rows[rows.length - 1];
+    var monthlyYou = first ? first.yourAnnual / 12 : k401Monthly(), monthlyEmp = first ? first.empAnnual / 12 : 0;
+    var k = state.k401, startBal = Math.max(0, k.balance), growth = end.balance - startBal - end.you - end.emp;
+    var endM = planMonth(11, end.cal);
+    text("k401Sub", "Plan years run " + planStartDate(null, true) + " – " + planEndDate(null, true) + ". Each row below is one plan year.");
+    text("yrHint", "Enter your salary for each plan year. Open a year to see or adjust each month's contribution. The firm matches " +
+      (+k.matchRate.toFixed(2)) + "% of what you put in, up to " + (+k.matchUpTo.toFixed(2)) + "% of your salary.");
+    text("yrBalHead", "Balance " + planEndDate(null));
+    text("kNote", "After your last listed plan year, the projection repeats that year's contributions until retirement. Assumes an average " +
+      (+k.returnRate.toFixed(2)) + "% yearly return (real markets go up and down). Your own contributions are capped at the 2026 IRS limit of " +
+      "$24,500 a year, plus catch-up contributions from age 50. Estimates in future dollars, not financial advice.");
+    text("kFinal", money(end.balance));
+    text("kFinalD", endM.name.slice(0, 3) + " " + endM.year + ", age " + end.age + " (" + plural(rows.length - 1, "plan year") + ")");
+    text("kYou", money(end.you));
+    text("kYouD", money(monthlyYou) + "/mo in " + startLabel);
+    text("kEmp", money(end.emp));
+    text("kEmpD", money(monthlyEmp) + "/mo in " + startLabel);
+    text("kGrowth", money(growth));
+    text("kGrowthD", end.balance > 0 ? pct(growth / end.balance * 100) + " of final balance" : "");
+    text("kProjHint", "Built from your Year by year contributions (" + startLabel +
+      (plan.years.length > 1 ? " to " + planLabel(plan.startYear + plan.years.length - 1) : "") + "), starting at " + money(startBal) + " on " + planStartDate(plan.startYear, true) + ".");
+    last401k = rows;
+    fillYears(allRows);
+
+    // --- travel ---
+    var t = state.travel, tm = travelMonthly(t.yearly, t.balance), covered = t.yearly > 0 && t.balance >= t.yearly;
+    text("tMonthly", money(tm) + "/mo");
+    text("tMonthlyD", t.yearly <= 0 ? "enter how much you travel per year" : covered ? "this year's travel is covered"
+      : "to have " + money(t.yearly) + " by " + dateIn(12));
+    text("tSaved", money(t.balance));
+    text("tSavedD", t.yearly > 0 ? pct(Math.min(100, t.balance / t.yearly * 100)) + " of a year's travel" : "");
+    text("tAfter", money(t.yearly / 12) + "/mo");
+    $("tMeterFill").style.width = (t.yearly > 0 ? Math.min(100, t.balance / t.yearly * 100) : 0) + "%";
+
+    // --- home ---
+    text("hBudgetK", "Left after expenses · " + mName);
+    text("hBudget", money(b.left));
+    $("hBudget").classList.toggle("neg", b.left < 0);
+    text("hBudgetD", b.income > 0 ? money(b.exp) + " spent of " + money(b.income) : "Add your pre-tax salary");
+    text("hK401K", "Projected at age " + end.age);
+    text("hK401", money(end.balance));
+    text("hK401D", money(monthlyYou) + "/mo from you + " + money(monthlyEmp) + " match");
+    text("hTravelK", "Set aside each month");
+    text("hTravel", money(tm));
+    text("hTravelD", "Saved " + money(t.balance) + " of " + money(t.yearly) + " a year");
+
+    drawCharts();
+  }
+
+  // only the chart on the page being viewed is drawn
+  function drawCharts() {
+    if (!last401k) return;
+    var s1 = cssVar("--s1"), s2 = cssVar("--s2");
+    if (route === "k401") {
+      var kr = last401k, sb = Math.max(0, state.k401.balance);
+      lineChart($("kChart"), {
+        aria: "401(k) balance and total contributions by age",
+        xs: kr.map(function (r) { return r.age; }),
+        xLabel: function (a) { return a; },
+        xTitle: function (a, i) { return "Age " + a + " · " + (i ? planEndDate(kr[i].cal) : planStartDate(kr[i].cal)); },
+        series: [
+          { name: "Balance", color: s1, area: true, values: kr.map(function (r) { return r.balance; }) },
+          { name: "Contributed", color: s2, values: kr.map(function (r) { return sb + r.you + r.emp; }) }
+        ],
+        extraTip: function (i) { return [["Growth", money(kr[i].balance - sb - kr[i].you - kr[i].emp)]]; }
+      });
+    }
+  }
+
+  // ---------- routing ----------
+  var ROUTES = ["home", "budget", "k401", "travel"], route = "home";
+  function go() {
+    var r = (location.hash || "").replace(/^#\/?/, "");
+    route = ROUTES.indexOf(r) >= 0 && sectionOn(r) ? r : "home";
+    ROUTES.forEach(function (x) { $("view-" + x).classList.toggle("active", x === route); });
+    document.querySelectorAll("nav.tabs a").forEach(function (a) {
+      var on = a.dataset.route === route;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    fillInputs();
+    update();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", go);
+  var resizeTimer;
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCharts, 120); });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", drawCharts);
+  }
+
+  // ---------- account: name, sections in use, menu ----------
+  function sectionOn(r) { return r === "k401" ? state.k401on : r === "travel" ? state.travelOn : true; }
+  function applyAccount() {
+    var n = state.user.name.trim();
+    text("acctAvatar", n ? n.charAt(0).toUpperCase() : "?");
+    text("acctName", n || "My account");
+    text("homeTitle", n ? "Hi, " + n : "Overview");
+    ["hCardK401", "k4Row", "k4Div"].forEach(function (id) { show(id, state.k401on); });
+    show("hCardTravel", state.travelOn);
+    document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
+  }
+  function rerenderAll() { openCats = {}; openYears = {}; save(); fillInputs(); renderExpenses(); renderYears(); update(); }
+  var acctMenu = $("acctMenu");
+  function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
+  $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
+  document.addEventListener("click", function (e) { if (!acctMenu.hidden && !acctMenu.contains(e.target)) menu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
+  var ACTIONS = {
+    setup: function () { startSetup(); },
+    export: function () {
+      var data = { app: "personal-budget", version: 3, exportedAt: new Date().toISOString(), data: state };
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = "budget-backup-" + todayISO() + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    },
+    import: function () { $("importFile").click(); },
+    delete: function () {
+      if (!confirm("Delete all your data from this browser? Export a backup first if you want to keep it.")) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state = normalize(null);
+      viewYM = todayISO().slice(0, 7);
+      rerenderAll();
+      startSetup();
+    }
+  };
+  acctMenu.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-act]");
+    if (b) { menu(false); ACTIONS[b.dataset.act](); }
+  });
+  $("importFile").addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(reader.result);
+        var payload = parsed && parsed.data ? parsed.data : parsed;
+        if (!payload || typeof payload !== "object" || !("expenses" in payload || "k401" in payload)) throw new Error("bad");
+        if (!confirm("Replace your current data with the contents of “" + f.name + "”?")) return;
+        state = normalize(payload);
+        rerenderAll();
+        if (!setupEl.hidden) { closeSetup(); go(); }
+      } catch (err) {
+        alert("That file doesn't look like a budget backup. Please choose a JSON file created with Export.");
+      } finally {
+        e.target.value = "";
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  // ---------- setup: a few screens on first visit, or "Edit my setup" ----------
+  var STEPS = ["welcome", "pay", "k401", "about", "budget", "travel", "done"];
+  var setupEl = $("setup"), setupBody = $("setupBody"), sd = null, step = 0, firstRun = true;
+  function numOrNull(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+  function startSetup() {
+    var k = state.k401, t = state.travel, ed = state.setupDone, now = new Date();
+    firstRun = !ed;
+    function v(x) { return ed ? x : null; }
+    sd = {
+      name: state.user.name, period: ed ? state.payPeriod : "", gross: v(k.gross),
+      taxState: ed ? state.tax.state : "", taxRate: v(state.tax.rate),
+      k401on: v(state.k401on), contrib: v(k.contrib), matchRate: v(k.matchRate), matchUpTo: v(k.matchUpTo), balance: v(k.balance),
+      startMonth: ed ? state.k401plan.startMonth : 0, startYear: ed ? state.k401plan.startYear : now.getFullYear(),
+      retireAge: v(k.retireAge), returnRate: v(k.returnRate), age: ed && k.age ? k.age : null, profile: {},
+      cats: ed ? state.expenses.map(function (c) { return { id: c.id, name: c.name, limit: c.limit }; }) : null,
+      travelOn: v(state.travelOn), yearly: v(t.yearly), tbalance: v(t.balance)
+    };
+    PROFILE_QUESTIONS.forEach(function (q) { sd.profile[q.key] = ed ? state.profile[q.key] : ""; });
+    step = 0;
+    $("app").style.display = "none";
+    setupEl.hidden = false;
+    renderStep();
+  }
+  function closeSetup() { setupEl.hidden = true; $("app").style.display = ""; }
+
+  // what the answers so far add up to
+  function sdK401() { return sd.k401on ? Math.min((sd.gross || 0) * (sd.contrib || 0) / 100, irsLimit(sd.age || 0)) : 0; }
+  function sdIncome() { return Math.max(0, estimateTakeHome(sd.gross || 0, sdK401(), { state: sd.taxState || "none", rate: sd.taxRate || 0 })); }
+  function sdSuggest() { return suggestLimits(sd.profile, Math.min(90, Math.max(14, sd.age || 21)), sd.gross || 0); }
+  function useSuggested() {   // suggested amounts; categories you added yourself stay
+    var old = sd.cats || [], used = [];
+    var list = sdSuggest().filter(function (s) { return s.limit > 0; }).map(function (s) {
+      var m = old.filter(function (c) { return s.alias.indexOf(c.name.trim().toLowerCase()) >= 0; })[0];
+      if (m) used.push(m);
+      return { id: m ? m.id : null, name: m ? m.name : s.name, limit: s.limit };
+    });
+    sd.cats = list.concat(old.filter(function (c) { return used.indexOf(c) < 0; }));
+  }
+
+  // field builders
+  function fNum(key, label, wrap, attrs, cls) {
+    var val = key.split(".").reduce(function (o, x) { return o[x]; }, sd);
+    return '<label class="field' + (cls ? " " + cls : "") + '">' + label + '<span class="' + wrap + '"><input type="number" data-d="' + key + '" ' +
+      (attrs || "") + ' value="' + (val == null || val === 0 ? "" : val) + '"></span></label>';
+  }
+  function fSel(key, label, opts, cls, rerender) {
+    var val = key.split(".").reduce(function (o, x) { return o[x]; }, sd);
+    return '<label class="field' + (cls ? " " + cls : "") + '">' + label + '<span class="select-wrap"><select data-d="' + key + '"' + (rerender ? " data-rerender" : "") + '>' +
+      [["", "Choose…"]].concat(opts).map(function (o) {
+        return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + (o[0] === "" ? " disabled" : "") + '>' + o[1] + '</option>';
+      }).join("") + '</select></span></label>';
+  }
+  function fChoice(key, yes, no) {
+    return '<div class="choices">' + [[true, yes], [false, no]].map(function (c) {
+      return '<button type="button" class="choice' + (sd[key] === c[0] ? " on" : "") + '" data-choice="' + key + '" data-v="' + (c[0] ? 1 : 0) + '" aria-pressed="' + (sd[key] === c[0]) + '">' + c[1] + '</button>';
+    }).join("") + '</div>';
+  }
+  function head(h, lead) { return '<h1>' + h + '</h1><p class="lead">' + lead + '</p>'; }
+  var LIVE = {
+    pay: function () {
+      if (!(sd.gross > 0) || !sd.period) return "";
+      var P = PERIODS[sd.period], inc = sdIncome();
+      return "About <b>" + money(inc * 12 / P.n) + "</b> take-home " + P.per + (sd.period !== "monthly" ? " (" + money(inc) + "/mo)" : "") +
+        "<br><small>After federal tax, Social Security, Medicare" + (sd.taxState === "none" ? "" : " and state tax") + (sdK401() ? " and your 401(k)" : "") + ".</small>";
+    },
+    k401: function () {
+      if (!sd.k401on || !(sd.gross > 0)) return "";
+      var you = sdK401() / 12, firm = Math.min(you, (sd.gross || 0) * (sd.matchUpTo || 0) / 1200) * (sd.matchRate || 0) / 100;
+      return "You put in <b>" + money(you) + "</b>/mo · your employer adds <b>" + money(firm) + "</b>/mo";
+    },
+    budget: function () {
+      var tot = sum(sd.cats, function (c) { return Math.max(0, c.limit || 0); }), inc = sdIncome(), left = inc - tot;
+      return "Total <b>" + money(tot) + "</b> a month · " + (left >= 0 ? money(left) + " left" : "<span style='color:var(--bad)'>" + money(-left) + " over</span>") +
+        " of your " + money(inc) + " monthly take-home";
+    },
+    travel: function () {
+      if (!sd.travelOn || !(sd.yearly > 0)) return "";
+      return (sd.tbalance || 0) >= sd.yearly ? "<b>This year's travel is already covered.</b> After that, " + money(sd.yearly / 12) + "/mo." :
+        "Set aside <b>" + money(travelMonthly(sd.yearly, sd.tbalance || 0)) + "</b>/mo to have " + money(sd.yearly) + " by " + dateIn(12);
+    }
+  };
+  var SCREENS = {
+    welcome: function () {
+      return head(firstRun ? "Let's set up your budget" : "Edit your setup",
+        firstRun ? "A few quick questions and your dashboard is ready. Everything stays in this browser; nothing is sent anywhere."
+                 : "Go through your answers and change anything. Your logged purchases stay put.") +
+        '<div class="fields"><label class="field full">What should we call you?<span class="plain"><input type="text" data-d="name" maxlength="40" autocomplete="given-name" placeholder="First name" value="' + esc(sd.name) + '"></span></label></div>' +
+        (firstRun ? '<p class="secondary-link">Have a backup file? <button type="button" id="setupRestore">Restore it</button></p>' : "");
+    },
+    pay: function () {
+      return head("How do you get paid?", "Your salary before taxes. We'll estimate what lands in your account.") + '<div class="fields">' +
+        fSel("period", "I get paid", Object.keys(PERIODS).map(function (p) { return [p, PERIODS[p].name]; })) +
+        fNum("gross", "Yearly salary before taxes", "money", 'min="0" step="1000" inputmode="decimal" placeholder="0"') +
+        fSel("taxState", "State income tax", [["CA", "California"], ["none", "None (TX, FL, WA…)"], ["flat", "Other state (flat rate)"]], sd.taxState === "flat" ? "" : "full", true) +
+        (sd.taxState === "flat" ? fNum("taxRate", "State tax rate", "pct", 'min="0" max="15" step="0.1" inputmode="decimal" placeholder="e.g. 5"') : "") + '</div>';
+    },
+    k401: function () {
+      return head("Do you have a 401(k)?", "A retirement account through your job. You can turn this on later.") + fChoice("k401on", "Yes", "No, not yet") +
+        (sd.k401on ? '<div class="fields">' +
+          fNum("contrib", "You contribute (% of pay)", "pct", 'min="0" max="100" step="0.5" inputmode="decimal" placeholder="e.g. 6"') +
+          fNum("balance", "Current balance", "money", 'min="0" step="100" inputmode="decimal" placeholder="0"') +
+          fNum("matchRate", "Employer matches", "pct", 'min="0" max="200" step="5" inputmode="decimal" placeholder="e.g. 50"', "", "") +
+          fNum("matchUpTo", "…up to (% of pay)", "pct", 'min="0" max="100" step="0.5" inputmode="decimal" placeholder="e.g. 6"') +
+          '<label class="field">Contributions start<span class="select-wrap"><select data-d="startMonth">' + MONTH_NAMES.map(function (m, i) {
+            return '<option value="' + i + '"' + (sd.startMonth === i ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></span></label>' +
+          fNum("startYear", "Year", "plain", 'min="1990" max="2100" step="1" inputmode="numeric"') +
+          fNum("retireAge", "Retire at age", "plain", 'min="30" max="90" step="1" inputmode="numeric" placeholder="65"') +
+          fNum("returnRate", "Expected yearly return", "pct", 'min="0" max="20" step="0.5" inputmode="decimal" placeholder="7"') + '</div>' : "");
+    },
+    about: function () {
+      return head("A bit about you", "Used to suggest a monthly limit for each spending category.") + '<div class="fields">' +
+        fNum("age", "Your age", "plain", 'min="14" max="90" step="1" inputmode="numeric"') +
+        PROFILE_QUESTIONS.map(function (q) { return fSel("profile." + q.key, q.label, q.opts); }).join("") + '</div>';
+    },
+    budget: function () {
+      if (!sd.cats) useSuggested();
+      return head("Your monthly budget", "Suggested from your answers. Rename, change or remove anything.") +
+        sd.cats.map(function (c, i) {
+          return '<div class="s-cat"><span class="plain"><input type="text" data-cat="' + i + '" data-f="name" maxlength="80" placeholder="Category" aria-label="Category name" value="' + esc(c.name) + '"></span>' +
+            '<span class="money"><input type="number" data-cat="' + i + '" data-f="limit" min="0" step="10" inputmode="decimal" placeholder="0" aria-label="Monthly limit" value="' + (c.limit || "") + '"></span>' +
+            '<button type="button" class="icon ghost" data-delcat="' + i + '" aria-label="Remove ' + esc(c.name || "category") + '">' + ICON_X + '</button></div>';
+        }).join("") +
+        '<div class="s-actions"><button type="button" id="addCat">+ Add category</button><button type="button" id="useSuggest">Use suggested amounts</button></div>';
+    },
+    travel: function () {
+      return head("Saving for travel?", "We'll work out how much to set aside each month.") + fChoice("travelOn", "Yes", "Not now") +
+        (sd.travelOn ? '<div class="fields">' +
+          fNum("yearly", "How much do you travel per year?", "money", 'min="0" step="100" inputmode="decimal" placeholder="e.g. 3000"') +
+          fNum("tbalance", "Already saved", "money", 'min="0" step="100" inputmode="decimal" placeholder="0"') + '</div>' : "");
+    },
+    done: function () {
+      var P = PERIODS[sd.period], inc = sdIncome(), tot = sum(sd.cats, function (c) { return Math.max(0, c.limit || 0); });
+      var you = sdK401() / 12, firm = Math.min(you, (sd.gross || 0) * (sd.matchUpTo || 0) / 1200) * (sd.matchRate || 0) / 100;
+      function row(l, v) { return '<div class="sum-row"><span>' + l + '</span><b>' + v + '</b></div>'; }
+      return head(firstRun ? "You're all set" + (sd.name.trim() ? ", " + esc(sd.name.trim()) : "") : "Review your changes",
+          "Here's your starting point. Change anything later from the account menu.") + '<div class="sum">' +
+        row("Take-home " + P.per, money(inc * 12 / P.n)) +
+        row("Monthly budget", money(tot) + " · " + plural(sd.cats.filter(function (c) { return c.name.trim() || c.limit > 0; }).length, "category").replace("categorys", "categories")) +
+        row("Left each month", money(inc - tot)) +
+        row("401(k)", sd.k401on ? money(you) + "/mo + " + money(firm) + " match" : "Off") +
+        row("Travel savings", sd.travelOn ? money(travelMonthly(sd.yearly, sd.tbalance || 0)) + "/mo for " + money(sd.yearly) + " a year" : "Off") + '</div>';
+    }
+  };
+  function renderStep() {
+    var name = STEPS[step], last = STEPS.length - 1;
+    setupBody.innerHTML = SCREENS[name]() + (LIVE[name] ? '<div class="setup-live" id="setupLive"></div>' : "");
+    refreshLive();
+    $("setupBar").style.width = (step / last * 100) + "%";
+    text("setupStepNo", step < last ? "Step " + (step + 1) + " of " + last : "Done");
+    text("setupErr", "");
+    $("setupBack").textContent = step === 0 ? "Cancel" : "Back";
+    $("setupBack").style.visibility = step === 0 && firstRun ? "hidden" : "";
+    $("setupNext").textContent = step < last ? "Continue" : firstRun ? "Go to my dashboard" : "Save changes";
+    window.scrollTo(0, 0);
+  }
+  function refreshLive() { var l = $("setupLive"); if (l) l.innerHTML = LIVE[STEPS[step]](); }
+  function validate() {
+    var s = sd;
+    switch (STEPS[step]) {
+      case "pay":
+        if (!s.period) return "Choose how often you get paid.";
+        if (!(s.gross > 0)) return "Enter your yearly salary before taxes.";
+        if (!s.taxState) return "Choose your state income tax.";
+        if (s.taxState === "flat" && s.taxRate == null) return "Enter your state's tax rate.";
+        break;
+      case "k401":
+        if (s.k401on === null) return "Choose Yes or No.";
+        if (s.k401on && s.contrib == null) return "Enter how much of your pay you contribute (0 is fine).";
+        if (s.k401on && !(s.startYear >= 1990 && s.startYear <= 2100)) return "Enter the year your contributions start.";
+        break;
+      case "about":
+        if (!(s.age >= 14 && s.age <= 90)) return "Enter your age (14 to 90).";
+        if (PROFILE_QUESTIONS.some(function (q) { return !s.profile[q.key]; })) return "Answer each question so we can suggest limits.";
+        break;
+      case "travel":
+        if (s.travelOn === null) return "Choose Yes or Not now.";
+        if (s.travelOn && !(s.yearly > 0)) return "Enter how much you travel per year.";
+    }
+    return "";
+  }
+  function finishSetup() {
+    var k = state.k401, plan = state.k401plan, t = state.travel, old = state.expenses;
+    var cats = sd.cats.filter(function (c) { return c.name.trim() || c.limit > 0; });
+    var keepIds = cats.map(function (c) { return c.id; });
+    var lost = old.filter(function (c) { return keepIds.indexOf(c.id) < 0 && c.entries.length; });
+    if (lost.length && !confirm("Removing " + lost.map(function (c) { return c.name || "Untitled"; }).join(", ") +
+        " also deletes the purchases logged in " + (lost.length > 1 ? "those categories" : "it") + ". Continue?")) return;
+    function n0(v) { return Math.max(0, v || 0); }
+    state.user.name = sd.name.trim().slice(0, 40);
+    state.payPeriod = sd.period;
+    state.tax = { state: sd.taxState, rate: n0(sd.taxRate) };
+    state.profile = sd.profile;
+    k.age = Math.round(sd.age);
+    k.gross = n0(sd.gross);
+    state.k401on = sd.k401on;
+    if (sd.k401on) {
+      k.contrib = n0(sd.contrib); k.matchRate = n0(sd.matchRate); k.matchUpTo = n0(sd.matchUpTo); k.balance = n0(sd.balance);
+      k.retireAge = Math.round(sd.retireAge || 65); k.returnRate = sd.returnRate == null ? 7 : n0(sd.returnRate);
+      plan.startMonth = +sd.startMonth; plan.startYear = Math.round(sd.startYear);
+    } else k.contrib = 0;
+    if (firstRun) plan.years = [{ salary: k.gross, months: emptyMonths() }];
+    else (planYear(plan, currentPlanStart()) || plan.years[0]).salary = k.gross;
+    state.expenses = cats.map(function (c) {
+      var o = old.filter(function (x) { return x.id === c.id; })[0];
+      return { id: o ? o.id : uid(), name: c.name.trim(), limit: n0(c.limit), entries: o ? o.entries : [] };
+    });
+    state.travelOn = sd.travelOn;
+    if (sd.travelOn) { t.yearly = n0(sd.yearly); t.balance = n0(sd.tbalance); }
+    state.setupDone = true;
+    closeSetup();
+    rerenderAll();
+    if (location.hash !== "#home") location.hash = "#home"; else go();
+  }
+  $("setupNext").addEventListener("click", function () {
+    var err = validate();
+    if (err) { text("setupErr", err); return; }
+    if (step === STEPS.length - 1) finishSetup(); else { step++; renderStep(); }
+  });
+  $("setupBack").addEventListener("click", function () {
+    if (step > 0) { step--; renderStep(); }
+    else if (!firstRun) { closeSetup(); go(); }
+  });
+  setupBody.addEventListener("input", function (e) {
+    var el = e.target, d = el.dataset;
+    if (d.cat != null) { var c = sd.cats[+d.cat]; c[d.f] = d.f === "limit" ? numOrNull(el.value) || 0 : el.value; }
+    else if (d.d) {
+      var ks = d.d.split("."), obj = ks.length > 1 ? sd[ks[0]] : sd, key = ks[ks.length - 1];
+      obj[key] = el.type === "number" || key === "startMonth" ? numOrNull(el.value) : el.value;
+      if (d.rerender != null) { renderStep(); return; }
+    } else return;
+    text("setupErr", "");
+    refreshLive();
+  });
+  setupBody.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.choice) { sd[b.dataset.choice] = b.dataset.v === "1"; renderStep(); }
+    else if (b.dataset.delcat != null) { sd.cats.splice(+b.dataset.delcat, 1); renderStep(); }
+    else if (b.id === "addCat") {
+      sd.cats.push({ id: null, name: "", limit: 0 }); renderStep();
+      var names = setupBody.querySelectorAll('[data-f="name"]'); names[names.length - 1].focus();
+    }
+    else if (b.id === "useSuggest") { useSuggested(); renderStep(); }
+    else if (b.id === "setupRestore") $("importFile").click();
+  });
+  setupBody.addEventListener("keydown", function (e) {   // Enter moves on
+    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); $("setupNext").click(); }
+  });
+
+  // ---------- Budget profile survey ----------
+  var dlg = $("profileDlg"), draft = null;
+  function findCat(s) { return state.expenses.filter(function (c) { return s.alias.indexOf(c.name.trim().toLowerCase()) >= 0; })[0] || null; }
+  function draftAge() { return Math.min(90, Math.max(14, draft.age || 21)); }
+  function buildSurvey() {
+    var box = $("surveyFields");
+    box.innerHTML = '<label class="field">Age<span class="plain"><input type="number" min="14" max="90" step="1" id="pfAge" inputmode="numeric"></span></label>' +
+      PROFILE_QUESTIONS.map(function (q) {
+        return '<label class="field">' + q.label + '<span class="select-wrap"><select data-key="' + q.key + '">' +
+          q.opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join("") + '</select></span></label>';
+      }).join("");
+    $("pfAge").addEventListener("input", function () { draft.age = Math.round(num(this.value, draft.age)); renderSuggest(); });
+    box.querySelectorAll("select").forEach(function (sel) {
+      sel.addEventListener("change", function () { draft.profile[sel.dataset.key] = sel.value; renderSuggest(); });
+    });
+  }
+  function sgRow(cls, label, value) { return '<div class="sg-row' + cls + '"><span>' + label + '</span><span>' + value + '</span></div>'; }
+  function renderSuggest() {
+    var html = "", total = 0, matched = [];
+    suggestLimits(draft.profile, draftAge(), state.k401.gross).forEach(function (s) {
+      var cat = findCat(s);
+      if (cat) matched.push(cat);
+      if (!cat && s.limit <= 0) return;   // not needed and not in your list: skip
+      total += s.limit;
+      var was = cat && Math.round(cat.limit) !== s.limit ? '<span class="was">' + money(cat.limit) + '</span>' : "";
+      html += sgRow(s.limit <= 0 ? " zero" : "", s.name, was + money(s.limit));
+    });
+    state.expenses.forEach(function (c) {   // your own categories keep their limits
+      if (matched.indexOf(c) >= 0) return;
+      total += Math.max(0, c.limit);
+      html += sgRow(" zero", (c.name ? esc(c.name) : "Untitled") + " (yours, unchanged)", money(c.limit));
+    });
+    $("suggestList").innerHTML = html;
+    var inc = takeHome(), left = inc - total;
+    $("suggestTotal").innerHTML = '<span>Total ' + money(total) + '</span><span class="left">' +
+      (left >= 0 ? money(left) + " left of " : money(-left) + " over ") + money(inc) + " monthly take-home</span>";
+  }
+  function openProfile() {
+    draft = { profile: Object.assign({}, state.profile), age: state.k401.age };
+    if (!$("pfAge")) buildSurvey();
+    $("pfAge").value = draft.age;
+    $("surveyFields").querySelectorAll("select").forEach(function (sel) { sel.value = draft.profile[sel.dataset.key]; });
+    renderSuggest();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function closeProfile() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+  $("profileBtn").addEventListener("click", openProfile);
+  $("profileClose").addEventListener("click", closeProfile);
+  $("profileCancel").addEventListener("click", closeProfile);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) closeProfile(); });   // click outside
+  $("profileApply").addEventListener("click", function () {
+    state.profile = draft.profile;
+    state.k401.age = draftAge();
+    suggestLimits(state.profile, state.k401.age, state.k401.gross).forEach(function (s) {
+      var cat = findCat(s);
+      if (cat) cat.limit = s.limit;
+      else if (s.limit > 0) state.expenses.push({ id: uid(), name: s.name, limit: s.limit, entries: [] });
+    });
+    save(); fillInputs(); renderExpenses(); renderYears(); update();
+    closeProfile();
+  });
+
+  renderExpenses();
+  renderYears();
+  go();
+  if (!state.setupDone) startSetup();
+})();
+</script>
+</body>
+</html>
