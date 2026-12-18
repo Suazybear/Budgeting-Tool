@@ -392,6 +392,41 @@ input[type=file] { display: none; }
 .sum-row b { font-variant-numeric: tabular-nums; text-align: right; }
 .setup .secondary-link { margin-top: 16px; font-size: 13px; color: var(--text-2); }
 .setup .secondary-link button { border: none; background: none; padding: 0; color: var(--accent); font-size: 13px; display: inline; }
+/* Trips */
+.trips-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.trips-head .home-ap { width: 150px; }
+.trips-head .home-ap input { text-transform: uppercase; }
+.trip { border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 14px; background: var(--surface-2); animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
+.trip-top { display: grid; grid-template-columns: minmax(0, 2fr) 92px 92px 150px 150px 36px; gap: 10px; align-items: end; }
+.trip-top input.code { text-transform: uppercase; }
+.trip-top .x { align-self: end; }
+.trip-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.trip-sum .where { font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+.trip-sum .when { color: var(--text-2); font-size: 13px; }
+.lines { display: grid; gap: 6px; margin-top: 8px; }
+.line { display: grid; grid-template-columns: 130px 140px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.line .nm { font-weight: 500; }
+.line .why { color: var(--text-2); font-size: 12px; }
+.line label.bk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+.line label.bk input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
+.line .est { color: var(--text-2); font-size: 11px; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.links a { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.links a:hover { text-decoration: none; border-color: var(--accent); }
+.trip-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); align-items: end; }
+.trip-total .k { font-size: 12px; color: var(--text-2); }
+.trip-total .v { font-family: var(--serif); font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trip-total .d { font-size: 12px; color: var(--text-2); }
+.trip .meter { margin-top: 12px; background: var(--border); }
+.trips-empty { color: var(--text-2); font-size: 14px; margin: 10px 0 4px; }
+@media (max-width: 760px) {
+  .trip-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .trip-top .dest { grid-column: 1 / -1; }
+  .trip-top .x { grid-column: 2; grid-row: 1; justify-self: end; }
+  .trip-top .dest { grid-column: 1; grid-row: 1; }
+  .line { grid-template-columns: minmax(0, 1fr) 120px; }
+  .line .why { grid-column: 1 / -1; margin-top: -4px; }
+}
 /* Motion: views and setup steps rise in softly */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .view.active > :not(.toast):not(dialog) { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
@@ -714,6 +749,15 @@ input[type=file] { display: none; }
       </div>
       <div class="meter" id="tMeter" aria-hidden="true"><div id="tMeterFill"></div></div>
     </section>
+    <section class="card" style="margin-top:16px">
+      <div class="trips-head">
+        <div><h2>Trips</h2><p class="hint" style="margin:0" id="tripsHint">Plan a specific trip and see what it'll cost and how much to save each month.</p></div>
+        <label class="field home-ap">Your home airport<input type="text" id="homeAp" maxlength="4" placeholder="e.g. SFO" autocomplete="off"></label>
+      </div>
+      <div id="trips"></div>
+      <button class="add-row" id="addTrip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add trip</button>
+      <datalist id="destList"></datalist>
+    </section>
   </section>
 
   <footer>Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
@@ -843,6 +887,8 @@ input[type=file] { display: none; }
       travelOn: true,
       takeHomeActual: 0,   // yearly; 0 = use the estimate
       theme: "auto",       // auto follows the device; or "light" / "dark"
+      homeAirport: "",
+      trips: [],
       monthLog: {},
       travel: { yearly: 0, balance: 0 },
       k401: { gross: 0, contrib: 0, matchRate: 0, matchUpTo: 0, returnRate: 7, balance: 0, age: 0, retireAge: 65 },
@@ -881,6 +927,18 @@ input[type=file] { display: none; }
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
     if (["auto", "light", "dark"].indexOf(raw.theme) >= 0) s.theme = raw.theme;
+    s.homeAirport = String(raw.homeAirport || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+    // planned trips; blank cost fields (null) use the built-in estimate
+    var orNull = function (v) { var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
+    var isDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ""; };
+    s.trips = objs(raw.trips).slice(0, 30).map(function (t) {
+      return { id: typeof t.id === "string" ? t.id : uid(), place: String(t.place || "").slice(0, 80),
+               code: String(t.code || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4), start: isDate(t.start), end: isDate(t.end),
+               travelers: Math.min(20, Math.max(1, Math.round(num(t.travelers, 1)))),
+               flight: orNull(t.flight), nightly: orNull(t.nightly), food: orNull(t.food), fun: orNull(t.fun), rides: orNull(t.rides),
+               cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), saved: Math.max(0, num(t.saved)),
+               bookedFlight: !!t.bookedFlight, bookedHotel: !!t.bookedHotel };
+    });
     // finished months: { "2026-11": { income, limits: { categoryId: limit } } }
     if (raw.monthLog && typeof raw.monthLog === "object") Object.keys(raw.monthLog).forEach(function (ym) {
       var m = raw.monthLog[ym];
@@ -1227,7 +1285,180 @@ input[type=file] { display: none; }
   }
   $("addExpense").addEventListener("click", addExpense);
 
+  // ---------- trips: estimates, totals, search links ----------
+  // Rough typical prices, used only until a real price is typed in.
+  // flight = round trip per person from the US; nightly = one hotel room; food = per person per day.
+  var REGIONS = {
+    mexico: { label: "Mexico", flight: 450, nightly: 130, food: 45 },
+    caribbean: { label: "the Caribbean", flight: 550, nightly: 200, food: 60 },
+    hawaii: { label: "Hawaii", flight: 550, nightly: 260, food: 80 },
+    us: { label: "the US", flight: 350, nightly: 180, food: 60 },
+    canada: { label: "Canada", flight: 450, nightly: 170, food: 60 },
+    europe: { label: "Europe", flight: 950, nightly: 180, food: 70 },
+    asia: { label: "Asia", flight: 1150, nightly: 120, food: 40 },
+    latam: { label: "Central and South America", flight: 750, nightly: 110, food: 40 },
+    other: { label: "this destination", flight: 900, nightly: 150, food: 55 }
+  };
+  var DESTS = [
+    ["Cancún, Mexico", "CUN", "mexico"], ["Tulum, Mexico", "TQO", "mexico"], ["Mexico City, Mexico", "MEX", "mexico"], ["Cabo San Lucas, Mexico", "SJD", "mexico"],
+    ["Puerto Vallarta, Mexico", "PVR", "mexico"], ["Guadalajara, Mexico", "GDL", "mexico"], ["Oaxaca, Mexico", "OAX", "mexico"],
+    ["San Juan, Puerto Rico", "SJU", "caribbean"], ["Punta Cana, Dominican Republic", "PUJ", "caribbean"], ["Montego Bay, Jamaica", "MBJ", "caribbean"], ["Nassau, Bahamas", "NAS", "caribbean"], ["Aruba", "AUA", "caribbean"],
+    ["Honolulu, Hawaii", "HNL", "hawaii"], ["Maui, Hawaii", "OGG", "hawaii"], ["Kauai, Hawaii", "LIH", "hawaii"],
+    ["New York, NY", "JFK", "us"], ["Los Angeles, CA", "LAX", "us"], ["San Francisco, CA", "SFO", "us"], ["Las Vegas, NV", "LAS", "us"], ["Miami, FL", "MIA", "us"],
+    ["Chicago, IL", "ORD", "us"], ["Seattle, WA", "SEA", "us"], ["Austin, TX", "AUS", "us"], ["New Orleans, LA", "MSY", "us"], ["Denver, CO", "DEN", "us"], ["Orlando, FL", "MCO", "us"], ["Nashville, TN", "BNA", "us"],
+    ["Vancouver, Canada", "YVR", "canada"], ["Toronto, Canada", "YYZ", "canada"], ["Montreal, Canada", "YUL", "canada"],
+    ["London, UK", "LHR", "europe"], ["Paris, France", "CDG", "europe"], ["Rome, Italy", "FCO", "europe"], ["Barcelona, Spain", "BCN", "europe"], ["Madrid, Spain", "MAD", "europe"],
+    ["Lisbon, Portugal", "LIS", "europe"], ["Amsterdam, Netherlands", "AMS", "europe"], ["Athens, Greece", "ATH", "europe"], ["Dublin, Ireland", "DUB", "europe"],
+    ["Tokyo, Japan", "HND", "asia"], ["Seoul, South Korea", "ICN", "asia"], ["Bangkok, Thailand", "BKK", "asia"], ["Bali, Indonesia", "DPS", "asia"], ["Manila, Philippines", "MNL", "asia"], ["Hong Kong", "HKG", "asia"],
+    ["San José, Costa Rica", "SJO", "latam"], ["Lima, Peru", "LIM", "latam"], ["Bogotá, Colombia", "BOG", "latam"], ["Medellín, Colombia", "MDE", "latam"], ["Buenos Aires, Argentina", "EZE", "latam"], ["Rio de Janeiro, Brazil", "GIG", "latam"]
+  ];
+  $("destList").innerHTML = DESTS.map(function (d) { return '<option value="' + esc(d[0]) + '"></option>'; }).join("");
+  function destInfo(trip) {
+    var p = trip.place.trim().toLowerCase(), code = trip.code;
+    var hit = DESTS.filter(function (d) { return d[0].toLowerCase() === p || (code && d[1] === code); })[0];
+    return hit ? REGIONS[hit[2]] : REGIONS.other;
+  }
+  function parseD(iso) { return iso ? new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) : null; }
+  function tripNights(t) { var a = parseD(t.start), b = parseD(t.end); return a && b ? Math.max(0, Math.round((b - a) / 864e5)) : 0; }
+  function tripCalc(t) {
+    var r = destInfo(t), nights = tripNights(t), n = t.travelers, start = parseD(t.start);
+    var m = start ? start.getMonth() : -1, peak = m === 5 || m === 6 || m === 7 || m === 11;   // summer and December cost more
+    var est = { flight: round5(r.flight * (peak ? 1.2 : 1)), nightly: r.nightly, food: r.food, fun: 100 * n, rides: 60 + 15 * Math.max(nights, 1) };
+    function pick(k) { return t[k] !== null ? t[k] : est[k]; }
+    var lines = { flight: pick("flight") * n, hotel: pick("nightly") * nights, food: pick("food") * nights * n, fun: pick("fun"), rides: pick("rides") };
+    var sub = lines.flight + lines.hotel + lines.food + lines.fun + lines.rides, total = sub * (1 + t.cushion / 100);
+    var now = new Date(), months = start ? (start.getFullYear() - now.getFullYear()) * 12 + start.getMonth() - now.getMonth() : 0;
+    var past = start && start < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var left = Math.max(0, total - t.saved), monthly = past || !start ? 0 : left / Math.max(1, months);
+    return { r: r, est: est, peak: peak, nights: nights, lines: lines, cushion: total - sub, total: total, months: Math.max(1, months), past: past, left: left, monthly: monthly };
+  }
+  function tripsMonthly() { return sum(state.trips, function (t) { return tripCalc(t).monthly; }); }
+  function longDate(iso) { var d = parseD(iso); return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""; }
+  function flightsUrl(t) {
+    var to = t.code || t.place.trim(), q = "Flights to " + to + (state.homeAirport ? " from " + state.homeAirport : "") +
+      (t.start ? " on " + t.start : "") + (t.end ? " through " + t.end : "") + (t.travelers > 1 ? " for " + t.travelers + " adults" : "");
+    return "https://www.google.com/travel/flights?q=" + encodeURIComponent(q);
+  }
+  function hotelsUrl(t) {
+    return "https://www.booking.com/searchresults.html?ss=" + encodeURIComponent(t.place.trim()) +
+      (t.start ? "&checkin=" + t.start : "") + (t.end ? "&checkout=" + t.end : "") + "&group_adults=" + t.travelers + "&no_rooms=1";
+  }
+  var ICON_OUT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+  function tripLine(key, name, extra) {
+    return '<div class="line" data-line="' + key + '"><span class="nm">' + name + '</span>' +
+      '<span class="money"><input type="number" min="0" step="1" inputmode="decimal" data-f="' + key + '"></span>' +
+      '<span class="why"></span>' + (extra || "<span></span>") + '</div>';
+  }
+  function renderTrips() {
+    var el = $("trips");
+    if (!state.trips.length) { el.innerHTML = '<p class="trips-empty">No trips yet. Add one, like "Cancún, Mexico" in June, to see what it will cost.</p>'; return; }
+    el.innerHTML = state.trips.map(function (t) {
+      return '<div class="trip" data-id="' + esc(t.id) + '">' +
+        '<div class="trip-top">' +
+          '<label class="field dest">Where to<input type="text" data-f="place" list="destList" placeholder="City, country" autocomplete="off"></label>' +
+          '<label class="field">Airport<input type="text" class="code" data-f="code" maxlength="4" placeholder="CUN" autocomplete="off"></label>' +
+          '<label class="field">Travelers<input type="number" min="1" max="20" step="1" data-f="travelers"></label>' +
+          '<label class="field">Leave<input type="date" data-f="start"></label>' +
+          '<label class="field">Return<input type="date" data-f="end"></label>' +
+          '<button type="button" class="icon ghost x" data-act="del" aria-label="Remove trip" title="Remove trip">' + ICON_X + '</button>' +
+        '</div>' +
+        '<div class="trip-sum"><span class="where"></span><span class="when"></span></div>' +
+        '<div class="links"><a data-link="flights" target="_blank" rel="noopener">Check flights' + ICON_OUT + '</a><a data-link="hotels" target="_blank" rel="noopener">Check hotels' + ICON_OUT + '</a></div>' +
+        '<div class="lines">' +
+          tripLine("flight", "Flight", '<label class="bk"><input type="checkbox" data-f="bookedFlight">Booked</label>') +
+          tripLine("nightly", "Hotel", '<label class="bk"><input type="checkbox" data-f="bookedHotel">Booked</label>') +
+          tripLine("food", "Food") + tripLine("fun", "Activities") + tripLine("rides", "Getting around") +
+          '<div class="line"><span class="nm">Cushion</span><span class="pct"><input type="number" min="0" max="50" step="1" data-f="cushion"></span><span class="why" data-cush></span><span></span></div>' +
+        '</div>' +
+        '<div class="trip-total">' +
+          '<div><div class="k">Trip total</div><div class="v" data-o="total"></div><div class="d" data-o="totalD"></div></div>' +
+          '<label class="field">Saved for this trip<span class="money"><input type="number" min="0" step="10" data-f="saved"></span></label>' +
+          '<div><div class="k">Save each month</div><div class="v" data-o="monthly"></div><div class="d" data-o="monthlyD"></div></div>' +
+        '</div>' +
+        '<div class="meter"><div data-o="meter"></div></div>' +
+      '</div>';
+    }).join("");
+    el.querySelectorAll(".trip").forEach(function (card) { fillTrip(card, true); });
+  }
+  function tripOf(card) { var id = card.dataset.id; return state.trips.filter(function (t) { return t.id === id; })[0]; }
+  // fill a trip card; inputs are only rewritten when `all` is set (so typing isn't interrupted)
+  function fillTrip(card, all) {
+    var t = tripOf(card), c = tripCalc(t), n = t.travelers;
+    card.querySelectorAll("[data-f]").forEach(function (i) {
+      var k = i.dataset.f;
+      if (i.type === "checkbox") { i.checked = !!t[k]; return; }
+      if (k in c.est) i.placeholder = String(Math.round(c.est[k]));
+      if (all && i !== document.activeElement) i.value = t[k] === null || t[k] === undefined || (k === "saved" && !t[k]) ? "" : t[k];
+    });
+    function why(key, s) { card.querySelector('[data-line="' + key + '"] .why').innerHTML = s; }
+    var estTag = function (k) { return t[k] === null ? ' <span class="est">· estimate</span>' : ""; };
+    why("flight", money(c.lines.flight) + " · round trip per person" + (n > 1 ? " × " + n : "") +
+      (t.flight === null ? ' <span class="est">· typical ' + (c.peak ? "peak-season " : "") + "fare to " + esc(c.r.label) + ", check for the real price</span>" : ""));
+    why("nightly", money(c.lines.hotel) + " · per night × " + plural(c.nights, "night") + estTag("nightly"));
+    why("food", money(c.lines.food) + " · per person per day × " + plural(c.nights, "day") + estTag("food"));
+    why("fun", "total for the trip" + estTag("fun"));
+    why("rides", "airport rides, taxis, transit" + estTag("rides"));
+    card.querySelector("[data-cush]").textContent = money(c.cushion) + " for surprises";
+    card.querySelector(".where").textContent = t.place.trim() || "New trip";
+    card.querySelector(".when").textContent = t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler")
+      : "Pick your dates to estimate the trip";
+    card.querySelector('[data-link="flights"]').href = flightsUrl(t);
+    card.querySelector('[data-link="hotels"]').href = hotelsUrl(t);
+    var o = function (k, s) { card.querySelector('[data-o="' + k + '"]').textContent = s; };
+    var guesses = ["flight", "nightly", "food", "fun", "rides"].filter(function (k) { return t[k] === null; }).length;
+    o("total", money(c.total));
+    o("totalD", guesses ? (guesses === 5 ? "all estimates" : guesses + " of 5 costs estimated") : "from your prices");
+    o("monthly", c.past ? "—" : !t.start ? "—" : c.left <= 0 ? "$0" : money(c.monthly));
+    o("monthlyD", !t.start ? "add your dates" : c.past ? "these dates have passed" : c.left <= 0 ? "fully saved" :
+      "for " + plural(c.months, "month") + " to reach " + money(c.total));
+    card.querySelector('[data-o="meter"]').style.width = (c.total > 0 ? Math.min(100, t.saved / c.total * 100) : 0) + "%";
+  }
+  var DEST_BY_NAME = {};
+  DESTS.forEach(function (d) { DEST_BY_NAME[d[0].toLowerCase()] = d; });
+  $("trips").addEventListener("input", function (e) {
+    var i = e.target, card = i.closest(".trip"), k = i.dataset.f;
+    if (!card || !k) return;
+    var t = tripOf(card);
+    if (i.type === "checkbox") t[k] = i.checked;
+    else if (k === "place") {
+      t.place = i.value.slice(0, 80);
+      var d = DEST_BY_NAME[t.place.trim().toLowerCase()];   // picked from the list: fill in the airport
+      if (d) { t.code = d[1]; card.querySelector('[data-f="code"]').value = d[1]; }
+    }
+    else if (k === "code") { t.code = i.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); }
+    else if (k === "start" || k === "end") {
+      t[k] = /^\d{4}-\d{2}-\d{2}$/.test(i.value) ? i.value : "";
+      if (k === "start" && t.start && (!t.end || t.end < t.start)) {   // suggest a one-week return
+        var r = parseD(t.start); r.setDate(r.getDate() + 7); t.end = isoDate(r); card.querySelector('[data-f="end"]').value = t.end;
+      }
+    }
+    else if (k === "travelers") t.travelers = Math.min(20, Math.max(1, Math.round(num(i.value, 1))));
+    else if (k === "cushion") t.cushion = Math.min(50, Math.max(0, num(i.value, 0)));
+    else if (k === "saved") t.saved = Math.max(0, num(i.value));
+    else t[k] = i.value === "" ? null : Math.max(0, num(i.value));   // blank = use the estimate
+    fillTrip(card, false); save(); update();
+  });
+  $("trips").addEventListener("click", function (e) {
+    var b = e.target.closest('[data-act="del"]');
+    if (!b) return;
+    var card = b.closest(".trip"), t = tripOf(card), at = state.trips.indexOf(t);
+    state.trips.splice(at, 1); save(); renderTrips(); update();
+    showToast("Removed " + (t.place.trim() || "trip"), function () { state.trips.splice(at, 0, t); renderTrips(); });
+  });
+  $("addTrip").addEventListener("click", function () {
+    state.trips.push({ id: uid(), place: "", code: "", start: "", end: "", travelers: 1, flight: null, nightly: null, food: null, fun: null, rides: null,
+                       cushion: 10, saved: 0, bookedFlight: false, bookedHotel: false });
+    save(); renderTrips(); update();
+    var cards = $("trips").querySelectorAll(".trip"); cards[cards.length - 1].querySelector('[data-f="place"]').focus();
+  });
+  $("homeAp").addEventListener("input", function () {
+    state.homeAirport = this.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+    $("trips").querySelectorAll(".trip").forEach(function (card) { card.querySelector('[data-link="flights"]').href = flightsUrl(tripOf(card)); });
+    save();
+  });
+
   // ---------- undo message ----------
+  document.body.appendChild($("toast"));   // works on every page, not only the budget
   var toastTimer, toastUndo = null;
   function showToast(msg, undo) {
     text("toastMsg", msg); toastUndo = undo || null;
@@ -1655,7 +1886,11 @@ input[type=file] { display: none; }
     text("hK401D", money(monthlyYou) + "/mo from you + " + money(monthlyEmp) + " match");
     text("hTravelK", "Set aside each month");
     text("hTravel", money(tm));
-    text("hTravelD", "Saved " + money(t.balance) + " of " + money(t.yearly) + " a year");
+    var tripsM = tripsMonthly();
+    text("hTravelD", "Saved " + money(t.balance) + " of " + money(t.yearly) + " a year" +
+      (state.trips.length ? " · plus " + money(tripsM) + "/mo for " + plural(state.trips.length, "trip") : ""));
+    text("tripsHint", state.trips.length > 1 ? "Your trips need " + money(tripsM) + " a month in total, on top of the travel fund above."
+      : "Plan a specific trip and see what it'll cost and how much to save each month.");
 
     drawCharts();
   }
@@ -1717,7 +1952,7 @@ input[type=file] { display: none; }
     show("hCardTravel", state.travelOn);
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
-  function rerenderAll() { openCats = {}; openYears = {}; save(); fillInputs(); renderExpenses(); renderYears(); update(); }
+  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); $("homeAp").value = state.homeAirport; renderTrips(); renderExpenses(); renderYears(); update(); }
   var acctMenu = $("acctMenu");
   function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
   $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
@@ -2088,6 +2323,8 @@ input[type=file] { display: none; }
   });
 
   if (state.setupDone && (runRepeats() | snapshotMonths())) save();
+  $("homeAp").value = state.homeAirport;
+  renderTrips();
   renderExpenses();
   renderYears();
   go();
