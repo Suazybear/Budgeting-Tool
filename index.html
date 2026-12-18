@@ -419,7 +419,9 @@ input[type=file] { display: none; }
 .trip.open .trip-head .chev svg { transform: rotate(90deg); }
 .trip:not(.open) .trip-body { display: none; }
 .trip-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-.trip-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 86px 146px 146px !important; }
+.trip-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 86px 146px 146px 86px !important; }
+.trip-top .ow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; height: 40px; white-space: nowrap; }
+.trip-top .ow input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 .trip-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
 .trip-sum .where { font-family: var(--serif); font-size: 24px; line-height: 1.1; }
 .trip-sum .when { color: var(--text-2); font-size: 13px; }
@@ -1019,7 +1021,7 @@ input[type=file] { display: none; }
                start: isDate(t.start), end: isDate(t.end),
                travelers: Math.min(20, Math.max(1, Math.round(num(t.travelers, 1)))),
                flight: orNull(t.flight), nightly: orNull(t.nightly), food: foodTotal(t), foodTotal: true, fun: orNull(t.fun), rides: orNull(t.rides),
-               cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), saved: Math.max(0, num(t.saved)) };   // saved: only read once, see below
+               cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), oneWay: !!t.oneWay, saved: Math.max(0, num(t.saved)) };   // saved: only read once, see below
     });
     // finished months: { "2026-11": { income, limits: { categoryId: limit } } }
     if (raw.monthLog && typeof raw.monthLog === "object") Object.keys(raw.monthLog).forEach(function (ym) {
@@ -1392,7 +1394,7 @@ input[type=file] { display: none; }
   function tripCalc(t) {
     var r = destInfo(t), nights = tripNights(t), n = t.travelers, start = parseD(t.start);
     var m = start ? start.getMonth() : -1, peak = m === 5 || m === 6 || m === 7 || m === 11;   // summer and December cost more
-    var est = { flight: round5(r.flight * (peak ? 1.2 : 1)), nightly: r.nightly, food: round5(r.food * Math.max(nights, 1) * n), fun: 100 * n, rides: 60 + 15 * Math.max(nights, 1) };
+    var est = { flight: round5(r.flight * (peak ? 1.2 : 1) * (t.oneWay ? 0.6 : 1)), nightly: r.nightly, food: round5(r.food * Math.max(nights, 1) * n), fun: 100 * n, rides: 60 + 15 * Math.max(nights, 1) };
     function pick(k) { return t[k] !== null ? t[k] : est[k]; }
     var lines = { flight: pick("flight") * n, hotel: pick("nightly") * nights, food: pick("food"), fun: pick("fun"), rides: pick("rides") };
     var sub = lines.flight + lines.hotel + lines.food + lines.fun + lines.rides, total = sub * (1 + t.cushion / 100);
@@ -1423,8 +1425,8 @@ input[type=file] { display: none; }
   }
   function longDate(iso) { var d = parseD(iso); return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""; }
   function flightsUrl(t) {
-    var to = t.code || t.place.trim(), from = t.fromCode || t.fromPlace.trim(), q = "Flights to " + to + (from ? " from " + from : "") +
-      (t.start ? " on " + t.start : "") + (t.end ? " through " + t.end : "") + (t.travelers > 1 ? " for " + t.travelers + " adults" : "");
+    var to = t.code || t.place.trim(), from = t.fromCode || t.fromPlace.trim(), q = (t.oneWay ? "One way flights to " : "Flights to ") + to + (from ? " from " + from : "") +
+      (t.start ? " on " + t.start : "") + (t.end && !t.oneWay ? " through " + t.end : "") + (t.travelers > 1 ? " for " + t.travelers + " adults" : "");
     return "https://www.google.com/travel/flights?q=" + encodeURIComponent(q);
   }
   function hotelsUrl(t) {
@@ -1455,7 +1457,8 @@ input[type=file] { display: none; }
           '<label class="field ap">To<input type="text" data-f="to" data-ac placeholder="Where you\'re going" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>' +
           '<label class="field">Travelers<input type="number" min="1" max="20" step="1" data-f="travelers"></label>' +
           '<label class="field">Leave<input type="date" data-f="start"></label>' +
-          '<label class="field">Return<input type="date" data-f="end"></label>' +
+          '<label class="field"><span data-o="endLbl">Return</span><input type="date" data-f="end"></label>' +
+          '<label class="ow"><input type="checkbox" data-f="oneWay">One way</label>' +
         '</div>' +
         '<div class="links"><a data-link="flights" target="_blank" rel="noopener">Check flights' + ICON_OUT + '</a><a data-link="hotels" target="_blank" rel="noopener">Check hotels' + ICON_OUT + '</a></div>' +
         '<div class="lines">' +
@@ -1474,13 +1477,15 @@ input[type=file] { display: none; }
     var t = tripOf(card), c = tripCalc(t), n = t.travelers;
     card.querySelectorAll("[data-f]").forEach(function (i) {
       var k = i.dataset.f;
+      if (i.type === "checkbox") { i.checked = !!t[k]; return; }
       if (k in c.est) i.placeholder = String(Math.round(c.est[k]));
       if (k === "from" || k === "to") { if (all && i !== document.activeElement) i.value = k === "to" ? apLabel(t.place, t.code) : apLabel(t.fromPlace, t.fromCode); return; }
       if (all && i !== document.activeElement) i.value = t[k] === null || t[k] === undefined || (k === "saved" && !t[k]) ? "" : t[k];
     });
     function why(key, s) { card.querySelector('[data-line="' + key + '"] .why').innerHTML = s; }
     var estTag = function (k) { return t[k] === null ? ' <span class="est">· estimate</span>' : ""; };
-    why("flight", money(c.lines.flight) + " · round trip per person" + (n > 1 ? " × " + n : "") +
+    card.querySelector('[data-o="endLbl"]').textContent = t.oneWay ? "Stay until" : "Return";
+    why("flight", money(c.lines.flight) + (t.oneWay ? " · one way per person" : " · round trip per person") + (n > 1 ? " × " + n : "") +
       (t.flight === null ? ' <span class="est">· typical ' + (c.peak ? "peak-season " : "") + "fare to " + esc(c.r.label) + ", check for the real price</span>" : ""));
     why("nightly", money(c.lines.hotel) + " · per night × " + plural(c.nights, "night") + estTag("nightly"));
     var perDay = c.nights ? c.lines.food / c.nights : 0;
@@ -1490,7 +1495,7 @@ input[type=file] { display: none; }
     card.querySelector("[data-cush]").textContent = money(c.cushion) + " for surprises";
     var fromNm = t.fromPlace.trim().split(",")[0], toNm = t.place.trim();
     card.querySelector(".where").textContent = fromNm && toNm ? fromNm + " to " + toNm : toNm || fromNm || "New trip";
-    card.querySelector(".when").textContent = t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler")
+    card.querySelector(".when").textContent = t.start && t.end ? longDate(t.start) + " – " + longDate(t.end) + " · " + plural(c.nights, "night") + " · " + plural(n, "traveler") + (t.oneWay ? " · one way" : "")
       : "Pick your dates to estimate the trip";
     card.querySelector('[data-link="flights"]').href = flightsUrl(t);
     card.querySelector('[data-link="hotels"]').href = hotelsUrl(t);
@@ -1503,7 +1508,8 @@ input[type=file] { display: none; }
     var i = e.target, card = i.closest(".trip"), k = i.dataset.f;
     if (!card || !k) return;
     var t = tripOf(card);
-    if (k === "to") { var a = parseAp(i.value); t.place = a.place; t.code = a.code; }
+    if (k === "oneWay") t.oneWay = i.checked;
+    else if (k === "to") { var a = parseAp(i.value); t.place = a.place; t.code = a.code; }
     else if (k === "from") { var f = parseAp(i.value); t.fromPlace = f.place; t.fromCode = f.code; }
     else if (k === "start" || k === "end") {
       t[k] = /^\d{4}-\d{2}-\d{2}$/.test(i.value) ? i.value : "";
@@ -1599,7 +1605,7 @@ input[type=file] { display: none; }
   $("addTrip").addEventListener("click", function () {
     var last = state.trips[state.trips.length - 1];   // new trips start from where the last one did
     state.trips.push({ id: uid(), place: "", code: "", fromPlace: last ? last.fromPlace : "", fromCode: last ? last.fromCode : "", start: "", end: "", travelers: 1, flight: null, nightly: null, food: null, foodTotal: true, fun: null, rides: null,
-                       cushion: 10 });
+                       cushion: 10, oneWay: false });
     openTrips = {}; openTrips[state.trips[state.trips.length - 1].id] = true;   // open the new one, fold the rest
     save(); renderTrips(); update();
     var cards = $("trips").querySelectorAll(".trip"), nt = state.trips[state.trips.length - 1];
