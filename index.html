@@ -211,6 +211,29 @@ details.mini > div { margin-top: 4px; line-height: 1.4; }
 .k4 .name { font-weight: 500; padding: 0 2px; }
 .divider { height: 1px; background: var(--border); }
 .add-row { margin-top: 12px; }
+.exp-head-r { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.quick-add { display: grid; grid-template-columns: 170px 150px 1fr 120px auto auto; gap: 8px; align-items: center; padding: 12px; margin-bottom: 14px; border-radius: 10px; background: var(--surface-2); }
+.quick-add .select-wrap, .quick-add .select-wrap select { width: 100%; min-width: 0; }
+.quick-add .qa-msg { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); }
+.repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.repeat label { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; cursor: pointer; }
+.repeat input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.repeat .money { width: 110px; }
+.entry .auto { font-size: 11px; color: var(--text-2); margin-left: 6px; }
+.exp-row input:disabled { color: var(--text-2); background: var(--surface-2); cursor: not-allowed; }
+.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hist th { text-align: right; font-size: 12px; font-weight: 500; color: var(--text-2); padding: 0 8px 8px; }
+.hist th:first-child, .hist td:first-child { text-align: left; padding-left: 0; }
+.hist td { text-align: right; padding: 9px 8px; border-top: 1px solid var(--border); }
+.hist td:last-child, .hist th:last-child { padding-right: 0; }
+.hist .neg { color: var(--bad); }
+.hist button { padding: 4px 10px; font-size: 13px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 14px;
+  background: var(--text); color: var(--page); padding: 10px 12px 10px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.25); transition: opacity .15s, transform .15s; z-index: 50; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { background: transparent; border: none; color: inherit; font-weight: 700; padding: 4px 6px; text-decoration: underline; }
+.toast button:hover { background: transparent; opacity: .8; }
+@media (max-width: 760px) { .quick-add { grid-template-columns: 1fr 1fr; } .quick-add .qa-note { grid-column: 1 / -1; } }
 .total-line { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
   /* name on its own line, Spent + Budget limit side by side underneath */
@@ -506,11 +529,27 @@ input[type=file] { display: none; }
       <div class="card" style="margin-top:16px">
         <div class="exp-head">
           <h2 style="margin:0">Expenses</h2>
+          <div class="exp-head-r">
+          <button type="button" class="primary" id="qaOpen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Add purchase
+          </button>
           <div class="month">
             <button class="icon ghost" id="prevMonth" aria-label="Previous month" style="color:var(--text-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
             <span id="monthLabel"></span>
             <button class="icon ghost" id="nextMonth" aria-label="Next month" style="color:var(--text-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
+          </div>
+        </div>
+        <!-- quick "Add purchase" form: pick a category, type the amount -->
+        <div class="quick-add" id="qa" style="display:none">
+          <span class="select-wrap"><select id="qaCat" aria-label="Category"></select></span>
+          <input type="date" id="qaDate" aria-label="Date">
+          <input type="text" id="qaNote" class="qa-note" placeholder="Note (optional)" aria-label="Note">
+          <span class="money"><input type="number" min="0" step="0.01" inputmode="decimal" id="qaAmt" placeholder="Amount" aria-label="Amount"></span>
+          <button type="button" class="primary" id="qaAdd">Add</button>
+          <button type="button" id="qaCancel">Cancel</button>
+          <div class="qa-msg" id="qaMsg" style="display:none"></div>
         </div>
 
         <div class="exp-cols" aria-hidden="true"><span></span><span>Category</span><span>Spent</span><span>Monthly budget</span><span class="r share-h">Used</span><span></span></div>
@@ -533,9 +572,18 @@ input[type=file] { display: none; }
         </button>
         <div class="total-line"><span id="expTotalLabel"></span><span id="expTotal"></span></div>
       </div>
+
+      <!-- finished months, kept with the budget and take-home they had -->
+      <div class="card" style="margin-top:16px" id="histCard">
+        <h2>Past months</h2>
+        <p class="hint" id="histHint"></p>
+        <div id="hist"></div>
+      </div>
     </div>
 
     <!-- Budget profile survey: answers drive the suggested monthly limits -->
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+
     <dialog id="profileDlg" aria-labelledby="profileTitle">
       <form method="dialog">
         <div class="dlg-head">
@@ -758,6 +806,7 @@ input[type=file] { display: none; }
       k401on: true,
       travelOn: true,
       takeHomeActual: 0,   // yearly; 0 = use the estimate
+      monthLog: {},
       travel: { yearly: 0, balance: 0 },
       k401: { gross: 0, contrib: 0, matchRate: 0, matchUpTo: 0, returnRate: 7, balance: 0, age: 0, retireAge: 65 },
       k401plan: { startYear: now.getFullYear(), startMonth: now.getMonth(), years: [{ salary: 0, months: emptyMonths() }] }
@@ -779,17 +828,29 @@ input[type=file] { display: none; }
           id: typeof e.id === "string" ? e.id : uid(),
           name: String(e.name == null ? "" : e.name).slice(0, 80),
           limit: num(e.limit),
+          repeatOn: !!e.repeatOn, repeatAmt: Math.max(0, num(e.repeatAmt)),
+          repeatLast: /^\d{4}-\d{2}$/.test(e.repeatLast) ? e.repeatLast : "",
           entries: objs(e.entries).map(function (x) {
-            return { id: typeof x.id === "string" ? x.id : uid(),
+            var o = { id: typeof x.id === "string" ? x.id : uid(),
                      date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(),
                      note: String(x.note == null ? "" : x.note).slice(0, 120),
                      amount: num(x.amount) };
+            if (x.auto) o.auto = true;
+            return o;
           })
         };
       });
     }
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
+    // finished months: { "2026-11": { income, limits: { categoryId: limit } } }
+    if (raw.monthLog && typeof raw.monthLog === "object") Object.keys(raw.monthLog).forEach(function (ym) {
+      var m = raw.monthLog[ym];
+      if (!/^\d{4}-\d{2}$/.test(ym) || !m || typeof m !== "object") return;
+      var lim = {};
+      if (m.limits && typeof m.limits === "object") Object.keys(m.limits).forEach(function (id) { lim[id] = Math.max(0, num(m.limits[id])); });
+      s.monthLog[ym] = { income: Math.max(0, num(m.income)), limits: lim };
+    });
     if (raw.tax && typeof raw.tax === "object") {
       if (["CA", "TX", "none", "flat"].indexOf(raw.tax.state) >= 0) s.tax.state = raw.tax.state;
       s.tax.rate = Math.max(0, num(raw.tax.rate, s.tax.rate));
@@ -858,6 +919,38 @@ input[type=file] { display: none; }
     viewYM = d.getFullYear() + "-" + pad2(d.getMonth() + 1);
     renderExpenses(); update();
   }
+  function curYM() { return todayISO().slice(0, 7); }
+  function addYM(ym, d) { var x = ymDate(ym); x.setMonth(x.getMonth() + d); return x.getFullYear() + "-" + pad2(x.getMonth() + 1); }
+  function isPast(ym) { return ym < curYM(); }
+  // bills marked "Repeats monthly" log themselves on the 1st of each month, up to this month
+  function runRepeats() {
+    var cur = curYM(), changed = false;
+    state.expenses.forEach(function (c) {
+      if (!c.repeatOn || !(c.repeatAmt > 0)) return;
+      var m = c.repeatLast ? addYM(c.repeatLast, 1) : cur;
+      for (; m <= cur; m = addYM(m, 1)) {
+        c.entries.push({ id: uid(), date: m + "-01", note: "", amount: round2(c.repeatAmt), auto: true });
+        changed = true;
+      }
+      if (c.repeatLast !== cur) { c.repeatLast = cur; changed = true; }
+    });
+    return changed;
+  }
+  // once a month is over, keep the budget and take-home it had so later edits don't rewrite it
+  function snapshotMonths() {
+    var cur = curYM(), first = cur, changed = false;
+    state.expenses.forEach(function (c) { c.entries.forEach(function (x) { if (x.date.slice(0, 7) < first) first = x.date.slice(0, 7); }); });
+    for (var m = first; m < cur; m = addYM(m, 1)) {
+      if (state.monthLog[m]) continue;
+      var lim = {};
+      state.expenses.forEach(function (c) { lim[c.id] = Math.max(0, c.limit); });
+      state.monthLog[m] = { income: round2(takeHome()), limits: lim };
+      changed = true;
+    }
+    return changed;
+  }
+  function monthSaved(ym) { return isPast(ym) && state.monthLog[ym]; }
+  function limitFor(cat, ym) { var m = monthSaved(ym); return m && cat.id in m.limits ? m.limits[cat.id] : Math.max(0, cat.limit); }
   function defaultEntryDate() { var t = todayISO(); return t.slice(0, 7) === viewYM ? t : viewYM + "-01"; }
   function shortDate(iso) { return new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
   $("prevMonth").addEventListener("click", function () { shiftMonth(-1); });
@@ -935,8 +1028,8 @@ input[type=file] { display: none; }
   }, { passive: true });
 
   // ---------- calculations ----------
-  function entriesIn(cat) { return cat.entries.filter(function (x) { return x.date.slice(0, 7) === viewYM; }); }
-  function catTotal(cat) { return sum(entriesIn(cat), function (x) { return Math.max(0, x.amount); }); }
+  function entriesIn(cat, ym) { ym = ym || viewYM; return cat.entries.filter(function (x) { return x.date.slice(0, 7) === ym; }); }
+  function catTotal(cat, ym) { return sum(entriesIn(cat, ym), function (x) { return Math.max(0, x.amount); }); }
   function k401Monthly() { var k = state.k401; return Math.min(Math.max(0, k.gross) * Math.max(0, k.contrib) / 100, irsLimit(k.age)) / 12; }
   function period() { return PERIODS[state.payPeriod] || PERIODS.monthly; }
   function pf() { return 12 / period().n; }   // monthly amount → per-period amount
@@ -945,8 +1038,8 @@ input[type=file] { display: none; }
   function takeHome() { return state.takeHomeActual > 0 ? state.takeHomeActual / 12 : estTakeHome(); }
   // 401(k) comes out of the paycheck before take-home pay, so it isn't subtracted here
   function budgetTotals() {
-    var income = takeHome(), exp = sum(state.expenses, catTotal);
-    return { income: income, exp: exp, left: income - exp, budget: sum(state.expenses, function (c) { return Math.max(0, c.limit); }) };
+    var m = monthSaved(viewYM), income = m ? m.income : takeHome(), exp = sum(state.expenses, function (c) { return catTotal(c); });
+    return { income: income, exp: exp, left: income - exp, budget: sum(state.expenses, function (c) { return limitFor(c, viewYM); }) };
   }
   $("periodSel").addEventListener("change", function () {
     if (!(this.value in PERIODS)) return;
@@ -981,8 +1074,11 @@ input[type=file] { display: none; }
         '<button class="icon ghost" title="Remove category" aria-label="Remove expense">' + ICON_X + '</button>';
       var c = row.children, nameI = c[1], spentB = c[2], limI = c[3].firstChild;
       nameI.value = cat.name;
-      limI.value = cat.limit ? round2(cat.limit) : "";
-      function toggle() { openCats[cat.id] = !open; renderExpenses(cat.id); update(); }
+      var pastLim = monthSaved(viewYM) && cat.id in monthSaved(viewYM).limits;
+      limI.value = limitFor(cat, viewYM) ? round2(limitFor(cat, viewYM)) : "";
+      if (pastLim) { limI.disabled = true; limI.title = "Saved as it was in " + monthName(viewYM) + ". Change budgets from the current month."; }
+      // only one category open at a time
+      function toggle() { openCats = {}; if (!open) openCats[cat.id] = true; renderExpenses(cat.id); update(); }
       c[0].addEventListener("click", toggle);
       spentB.addEventListener("click", toggle);
       nameI.addEventListener("input", function () { cat.name = nameI.value; save(); });
@@ -990,8 +1086,9 @@ input[type=file] { display: none; }
       limI.addEventListener("keydown", function (ev) { if (ev.key === "Enter") addExpense(); });
       c[5].addEventListener("click", function () {
         var n = cat.entries.length;
-        if (n && !confirm("Remove “" + (cat.name || "this category") + "” and its " + plural(n, "logged purchase") + "?")) return;
+        if (n && !confirm("Remove “" + (cat.name || "this category") + "” and all " + plural(n, "logged purchase") + ", including past months?")) return;
         state.expenses.splice(i, 1); save(); renderExpenses(); update();
+        showToast("Removed " + (cat.name || "category"), function () { state.expenses.splice(i, 0, cat); });
       });
       wrap.appendChild(row);
       var sub = document.createElement("div");
@@ -1001,11 +1098,14 @@ input[type=file] { display: none; }
       if (open) {
         var panel = document.createElement("div");
         panel.className = "panel";
-        var html = '<div class="ph">Purchases in ' + esc(monthName(viewYM)) + '</div>';
+        var html = '<div class="repeat"><label><input type="checkbox"' + (cat.repeatOn ? " checked" : "") + '> Repeats monthly</label>' +
+          '<span class="money"><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Monthly amount" placeholder="Amount" value="' +
+          (cat.repeatAmt ? round2(cat.repeatAmt) : "") + '"></span><span class="rp-note"></span></div>' +
+          '<div class="ph">Purchases in ' + esc(monthName(viewYM)) + '</div>';
         if (month.length) {
           html += '<div class="entries">' + month.map(function (x) {
             return '<div class="entry" data-id="' + esc(x.id) + '"><span class="dt">' + esc(shortDate(x.date)) + '</span>' +
-                   '<span class="nt' + (x.note ? "" : " empty") + '">' + esc(x.note || "Purchase") + '</span>' +
+                   '<span class="nt' + (x.note ? "" : " empty") + '">' + esc(x.note || (x.auto ? "Monthly" : "Purchase")) + (x.auto ? '<span class="auto">↻ automatic</span>' : "") + '</span>' +
                    '<span class="am">' + moneyC(x.amount) + '</span>' +
                    '<button class="icon ghost" aria-label="Delete purchase" title="Delete">' + ICON_X + '</button></div>';
           }).join("") + '</div>';
@@ -1019,10 +1119,39 @@ input[type=file] { display: none; }
           '<button class="primary">Add</button></div>';
         panel.querySelectorAll(".entry button").forEach(function (b) {
           b.addEventListener("click", function () {
-            var id = b.parentNode.dataset.id;
-            cat.entries = cat.entries.filter(function (x) { return x.id !== id; });
-            save(); renderExpenses(cat.id); update();
+            var id = b.parentNode.dataset.id, at = -1;
+            cat.entries.forEach(function (x, j) { if (x.id === id) at = j; });
+            if (at < 0) return;
+            var gone = cat.entries.splice(at, 1)[0];
+            save(); renderExpenses(); update();
+            showToast("Deleted " + moneyC(gone.amount) + (gone.note ? " · " + gone.note : ""), function () { cat.entries.splice(at, 0, gone); });
           });
+        });
+        // "Repeats monthly": logs the amount on the 1st of each month, starting this month
+        var rp = panel.querySelector(".repeat"), rpBox = rp.querySelector("input[type=checkbox]"), rpAmt = rp.querySelector(".money input"), rpNote = rp.querySelector(".rp-note");
+        function rpText() {
+          rpNote.textContent = !cat.repeatOn ? "Log it automatically on the 1st of each month" :
+            !(cat.repeatAmt > 0) ? "Enter the amount" :
+            cat.repeatLast === curYM() && !entriesIn(cat, curYM()).some(function (x) { return x.auto; }) ? "Starts next month (already logged this month)" : "Logged on the 1st of each month";
+        }
+        rpText();
+        rpBox.addEventListener("change", function () {
+          cat.repeatOn = rpBox.checked;
+          if (cat.repeatOn) {
+            if (!(cat.repeatAmt > 0)) cat.repeatAmt = Math.max(0, cat.limit);
+            // already logged something this month? start next month so it isn't counted twice
+            cat.repeatLast = entriesIn(cat, curYM()).length ? curYM() : addYM(curYM(), -1);
+            runRepeats();
+          }
+          save(); renderExpenses(cat.id); update();
+          if (cat.repeatOn && !(cat.repeatAmt > 0)) expEl.querySelector(".repeat .money input").focus();
+        });
+        rpAmt.addEventListener("change", function () {
+          cat.repeatAmt = Math.max(0, num(rpAmt.value));
+          // keep this month's automatic entry in step with the amount
+          entriesIn(cat, curYM()).forEach(function (x) { if (x.auto) x.amount = round2(cat.repeatAmt); });
+          if (cat.repeatOn) runRepeats();
+          save(); renderExpenses(cat.id); update();
         });
         var add = panel.querySelector(".entry-add").children;
         var dI = add[0], nI = add[1], aI = add[2].firstChild;
@@ -1038,7 +1167,7 @@ input[type=file] { display: none; }
         add[3].addEventListener("click", submit);
         [nI, aI, dI].forEach(function (el) { el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") submit(); }); });
         wrap.appendChild(panel);
-        if (focusCatId === cat.id) toFocus = aI;
+        if (focusCatId === cat.id && document.activeElement !== rpAmt) toFocus = aI;
       }
       rowRefs.push({ cat: cat, spent: spentB, sv: spentB.lastChild, share: c[4], sub: sub });
       expEl.appendChild(wrap);
@@ -1052,6 +1181,89 @@ input[type=file] { display: none; }
     if (names.length) names[names.length - 1].focus();
   }
   $("addExpense").addEventListener("click", addExpense);
+
+  // ---------- undo message ----------
+  var toastTimer, toastUndo = null;
+  function showToast(msg, undo) {
+    text("toastMsg", msg); toastUndo = undo || null;
+    show("toastUndo", !!undo);
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+  function hideToast() { $("toast").classList.remove("show"); toastUndo = null; }
+  $("toastUndo").addEventListener("click", function () {
+    if (toastUndo) { toastUndo(); save(); renderExpenses(); update(); }
+    hideToast();
+  });
+
+  // ---------- quick "Add purchase" ----------
+  var qaLastCat = null;
+  function openQuickAdd() {
+    var sel = $("qaCat"), has = state.expenses.length > 0;
+    sel.innerHTML = '<option value="" disabled>Category…</option>' + state.expenses.map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.name || "Untitled") + '</option>';
+    }).join("");
+    sel.value = state.expenses.some(function (c) { return c.id === qaLastCat; }) ? qaLastCat : "";
+    $("qaDate").value = defaultEntryDate(); $("qaNote").value = ""; $("qaAmt").value = "";
+    show("qa", true);
+    show("qaMsg", !has); text("qaMsg", "Add a category first, like Groceries, then log purchases to it.");
+    (sel.value ? $("qaAmt") : sel).focus();
+  }
+  function quickAdd() {
+    var cat = state.expenses.filter(function (c) { return c.id === $("qaCat").value; })[0], amount = num($("qaAmt").value);
+    if (!cat) { $("qaCat").focus(); return; }
+    if (!(amount > 0)) { $("qaAmt").focus(); return; }
+    var date = /^\d{4}-\d{2}-\d{2}$/.test($("qaDate").value) ? $("qaDate").value : defaultEntryDate();
+    var e = { id: uid(), date: date, note: $("qaNote").value.trim().slice(0, 120), amount: round2(amount) };
+    cat.entries.push(e); qaLastCat = cat.id;
+    viewYM = date.slice(0, 7);
+    show("qa", false);
+    save(); renderExpenses(); update();
+    showToast("Added " + moneyC(e.amount) + " to " + (cat.name || "Untitled") + (date.slice(0, 7) !== curYM() ? " (" + monthName(viewYM) + ")" : ""),
+      function () { cat.entries = cat.entries.filter(function (x) { return x !== e; }); });
+    $("qaOpen").focus();
+  }
+  $("qaOpen").addEventListener("click", function () { if ($("qa").style.display === "none") openQuickAdd(); else show("qa", false); });
+  $("qaAdd").addEventListener("click", quickAdd);
+  $("qaCancel").addEventListener("click", function () { show("qa", false); $("qaOpen").focus(); });
+  ["qaCat", "qaDate", "qaNote", "qaAmt"].forEach(function (id) {
+    $(id).addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); quickAdd(); }
+      else if (ev.key === "Escape") { show("qa", false); $("qaOpen").focus(); }
+    });
+  });
+  $("qaCat").addEventListener("change", function () { $("qaAmt").focus(); });
+
+  // ---------- past months ----------
+  function renderHistory() {
+    var months = Object.keys(state.monthLog).filter(isPast).sort().reverse();
+    text("histHint", months.length
+      ? "Each month keeps its purchases, budget and take-home pay. View one to see what you spent."
+      : "When " + monthName(curYM()) + " ends, it will show up here with everything you logged. Nothing is deleted when a month ends.");
+    if (!months.length) { $("hist").innerHTML = ""; return; }
+    $("hist").innerHTML = '<table class="hist"><thead><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Left</th><th></th></tr></thead><tbody>' +
+      months.map(function (ym) {
+        var m = state.monthLog[ym], spent = sum(state.expenses, function (c) { return catTotal(c, ym); });
+        var budget = sum(state.expenses, function (c) { return limitFor(c, ym); }), left = m.income - spent;
+        return '<tr><td>' + esc(monthName(ym)) + '</td><td>' + money(spent) + '</td><td>' + money(budget) + '</td>' +
+          '<td class="' + (left < 0 ? "neg" : "") + '">' + money(left) + '</td>' +
+          '<td><button type="button" data-ym="' + ym + '"' + (ym === viewYM ? ' disabled' : '') + '>' + (ym === viewYM ? "Viewing" : "View") + '</button></td></tr>';
+      }).join("") + '</tbody></table>';
+  }
+  $("hist").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-ym]");
+    if (!b) return;
+    viewYM = b.dataset.ym; openCats = {};
+    renderExpenses(); update();
+    $("expenses").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  // a new month may have started since the page was opened
+  function newMonthCheck() {
+    var a = runRepeats(), b = snapshotMonths();
+    if (a || b) { save(); renderExpenses(); update(); }
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) newMonthCheck(); });
   $("k4Edit").addEventListener("click", function () { location.hash = "k401"; });
 
   // ---------- 401(k) projection ----------
@@ -1306,13 +1518,14 @@ input[type=file] { display: none; }
       $("leftMonthly").classList.toggle("neg", b.left < 0);
       text("leftMonthlySub", spentLine);
     } else {
-      text("heroLabel", "Left so far · " + mName);
+      text("heroLabel", (isPast(viewYM) ? "Left · " : "Left so far · ") + mName);
       text("leftover", money(b.left));
       text("leftoverSub", spentLine);
     }
     $("meterFill").style.width = (b.income > 0 ? Math.min(100, b.exp / b.income * 100) : (b.exp > 0 ? 100 : 0)) + "%";
     $("meter").classList.toggle("over", b.left < 0);
     text("expTotalLabel", "Total spent · " + mName);
+    renderHistory();
     text("expTotal", moneyC(b.exp) + " of " + money(b.budget) + " budget");
     var actual = state.takeHomeActual > 0;
     text("thLabel", (actual ? "Your take-home" : "Estimated take-home") + (avg ? " per paycheck" : ""));
@@ -1325,7 +1538,7 @@ input[type=file] { display: none; }
     text("thMonthlyNote", plural(P.n, "paycheck") + " a year × " + money(b.income * pp) + " ÷ 12 months. Your expenses below use this number.");
 
     rowRefs.forEach(function (r) {
-      var total = catTotal(r.cat), n = entriesIn(r.cat).length, lim = Math.max(0, r.cat.limit), over = lim > 0 && total > lim;
+      var total = catTotal(r.cat), n = entriesIn(r.cat).length, lim = limitFor(r.cat, viewYM), over = lim > 0 && total > lim;
       r.sv.textContent = moneyC(total).replace(/^\$/, "");
       r.spent.classList.toggle("over", over);
       r.share.textContent = lim > 0 ? pct(total / lim * 100) : "";
@@ -1698,7 +1911,8 @@ input[type=file] { display: none; }
     else (planYear(plan, currentPlanStart()) || plan.years[0]).salary = k.gross;
     state.expenses = cats.map(function (c) {
       var o = old.filter(function (x) { return x.id === c.id; })[0];
-      return { id: o ? o.id : uid(), name: c.name.trim(), limit: n0(c.limit), entries: o ? o.entries : [] };
+      return { id: o ? o.id : uid(), name: c.name.trim(), limit: n0(c.limit), entries: o ? o.entries : [],
+               repeatOn: o ? o.repeatOn : false, repeatAmt: o ? o.repeatAmt : 0, repeatLast: o ? o.repeatLast : "" };
     });
     state.travelOn = sd.travelOn;
     if (sd.travelOn) { t.yearly = n0(sd.yearly); t.balance = n0(sd.tbalance); }
@@ -1805,6 +2019,7 @@ input[type=file] { display: none; }
     closeProfile();
   });
 
+  if (state.setupDone && (runRepeats() | snapshotMonths())) save();
   renderExpenses();
   renderYears();
   go();
