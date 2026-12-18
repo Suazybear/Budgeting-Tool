@@ -1262,7 +1262,8 @@ input[type=file] { display: none; }
   // 401(k) comes out of the paycheck before take-home pay, so it isn't subtracted here
   function budgetTotals() {
     var m = monthSaved(viewYM), income = m ? m.income : takeHome(), tr = travelFor(viewYM);
-    var exp = sum(state.expenses, function (c) { return catTotal(c); }) + tr;
+    // travel savings counts as spent only once it's ticked Paid (the money has actually moved)
+    var exp = sum(state.expenses, function (c) { return catTotal(c); }) + ((state.paidMarks[viewYM] || {}).travel || 0);
     return { income: income, exp: exp, left: income - exp, travel: tr, budget: sum(state.expenses, function (c) { return limitFor(c, viewYM); }) + tr };
   }
   $("periodSel").addEventListener("change", function () {
@@ -1743,7 +1744,7 @@ input[type=file] { display: none; }
     if (!months.length) { $("hist").innerHTML = ""; return; }
     $("hist").innerHTML = '<table class="hist"><thead><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Left</th><th></th></tr></thead><tbody>' +
       months.map(function (ym) {
-        var m = state.monthLog[ym], tr = m.limits.__travel || 0, spent = sum(state.expenses, function (c) { return catTotal(c, ym); }) + tr;
+        var m = state.monthLog[ym], tr = m.limits.__travel || 0, spent = sum(state.expenses, function (c) { return catTotal(c, ym); }) + ((state.paidMarks[ym] || {}).travel || 0);
         var budget = sum(state.expenses, function (c) { return limitFor(c, ym); }) + tr, left = m.income - spent;
         return '<tr><td>' + esc(monthName(ym)) + '</td><td>' + money(spent) + '</td><td>' + money(budget) + '</td>' +
           '<td class="' + (left < 0 ? "neg" : "") + '">' + money(left) + '</td>' +
@@ -2095,6 +2096,7 @@ input[type=file] { display: none; }
     $("trPaid").checked = mk.travel > 0; $("trRow").classList.toggle("is-paid", mk.travel > 0);
     var trNotes = [];
     if (mk.travel > 0) trNotes.push("<b>" + money(mk.travel) + "</b> moved into your travel fund");
+    else if (b.travel > 0) trNotes.push("Tick Paid once you've moved it to savings. It counts as spent then.");
     if (trPaid > 0) trNotes.push("<b>" + moneyC(trPaid) + "</b> of trip purchases paid from the fund, not counted again");
     show("trSub", trNotes.length > 0); $("trSub").innerHTML = trNotes.join(" · ");
 
