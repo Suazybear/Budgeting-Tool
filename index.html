@@ -787,7 +787,7 @@ input[type=file] { display: none; }
 
   // ---------- trips: airports and typical prices (needed before saved data loads) ----------
   // Rough typical prices, used only until a real price is typed in.
-  // flight = round trip per person from the US; nightly = one hotel room; food = per person per day.
+  // flight = round trip per person from the US; nightly = one hotel room; food = per person per day (the trip asks for a total).
   var REGIONS = {
     mexico: { label: "Mexico", flight: 450, nightly: 130, food: 45 },
     caribbean: { label: "the Caribbean", flight: 550, nightly: 200, food: 60 },
@@ -972,6 +972,13 @@ input[type=file] { display: none; }
     // planned trips; blank cost fields (null) use the built-in estimate
     var orNull = function (v) { var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
     var isDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ""; };
+    // food used to be entered per person per day; it's now the trip's total
+    function foodTotal(t) {
+      var f = orNull(t.food);
+      if (f === null || t.foodTotal) return f;
+      var a = isDate(t.start), b = isDate(t.end), nights = a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5)) : 0;
+      return Math.round(f * nights * Math.min(20, Math.max(1, Math.round(num(t.travelers, 1)))));
+    }
     s.trips = objs(raw.trips).slice(0, 30).map(function (t) {
       var cd = function (c) { return String(c || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); };
       // trips made before From existed start from the old home airport
@@ -980,7 +987,7 @@ input[type=file] { display: none; }
                fromPlace: String("fromPlace" in t ? t.fromPlace || "" : airportName(fromCode)).slice(0, 80), fromCode: fromCode,
                start: isDate(t.start), end: isDate(t.end),
                travelers: Math.min(20, Math.max(1, Math.round(num(t.travelers, 1)))),
-               flight: orNull(t.flight), nightly: orNull(t.nightly), food: orNull(t.food), fun: orNull(t.fun), rides: orNull(t.rides),
+               flight: orNull(t.flight), nightly: orNull(t.nightly), food: foodTotal(t), foodTotal: true, fun: orNull(t.fun), rides: orNull(t.rides),
                cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), saved: Math.max(0, num(t.saved)),
                bookedFlight: !!t.bookedFlight, bookedHotel: !!t.bookedHotel };
     });
@@ -1349,9 +1356,9 @@ input[type=file] { display: none; }
   function tripCalc(t) {
     var r = destInfo(t), nights = tripNights(t), n = t.travelers, start = parseD(t.start);
     var m = start ? start.getMonth() : -1, peak = m === 5 || m === 6 || m === 7 || m === 11;   // summer and December cost more
-    var est = { flight: round5(r.flight * (peak ? 1.2 : 1)), nightly: r.nightly, food: r.food, fun: 100 * n, rides: 60 + 15 * Math.max(nights, 1) };
+    var est = { flight: round5(r.flight * (peak ? 1.2 : 1)), nightly: r.nightly, food: round5(r.food * Math.max(nights, 1) * n), fun: 100 * n, rides: 60 + 15 * Math.max(nights, 1) };
     function pick(k) { return t[k] !== null ? t[k] : est[k]; }
-    var lines = { flight: pick("flight") * n, hotel: pick("nightly") * nights, food: pick("food") * nights * n, fun: pick("fun"), rides: pick("rides") };
+    var lines = { flight: pick("flight") * n, hotel: pick("nightly") * nights, food: pick("food"), fun: pick("fun"), rides: pick("rides") };
     var sub = lines.flight + lines.hotel + lines.food + lines.fun + lines.rides, total = sub * (1 + t.cushion / 100);
     var now = new Date(), months = start ? (start.getFullYear() - now.getFullYear()) * 12 + start.getMonth() - now.getMonth() : 0;
     var past = start && start < new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1422,7 +1429,8 @@ input[type=file] { display: none; }
     why("flight", money(c.lines.flight) + " · round trip per person" + (n > 1 ? " × " + n : "") +
       (t.flight === null ? ' <span class="est">· typical ' + (c.peak ? "peak-season " : "") + "fare to " + esc(c.r.label) + ", check for the real price</span>" : ""));
     why("nightly", money(c.lines.hotel) + " · per night × " + plural(c.nights, "night") + estTag("nightly"));
-    why("food", money(c.lines.food) + " · per person per day × " + plural(c.nights, "day") + estTag("food"));
+    var perDay = c.nights ? c.lines.food / c.nights : 0;
+    why("food", "total for the trip" + (c.nights ? " · about " + money(perDay) + " a day" + (n > 1 ? " (" + money(perDay / n) + " per person)" : "") : "") + estTag("food"));
     why("fun", "total for the trip" + estTag("fun"));
     why("rides", "airport rides, taxis, transit" + estTag("rides"));
     card.querySelector("[data-cush]").textContent = money(c.cushion) + " for surprises";
@@ -1534,7 +1542,7 @@ input[type=file] { display: none; }
   });
   $("addTrip").addEventListener("click", function () {
     var last = state.trips[state.trips.length - 1];   // new trips start from where the last one did
-    state.trips.push({ id: uid(), place: "", code: "", fromPlace: last ? last.fromPlace : "", fromCode: last ? last.fromCode : "", start: "", end: "", travelers: 1, flight: null, nightly: null, food: null, fun: null, rides: null,
+    state.trips.push({ id: uid(), place: "", code: "", fromPlace: last ? last.fromPlace : "", fromCode: last ? last.fromCode : "", start: "", end: "", travelers: 1, flight: null, nightly: null, food: null, foodTotal: true, fun: null, rides: null,
                        cushion: 10, saved: 0, bookedFlight: false, bookedHotel: false });
     save(); renderTrips(); update();
     var cards = $("trips").querySelectorAll(".trip"), nt = state.trips[state.trips.length - 1];
