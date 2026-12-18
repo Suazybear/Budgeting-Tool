@@ -401,15 +401,27 @@ input[type=file] { display: none; }
 .ty-later { font-size: 12.5px; color: var(--text-2); padding-top: 8px; }
 .t-month { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
 .t-month .hero-sm { font-family: var(--serif); font-size: 40px; line-height: 1; }
+.t-saved { display: flex; margin: 6px 0 4px; }
+.t-saved input { font-family: var(--serif); font-size: 26px; padding: 4px 10px 4px 26px; width: 100%; }
+.t-saved::before { font-family: var(--serif); font-size: 22px; left: 11px; }
 .t-link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .t-link:hover { text-decoration: underline; }
 .trips-head .home-ap { width: 150px; }
 .trips-head .home-ap input { text-transform: uppercase; }
 .trip { border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 14px; background: var(--surface-2); animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
 .trip-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 86px 146px 146px 36px; gap: 10px; align-items: end; }
-.trip-top .x { align-self: end; }
+.trip-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; cursor: pointer; }
+.trip-head .trip-sum { margin: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+.trip-tot { text-align: right; }
+.trip-tot .k { font-size: 12px; color: var(--text-2); }
+.trip-tot .v { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trip-tot .d { font-size: 11.5px; color: var(--text-2); }
+.trip.open .trip-head .chev svg { transform: rotate(90deg); }
+.trip:not(.open) .trip-body { display: none; }
+.trip-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.trip-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 86px 146px 146px !important; }
 .trip-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
-.trip-sum .where { font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+.trip-sum .where { font-family: var(--serif); font-size: 24px; line-height: 1.1; }
 .trip-sum .when { color: var(--text-2); font-size: 13px; }
 .lines { display: grid; gap: 6px; margin-top: 8px; }
 .line { display: grid; grid-template-columns: 130px 140px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
@@ -771,7 +783,7 @@ input[type=file] { display: none; }
       <div id="tYearList"></div>
       <div class="stats">
         <div class="stat"><div class="k">Trips cost</div><div class="v" id="tTotal">—</div><div class="d" id="tTotalD"></div></div>
-        <div class="stat"><div class="k">Saved so far</div><div class="v" id="tSaved">—</div><div class="d" id="tSavedD"></div></div>
+        <div class="stat"><label class="k" for="tSavedIn">Saved so far</label><span class="money t-saved"><input type="number" min="0" step="10" inputmode="decimal" id="tSavedIn" data-path="travel.balance" placeholder="0"></span><div class="d" id="tSavedD"></div></div>
         <div class="stat"><div class="k">Still to save</div><div class="v" id="tLeft">—</div><div class="d" id="tLeftD"></div></div>
       </div>
       <div class="meter" id="tMeter" aria-hidden="true"><div id="tMeterFill"></div></div>
@@ -1007,7 +1019,7 @@ input[type=file] { display: none; }
                start: isDate(t.start), end: isDate(t.end),
                travelers: Math.min(20, Math.max(1, Math.round(num(t.travelers, 1)))),
                flight: orNull(t.flight), nightly: orNull(t.nightly), food: foodTotal(t), foodTotal: true, fun: orNull(t.fun), rides: orNull(t.rides),
-               cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), saved: Math.max(0, num(t.saved)) };
+               cushion: Math.min(50, Math.max(0, num(t.cushion, 10))), saved: Math.max(0, num(t.saved)) };   // saved: only read once, see below
     });
     // finished months: { "2026-11": { income, limits: { categoryId: limit } } }
     if (raw.monthLog && typeof raw.monthLog === "object") Object.keys(raw.monthLog).forEach(function (ym) {
@@ -1031,6 +1043,10 @@ input[type=file] { display: none; }
     });
     // older saves had a monthly contribution instead of a yearly amount
     if (raw.travel && !("yearly" in raw.travel)) s.travel.yearly = Math.max(0, num(raw.travel.monthly)) * 12;
+    // money saved on single trips (older versions) moves into the one travel fund
+    var tripSaved = s.trips.reduce(function (a, t) { return a + (t.saved || 0); }, 0);
+    if (tripSaved > 0 && !(s.travel.balance > 0)) s.travel.balance = tripSaved;
+    s.trips.forEach(function (t) { delete t.saved; });
     // Year-by-year salaries and optional per-month contribution overrides
     var years = objs(raw.k401plan && raw.k401plan.years).slice(0, 80).map(function (y) {
       var m = Array.isArray(y.months) ? y.months : [], months = [];
@@ -1382,10 +1398,23 @@ input[type=file] { display: none; }
     var sub = lines.flight + lines.hotel + lines.food + lines.fun + lines.rides, total = sub * (1 + t.cushion / 100);
     var now = new Date(), months = start ? (start.getFullYear() - now.getFullYear()) * 12 + start.getMonth() - now.getMonth() : 0;
     var past = start && start < new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var left = Math.max(0, total - t.saved), monthly = past || !start ? 0 : left / Math.max(1, months);
-    return { r: r, est: est, peak: peak, nights: nights, lines: lines, cushion: total - sub, total: total, months: Math.max(1, months), past: past, left: left, monthly: monthly };
+    return { r: r, est: est, peak: peak, nights: nights, lines: lines, cushion: total - sub, total: total, months: months, past: past };
   }
-  function tripsMonthly() { return sum(state.trips, function (t) { return tripCalc(t).monthly; }); }
+  // one travel fund for all trips. Each trip is paid when it's booked, about BOOK_AHEAD months before
+  // leaving, so the monthly amount is the smallest that has every trip (plus the ones before it) covered by then.
+  var BOOK_AHEAD = 2;
+  function upcomingTrips() {
+    var today = isoDate(new Date());
+    return state.trips.filter(function (t) { return t.start && t.start >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : 1; });
+  }
+  function tripsMonthly() {
+    var have = Math.max(0, state.travel.balance), need = 0, best = 0;
+    upcomingTrips().forEach(function (t) {
+      var c = tripCalc(t); need += c.total;
+      best = Math.max(best, Math.max(0, need - have) / Math.max(1, c.months - BOOK_AHEAD));
+    });
+    return best;
+  }
   // monthly travel set-aside that goes into the budget (past months keep what it was then)
   function travelFor(ym) {
     var m = monthSaved(ym);
@@ -1408,32 +1437,34 @@ input[type=file] { display: none; }
       '<span class="money"><input type="number" min="0" step="1" inputmode="decimal" data-f="' + key + '"></span>' +
       '<span class="why"></span>' + (extra || "<span></span>") + '</div>';
   }
+  var openTrips = {};   // which trip cards are expanded (not saved)
   function renderTrips() {
     var el = $("trips");
+    if (state.trips.length === 1) openTrips[state.trips[0].id] = true;
     if (!state.trips.length) { el.innerHTML = '<p class="trips-empty">No trips yet. Add one, like "Cancún, Mexico" in June, to see what it will cost.</p>'; return; }
     el.innerHTML = state.trips.map(function (t) {
-      return '<div class="trip" data-id="' + esc(t.id) + '">' +
+      return '<div class="trip' + (openTrips[t.id] ? " open" : "") + '" data-id="' + esc(t.id) + '">' +
+        '<div class="trip-head" data-act="toggle">' +
+          '<button type="button" class="icon chev" aria-expanded="' + !!openTrips[t.id] + '" title="Show details">' + ICON_CHEV + '</button>' +
+          '<div class="trip-sum"><span class="where"></span><span class="when"></span></div>' +
+          '<div class="trip-tot"><div class="k">Trip total</div><div class="v" data-o="total"></div><div class="d" data-o="totalD"></div></div>' +
+          '<button type="button" class="icon ghost x" data-act="del" aria-label="Remove trip" title="Remove trip">' + ICON_X + '</button>' +
+        '</div>' +
+        '<div class="trip-body">' +
         '<div class="trip-top">' +
           '<label class="field ap">From<input type="text" data-f="from" data-ac placeholder="Your city or airport" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>' +
           '<label class="field ap">To<input type="text" data-f="to" data-ac placeholder="Where you\'re going" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>' +
           '<label class="field">Travelers<input type="number" min="1" max="20" step="1" data-f="travelers"></label>' +
           '<label class="field">Leave<input type="date" data-f="start"></label>' +
           '<label class="field">Return<input type="date" data-f="end"></label>' +
-          '<button type="button" class="icon ghost x" data-act="del" aria-label="Remove trip" title="Remove trip">' + ICON_X + '</button>' +
         '</div>' +
-        '<div class="trip-sum"><span class="where"></span><span class="when"></span></div>' +
         '<div class="links"><a data-link="flights" target="_blank" rel="noopener">Check flights' + ICON_OUT + '</a><a data-link="hotels" target="_blank" rel="noopener">Check hotels' + ICON_OUT + '</a></div>' +
         '<div class="lines">' +
           tripLine("flight", "Flight") + tripLine("nightly", "Hotel") +
           tripLine("food", "Food") + tripLine("fun", "Activities") + tripLine("rides", "Getting around") +
           '<div class="line"><span class="nm">Cushion</span><span class="pct"><input type="number" min="0" max="50" step="1" data-f="cushion"></span><span class="why" data-cush></span><span></span></div>' +
         '</div>' +
-        '<div class="trip-total">' +
-          '<div><div class="k">Trip total</div><div class="v" data-o="total"></div><div class="d" data-o="totalD"></div></div>' +
-          '<label class="field">Saved for this trip<span class="money"><input type="number" min="0" step="10" data-f="saved"></span></label>' +
-          '<div><div class="k">Save each month</div><div class="v" data-o="monthly"></div><div class="d" data-o="monthlyD"></div></div>' +
         '</div>' +
-        '<div class="meter"><div data-o="meter"></div></div>' +
       '</div>';
     }).join("");
     el.querySelectorAll(".trip").forEach(function (card) { fillTrip(card, true); });
@@ -1467,10 +1498,6 @@ input[type=file] { display: none; }
     var guesses = ["flight", "nightly", "food", "fun", "rides"].filter(function (k) { return t[k] === null; }).length;
     o("total", money(c.total));
     o("totalD", guesses ? (guesses === 5 ? "all estimates" : guesses + " of 5 costs estimated") : "from your prices");
-    o("monthly", c.past ? "—" : !t.start ? "—" : c.left <= 0 ? "$0" : money(c.monthly));
-    o("monthlyD", !t.start ? "add your dates" : c.past ? "these dates have passed" : c.left <= 0 ? "fully saved" :
-      "for " + plural(c.months, "month") + " to reach " + money(c.total));
-    card.querySelector('[data-o="meter"]').style.width = (c.total > 0 ? Math.min(100, t.saved / c.total * 100) : 0) + "%";
   }
   $("trips").addEventListener("input", function (e) {
     var i = e.target, card = i.closest(".trip"), k = i.dataset.f;
@@ -1486,7 +1513,6 @@ input[type=file] { display: none; }
     }
     else if (k === "travelers") t.travelers = Math.min(20, Math.max(1, Math.round(num(i.value, 1))));
     else if (k === "cushion") t.cushion = Math.min(50, Math.max(0, num(i.value, 0)));
-    else if (k === "saved") t.saved = Math.max(0, num(i.value));
     else t[k] = i.value === "" ? null : Math.max(0, num(i.value));   // blank = use the estimate
     fillTrip(card, false); save(); update();
   });
@@ -1558,7 +1584,14 @@ input[type=file] { display: none; }
   });
   $("trips").addEventListener("click", function (e) {
     var b = e.target.closest('[data-act="del"]');
-    if (!b) return;
+    if (!b) {
+      var h = e.target.closest('[data-act="toggle"]');
+      if (!h) return;
+      var tc = h.closest(".trip"), id = tc.dataset.id, on = !tc.classList.contains("open");
+      if (on) openTrips[id] = true; else delete openTrips[id];
+      tc.classList.toggle("open", on); h.querySelector(".chev").setAttribute("aria-expanded", String(on));
+      return;
+    }
     var card = b.closest(".trip"), t = tripOf(card), at = state.trips.indexOf(t);
     state.trips.splice(at, 1); save(); renderTrips(); update();
     showToast("Removed " + (t.place.trim() || "trip"), function () { state.trips.splice(at, 0, t); renderTrips(); });
@@ -1566,7 +1599,8 @@ input[type=file] { display: none; }
   $("addTrip").addEventListener("click", function () {
     var last = state.trips[state.trips.length - 1];   // new trips start from where the last one did
     state.trips.push({ id: uid(), place: "", code: "", fromPlace: last ? last.fromPlace : "", fromCode: last ? last.fromCode : "", start: "", end: "", travelers: 1, flight: null, nightly: null, food: null, foodTotal: true, fun: null, rides: null,
-                       cushion: 10, saved: 0 });
+                       cushion: 10 });
+    openTrips = {}; openTrips[state.trips[state.trips.length - 1].id] = true;   // open the new one, fold the rest
     save(); renderTrips(); update();
     var cards = $("trips").querySelectorAll(".trip"), nt = state.trips[state.trips.length - 1];
     cards[cards.length - 1].querySelector(nt.fromPlace || nt.fromCode ? '[data-f="to"]' : '[data-f="from"]').focus();
@@ -1984,27 +2018,26 @@ input[type=file] { display: none; }
     fillYears(allRows);
 
     // --- travel ---
-    var today = isoDate(new Date()), yearEnd = new Date(); yearEnd.setFullYear(yearEnd.getFullYear() + 1);
-    var yEnd = isoDate(yearEnd), up = state.trips.filter(function (t) { return t.start && t.start >= today; })
-      .sort(function (x, y) { return x.start < y.start ? -1 : 1; });
+    var yearEnd = new Date(); yearEnd.setFullYear(yearEnd.getFullYear() + 1);
+    var yEnd = isoDate(yearEnd), up = upcomingTrips();
     var yr = up.filter(function (t) { return t.start < yEnd; }), later = up.length - yr.length;
-    var yc = yr.map(tripCalc), yTot = sum(yc, function (c) { return c.total; }), ySaved = sum(yr, function (t) { return t.saved; });
-    var yLeft = sum(yc, function (c) { return c.left; }), tm = tripsMonthly(), undated = state.trips.filter(function (t) { return !t.start; }).length;
+    var yc = yr.map(tripCalc), yTot = sum(yc, function (c) { return c.total; }), ySaved = Math.max(0, state.travel.balance);
+    var yLeft = Math.max(0, yTot - ySaved), tm = tripsMonthly(), undated = state.trips.filter(function (t) { return !t.start; }).length;
     text("tYearHint", yr.length ? "Trips in the next 12 months, through " + longDate(yEnd) + "."
       : state.trips.length ? "None of your trips are in the next 12 months yet." : "Once you add a trip with dates, it shows up here.");
     $("tYearList").innerHTML = yr.map(function (t, i) {
       var c = yc[i];
       return '<div class="ty-row"><span>' + esc(t.place.trim() || "New trip") + ' <span class="w">· ' + esc(longDate(t.start)) + '</span></span>' +
-        '<span class="m">' + (c.left <= 0 ? "fully saved" : money(c.monthly) + "/mo") + '</span><span>' + money(c.total) + '</span></div>';
-    }).join("") + (later || undated ? '<div class="ty-later">' + [later ? plural(later, "trip") + " further out (saving for " + (later > 1 ? "them" : "it") + " slowly is included below)" : "",
+        '<span class="m">' + esc(plural(c.nights, "night")) + '</span><span>' + money(c.total) + '</span></div>';
+    }).join("") + (later || undated ? '<div class="ty-later">' + [later ? plural(later, "trip") + " further out (saving for " + (later > 1 ? "them" : "it") + " early is included below)" : "",
       undated ? plural(undated, "trip") + " without dates (not counted yet)" : ""].filter(Boolean).join(" · ") + '</div>' : "");
     text("tTotal", money(yTot)); text("tTotalD", plural(yr.length, "trip") + " this year");
-    text("tSaved", money(ySaved)); text("tSavedD", yTot > 0 ? pct(Math.min(100, ySaved / yTot * 100)) + " of the way" : "");
-    text("tLeft", money(yLeft)); text("tLeftD", yTot > 0 && yLeft <= 0 ? "you're all set" : "before you leave");
+    text("tSavedD", yTot > 0 ? pct(Math.min(100, ySaved / yTot * 100)) + " of the way" : "money already in your travel fund");
+    text("tLeft", money(yLeft)); text("tLeftD", yTot > 0 && yLeft <= 0 ? "you're all set" : "for this year's trips");
     $("tMeterFill").style.width = (yTot > 0 ? Math.min(100, ySaved / yTot * 100) : 0) + "%";
     text("tMonthly", money(tm) + "/mo");
-    text("tMonthlyD", tm > 0 ? "Roughly what to set aside. Each trip's amount spreads what's left over the months until you leave. It's added to your budget as \"Travel savings\"."
-      : up.length ? "Your trips are fully saved, so nothing to set aside." : "Add a trip with dates to see your monthly amount.");
+    text("tMonthlyD", tm > 0 ? "Roughly what to set aside so each trip is paid for by about " + BOOK_AHEAD + " months before you leave, when most people book. It's added to your budget as \"Travel savings\"."
+      : up.length ? "Your travel fund already covers your trips, so nothing to set aside." : "Add a trip with dates to see your monthly amount.");
     show("tToBudget", tm > 0);
 
     // --- home ---
