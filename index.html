@@ -664,7 +664,7 @@ input[type=file] { display: none; }
           </select></span>
           <span class="plain"><input type="number" min="1990" max="2100" step="1" data-path="k401plan.startYear" aria-label="Start year"></span>
         </span></label>
-        <label class="field" title="Average yearly investment return the projection assumes">Yearly return<span class="pct"><input type="number" min="0" max="20" step="0.5" data-path="k401.returnRate"></span></label>
+        <label class="field" title="Average yearly investment return the projection assumes">Est. yearly return<span class="pct"><input type="number" min="0" max="20" step="0.5" data-path="k401.returnRate"></span></label>
         <label class="field">Your age now<span class="plain"><input type="number" min="14" max="90" step="1" data-path="k401.age"></span></label>
         <label class="field">Retire at age<span class="plain"><input type="number" min="15" max="100" step="1" data-path="k401.retireAge"></span></label>
       </div>
@@ -1620,7 +1620,7 @@ input[type=file] { display: none; }
       (+k.matchRate.toFixed(2)) + "% of what you put in, up to " + (+k.matchUpTo.toFixed(2)) + "% of your salary.");
     text("yrBalHead", "Balance " + planEndDate(null));
     text("kNote", "After your last listed plan year, the projection repeats that year's contributions until retirement. Assumes an average " +
-      (+k.returnRate.toFixed(2)) + "% yearly return (real markets go up and down). Your own contributions are capped at the 2026 IRS limit of " +
+      (+k.returnRate.toFixed(2)) + "% estimated yearly return (real markets go up and down). Your own contributions are capped at the 2026 IRS limit of " +
       "$24,500 a year, plus catch-up contributions from age 50. Estimates in future dollars, not financial advice.");
     text("kFinal", money(end.balance));
     text("kFinalD", endM.name.slice(0, 3) + " " + endM.year + ", age " + end.age + " (" + plural(rows.length - 1, "plan year") + ")");
@@ -1881,7 +1881,7 @@ input[type=file] { display: none; }
             return '<option value="' + i + '"' + (sd.startMonth === i ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></span></label>' +
           fNum("startYear", "Year", "plain", 'min="1990" max="2100" step="1" inputmode="numeric"') +
           fNum("retireAge", "Retire at age", "plain", 'min="30" max="90" step="1" inputmode="numeric" placeholder="65"') +
-          fNum("returnRate", "Expected yearly return", "pct", 'min="0" max="20" step="0.5" inputmode="decimal" placeholder="7"') + '</div>' : "");
+          fNum("returnRate", "Est. yearly return", "pct", 'min="0" max="20" step="0.5" inputmode="decimal" placeholder="7"') + '</div>' : "");
     },
     about: function () {
       return head("A bit about you", "Used to suggest a monthly limit for each spending category.") + '<div class="fields">' +
