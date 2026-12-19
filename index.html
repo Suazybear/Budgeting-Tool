@@ -687,10 +687,6 @@ input[type=file] { display: none; }
           <div class="cat-sub" id="trSub" style="display:none"></div>
         </div>
 
-        <button class="add-row" id="addExpense">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          Add expense
-        </button>
         <div class="total-line"><span id="expTotalLabel"></span><span id="expTotal"></span></div>
       </div>
 
@@ -1283,7 +1279,6 @@ input[type=file] { display: none; }
       spentB.addEventListener("click", toggle);
       nameI.addEventListener("input", function () { cat.name = nameI.value; save(); });
       limI.addEventListener("input", function () { cat.limit = num(limI.value); save(); update(); });
-      limI.addEventListener("keydown", function (ev) { if (ev.key === "Enter") addExpense(); });
       c[5].addEventListener("click", function () {
         var n = cat.entries.length;
         if (n && !confirm("Remove “" + (cat.name || "this category") + "” and all " + plural(n, "logged purchase") + ", including past months?")) return;
@@ -1374,13 +1369,6 @@ input[type=file] { display: none; }
     });
     if (toFocus) toFocus.focus();
   }
-  function addExpense() {
-    state.expenses.push({ id: uid(), name: "", limit: 0, entries: [] });
-    save(); renderExpenses(); update();
-    var names = expEl.querySelectorAll(".exp-row input[type=text]");
-    if (names.length) names[names.length - 1].focus();
-  }
-  $("addExpense").addEventListener("click", addExpense);
 
   // ---------- trips: estimates, totals, search links ----------
   function destByCode(code) { return code ? DESTS.filter(function (x) { return x[1] === code; })[0] : null; }
@@ -1666,7 +1654,7 @@ input[type=file] { display: none; }
     sel.value = qaLastCat && sel.querySelector('option[value="' + qaLastCat + '"]') ? qaLastCat : "";
     $("qaDate").value = defaultEntryDate(); $("qaNote").value = ""; $("qaAmt").value = "";
     show("qa", true);
-    show("qaMsg", !has); text("qaMsg", "Add a category first, like Groceries, then log purchases to it.");
+    show("qaMsg", !has); text("qaMsg", "Add a category first (account menu → Edit my setup), then log purchases to it.");
     (sel.value ? $("qaAmt") : sel).focus();
   }
   function quickAdd() {
