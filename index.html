@@ -343,11 +343,12 @@ tr:last-child td { border-bottom: none; }
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
 /* Year page: pay, expenses, savings — each a list of rows subtracted from the one above */
 .lg-gap { height: 22px; }
+#addGroup { display: flex; margin-bottom: 26px; }
 #addGroup + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
 .ledger { margin-top: 0; font-variant-numeric: tabular-nums; }
 .lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .lg-row .amt { margin-left: auto; white-space: nowrap; }
-.lg-row small { color: var(--text-2); font-size: 12px; }
+.lg-row small { color: var(--text-2); font-size: 12px; margin-left: 12px; }
 .lg-row.minus { color: var(--text-2); }
 .lg-row.minus .amt { color: var(--text); }
 .lg-row.start { font-size: 16px; font-weight: 600; color: var(--text); }
