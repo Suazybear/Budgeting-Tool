@@ -373,6 +373,10 @@ tr:last-child td { border-bottom: none; }
 .ded:hover [data-act="del"], .ded:focus-within [data-act="del"] { opacity: 1; }
 .lg-add { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 10px 26px; padding: 5px 8px 5px 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; border-radius: 6px; }
 .lg-add:hover { background: var(--surface-2); }
+.lg-row.mid { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; font-weight: 600; font-size: 16px; padding: 13px 2px; }
+.lg-row.mid .amt { font-family: var(--serif); font-size: 26px; font-weight: 400; letter-spacing: -0.02em; }
+#yMid + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
+.lg-row.total .amt.neg { color: var(--bad); }
 .lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; padding-top: 14px; align-items: baseline; }
 .lg-row.total .lbl { font-weight: 600; font-size: 16px; }
 .lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
@@ -766,16 +770,15 @@ input[type=file] { display: none; }
     <h1 class="page-title">Your year</h1>
     <p class="page-sub" id="ySub"></p>
     <section class="card">
-      <h2>From salary to take-home</h2>
+      <h2>From salary to what's left</h2>
       <div class="ledger" id="yPay">
         <div id="yTop"></div>
-        <button type="button" class="lg-row minus lg-tax" id="yInsBtn" aria-expanded="false" aria-controls="yInsBox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Insurance <small id="yInsSub"></small></span><span class="amt" id="yInsAmt"></span></button>
-        <div class="lg-sub ins" id="yInsBox">
-          <div class="ins-head"><span>Taken from your pay before tax. Enter amounts</span><span class="theme-seg" id="dedUnit"><button type="button" data-u="check"></button><button type="button" data-u="year">per year</button></span></div>
-          <div id="yDed"></div>
-          <button type="button" class="lg-add" id="addDed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add insurance</button>
-        </div>
-        <div id="yRest"></div>
+        <div data-group="ins"></div>
+        <div id="yTax"></div>
+        <div id="yMid"></div>
+        <div data-group="rent"></div>
+        <div data-group="food"></div>
+        <div id="yEnd"></div>
       </div>
       <p class="note" id="yTaxNote"></p>
     </section>
@@ -1042,6 +1045,9 @@ input[type=file] { display: none; }
       travel: { balance: 0 },            // the travel fund ("Saved so far")
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
+      yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
+      yFood: [{ id: "groceries", name: "Groceries", yearly: 0 }, { id: "eating", name: "Eating out", yearly: 0 }],
+      rentUnit: "month", foodUnit: "month",   // Year page amounts typed per month or per year
       dedUnit: "year",               // insurance amounts typed per paycheck ("check") or per year
       deductions: [                      // insurance taken from pay before tax (yearly amounts)
         { id: "medical", name: "Medical", yearly: 0 }, { id: "dental", name: "Dental", yearly: 0 }, { id: "vision", name: "Vision", yearly: 0 }],
@@ -1079,7 +1085,12 @@ input[type=file] { display: none; }
       });
     }
     if (raw.dedUnit === "check") s.dedUnit = "check";
-    if (Array.isArray(raw.deductions)) s.deductions = objs(raw.deductions).slice(0, 20).map(function (d) { return { id: idOf(d), name: str(d.name, 40), yearly: Math.max(0, num(d.yearly)) }; });
+    function yItems(list) { return objs(list).slice(0, 20).map(function (d) { return { id: idOf(d), name: str(d.name, 40), yearly: Math.max(0, num(d.yearly)) }; }); }
+    if (Array.isArray(raw.deductions)) s.deductions = yItems(raw.deductions);
+    if (Array.isArray(raw.yRent)) s.yRent = yItems(raw.yRent);
+    if (Array.isArray(raw.yFood)) s.yFood = yItems(raw.yFood);
+    if (raw.rentUnit === "year") s.rentUnit = "year";
+    if (raw.foodUnit === "year") s.foodUnit = "year";
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
     if (["auto", "light", "dark"].indexOf(raw.theme) >= 0) s.theme = raw.theme;
@@ -1305,7 +1316,7 @@ input[type=file] { display: none; }
   $("periodSel").addEventListener("change", function () {
     if (!(this.value in PERIODS)) return;
     state.payPeriod = this.value;
-    save(); fillInputs(); renderExpenses(); renderDeductions(); update();
+    save(); fillInputs(); renderExpenses(); renderGroups(); update();
   });
 
   // ---------- expense categories ----------
@@ -1691,48 +1702,71 @@ input[type=file] { display: none; }
     $("trips").querySelector('[data-id="' + t.id + '"] [data-f="' + (t.fromPlace || t.fromCode ? "to" : "from") + '"]').focus();
   });
 
-  // ---------- Year page: insurance taken from pay (stored as yearly amounts) ----------
-  var dedEl = $("yDed");
-  function dedPer() { return state.dedUnit === "check" ? period().n : 1; }   // typed amount × this = yearly
-  function renderDeductions() {
-    var P = period(), byYear = dedPer() === 1;
-    $("yInsBox").classList.toggle("by-year", byYear);
-    $("dedUnit").firstChild.textContent = P.n === 12 ? "per month" : "per paycheck";
-    $("dedUnit").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.u === (byYear ? "year" : "check"))); });
-    dedEl.innerHTML = state.deductions.map(function (d) {
-      return '<div class="lg-row minus ded" data-id="' + esc(d.id) + '"><input class="nm" type="text" data-k="name" maxlength="40" placeholder="Name, e.g. Medical" aria-label="Insurance name">' +
-        '<label class="amt-in">$<input type="number" min="0" step="0.01" inputmode="decimal" data-k="amt" placeholder="0" aria-label="Amount"></label>' +
-        '<span class="unit">' + (byYear ? "a year" : P.n === 12 ? "a month" : "a paycheck") + '</span><span class="dyr"></span>' +
-        '<button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
-    }).join("");
-    dedEl.querySelectorAll(".ded").forEach(function (row) {
-      var d = byId(state.deductions, row.dataset.id);
-      row.querySelector('[data-k="name"]').value = d.name;
-      row.querySelector('[data-k="amt"]').value = d.yearly ? round2(d.yearly / dedPer()) : "";
+  // ---------- Year page: dropdown groups of costs (stored as yearly amounts) ----------
+  // insurance comes out of pay before tax; rent and food come out of take-home
+  var GROUPS = [
+    { k: "ins",  list: "deductions", unit: "dedUnit",  title: "Insurance", add: "Add insurance", head: "Taken from your pay before tax.", per: "check" },
+    { k: "rent", list: "yRent",      unit: "rentUnit", title: "Rent",      add: "Add a cost",    head: "Rent and utilities, paid from your take-home.", per: "month" },
+    { k: "food", list: "yFood",      unit: "foodUnit", title: "Food",      add: "Add a cost",    head: "Groceries and eating out.", per: "month" }
+  ];
+  var ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  function grp(k) { return GROUPS.filter(function (g) { return g.k === k; })[0]; }
+  function groupEl(g) { return document.querySelector('#yPay [data-group="' + g.k + '"]'); }
+  function groupTotal(g) { return sum(state[g.list], function (d) { return Math.max(0, d.yearly); }); }
+  function perMult(g) { return state[g.unit] === "year" ? 1 : g.per === "check" ? period().n : 12; }   // typed amount x this = yearly
+  function perWord(g) { return g.per === "check" && period().n !== 12 ? "paycheck" : "month"; }
+  GROUPS.forEach(function (g) {
+    groupEl(g).innerHTML = '<button type="button" class="lg-row minus lg-tax" aria-expanded="false">' + ICON_CHEV + '<span class="lbl">' + g.title + ' <small class="gsub"></small></span><span class="amt"></span></button>' +
+      '<div class="lg-sub ins"><div class="ins-head"><span>' + g.head + ' Enter amounts</span><span class="theme-seg"><button type="button" data-u="per"></button><button type="button" data-u="year">per year</button></span></div>' +
+      '<div class="gl"></div><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button></div>';
+  });
+  function renderGroups() {
+    GROUPS.forEach(function (g) {
+      var el = groupEl(g), byYear = state[g.unit] === "year", w = perWord(g);
+      el.querySelector(".ins").classList.toggle("by-year", byYear);
+      el.querySelector('[data-u="per"]').textContent = "per " + w;
+      el.querySelectorAll("[data-u]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.u === "year") === byYear)); });
+      var gl = el.querySelector(".gl");
+      gl.innerHTML = state[g.list].map(function (d) {
+        return '<div class="lg-row minus ded" data-id="' + esc(d.id) + '"><input class="nm" type="text" data-k="name" maxlength="40" placeholder="Name" aria-label="Name">' +
+          '<label class="amt-in">$<input type="number" min="0" step="0.01" inputmode="decimal" data-k="amt" placeholder="0" aria-label="Amount"></label>' +
+          '<span class="unit">' + (byYear ? "a year" : "a " + w) + '</span><span class="dyr"></span>' +
+          '<button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
+      }).join("");
+      gl.querySelectorAll(".ded").forEach(function (row) {
+        var d = byId(state[g.list], row.dataset.id);
+        row.querySelector('[data-k="name"]').value = d.name;
+        row.querySelector('[data-k="amt"]').value = d.yearly ? round2(d.yearly / perMult(g)) : "";
+      });
     });
   }
-  dedEl.addEventListener("input", function (e) {
-    var row = e.target.closest(".ded"), d = row && byId(state.deductions, row.dataset.id), k = e.target.dataset.k;
-    if (!d || !k) return;
-    if (k === "amt") d.yearly = Math.max(0, num(e.target.value)) * dedPer(); else d.name = e.target.value;
+  $("yPay").addEventListener("input", function (e) {
+    var row = e.target.closest(".ded"), box = e.target.closest("[data-group]"), k = e.target.dataset.k;
+    if (!row || !box || !k) return;
+    var g = grp(box.dataset.group), d = byId(state[g.list], row.dataset.id);
+    if (k === "amt") d.yearly = Math.max(0, num(e.target.value)) * perMult(g); else d.name = e.target.value;
     save(); update();
   });
-  dedEl.addEventListener("click", function (e) {
-    var b = e.target.closest('[data-act="del"]');
-    if (!b) return;
-    var d = byId(state.deductions, b.closest(".ded").dataset.id), at = state.deductions.indexOf(d);
-    state.deductions.splice(at, 1); save(); renderDeductions(); update();
-    showToast("Removed " + (d.name || "insurance"), function () { state.deductions.splice(at, 0, d); });
-  });
-  $("addDed").addEventListener("click", function () {
-    state.deductions.push({ id: uid(), name: "", yearly: 0 });
-    save(); renderDeductions(); update();
-    var names = dedEl.querySelectorAll('[data-k="name"]'); names[names.length - 1].focus();
-  });
-  $("dedUnit").addEventListener("click", function (e) {
-    var b = e.target.closest("button");
-    if (!b) return;
-    state.dedUnit = b.dataset.u; save(); renderDeductions(); update();
+  $("yPay").addEventListener("click", function (e) {
+    var t = e.target, box = t.closest("[data-group]"), g = box && grp(box.dataset.group), b;
+    if ((b = t.closest("[data-tx]"))) { state.tax.state = b.dataset.tx; fillTax(); save(); update(); return; }
+    if ((b = t.closest(".lg-tax"))) {
+      var open = b.getAttribute("aria-expanded") !== "true";
+      if (b.id === "yTaxBtn") taxesOpen = open;
+      b.setAttribute("aria-expanded", open); b.nextElementSibling.classList.toggle("open", open);
+      return;
+    }
+    if (!g) return;
+    var list = state[g.list];
+    if ((b = t.closest("[data-u]"))) { state[g.unit] = b.dataset.u === "year" ? "year" : g.per; save(); renderGroups(); update(); }
+    else if (t.closest(".lg-add")) {
+      list.push({ id: uid(), name: "", yearly: 0 }); save(); renderGroups(); update();
+      var names = box.querySelectorAll('[data-k="name"]'); names[names.length - 1].focus();
+    } else if ((b = t.closest('[data-act="del"]'))) {
+      var d = byId(list, b.closest(".ded").dataset.id), at = list.indexOf(d);
+      list.splice(at, 1); save(); renderGroups(); update();
+      showToast("Removed " + (d.name || g.title.toLowerCase()), function () { list.splice(at, 0, d); });
+    }
   });
 
   // ---------- undo message ----------
@@ -1747,7 +1781,7 @@ input[type=file] { display: none; }
   }
   function hideToast() { $("toast").classList.remove("show"); toastUndo = null; }
   $("toastUndo").addEventListener("click", function () {
-    if (toastUndo) { toastUndo(); save(); fillInputs(); renderTrips(); renderDeductions(); renderExpenses(); update(); }
+    if (toastUndo) { toastUndo(); save(); fillInputs(); renderTrips(); renderGroups(); renderExpenses(); update(); }
     hideToast();
   });
 
@@ -2228,7 +2262,7 @@ input[type=file] { display: none; }
     var take = takeHome() * 12, actual = state.takeHomeActual > 0;   // the budget's take-home (a real paycheck if entered)
     var taxes = actual ? Math.max(0, g - bd.k401 - bd.pretax - take) : bd.fed + bd.ss + bd.med + bd.state + bd.sdi;
     var ca = state.tax.state === "CA";
-    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year, and what's taken out before it reaches you." : "Enter your salary on the Budget page to see your year.");
+    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year: what comes out of your pay, then what rent and food take from your take-home." : "Enter your salary on the Budget page to see your year.");
     function row(cls, label, amt, sub) {
       return '<div class="lg-row ' + cls + '"><span class="lbl">' + label + (sub ? " <small>" + sub + "</small>" : "") + '</span><span class="amt">' + amt + '</span></div>';
     }
@@ -2237,27 +2271,29 @@ input[type=file] { display: none; }
       minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "disability insurance, 1.3%");
     $("yTop").innerHTML = row("start", "Salary", money(g)) +
       minus("401(k)", bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
-    text("yInsAmt", money(-bd.pretax).replace("−$0", "$0"));
-    var named = state.deductions.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); });
-    text("yInsSub", named.length ? named.join(", ") : state.deductions.length ? "" : "none added");
-    $("yRest").innerHTML = (taxes > 0 ? (parts ? '<button type="button" class="lg-row minus lg-tax" id="yTaxBtn" aria-expanded="' + taxesOpen + '">' + ICON_CHEV + '<span class="lbl">Taxes</span><span class="amt">' + money(-taxes) + '</span></button>' +
-          '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + parts + '</div>'
-        : row("minus", "Taxes", money(-taxes), "from the take-home you entered")) : "") +
-      row("total", "Take-home", money(take));
-    dedEl.querySelectorAll(".ded").forEach(function (r) { var d = byId(state.deductions, r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
+    var after = 0;
+    GROUPS.forEach(function (gr) {
+      var el = groupEl(gr), tot = groupTotal(gr);
+      if (gr.k !== "ins") after += tot;
+      el.querySelector(".lg-tax .amt").textContent = tot ? money(-tot) : "$0";
+      var named = state[gr.list].filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); });
+      el.querySelector(".gsub").textContent = named.join(", ");
+      el.querySelectorAll(".ded").forEach(function (r) { var d = byId(state[gr.list], r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
+    });
+    var tx = state.tax.state, sw = '<div class="ins-head"><span>Estimate taxes for</span><span class="theme-seg">' +
+      [["CA", "California"], ["TX", "Texas"]].map(function (o) { return '<button type="button" data-tx="' + o[0] + '" aria-pressed="' + (tx === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span></div>';
+    if (tx === "TX" && !actual) parts += row("minus", "Texas income tax", "$0", "Texas has no state income tax");
+    $("yTax").innerHTML = taxes > 0 ? (parts ? '<button type="button" class="lg-row minus lg-tax" id="yTaxBtn" aria-expanded="' + taxesOpen + '">' + ICON_CHEV + '<span class="lbl">Taxes <small>' + (tx === "CA" ? "California" : tx === "TX" ? "Texas" : "") + '</small></span><span class="amt">' + money(-taxes) + '</span></button>' +
+        '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
+      : row("minus", "Taxes", money(-taxes), "from the take-home you entered")) : "";
+    $("yMid").innerHTML = row("mid", "Take-home", money(take));
+    var left = take - after;
+    $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + money(left) + '</span></div>';
     text("yTaxNote", (actual ? "Taxes are the difference between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + "). " :
       "Taxes are estimated for a single filer with 2026 tax rules. ") +
       (ca ? "California often withholds a bit more than you actually owe; the difference comes back as a refund. " : "") +
       "Insurance is taken before tax, so it lowers your taxes too.");
   }
-  $("yPay").addEventListener("click", function (e) {
-    var b = e.target.closest(".lg-tax");
-    if (!b) return;
-    var open = b.getAttribute("aria-expanded") !== "true";
-    if (b.id === "yTaxBtn") taxesOpen = open;
-    b.setAttribute("aria-expanded", open);
-    b.nextElementSibling.classList.toggle("open", open);
-  });
 
   // only the chart on the page being viewed is drawn
   function drawCharts() {
@@ -2316,7 +2352,7 @@ input[type=file] { display: none; }
     show("hCardTravel", state.travelOn);
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
-  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderDeductions(); renderExpenses(); renderYears(); update(); }
+  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderGroups(); renderExpenses(); renderYears(); update(); }
   var acctMenu = $("acctMenu");
   function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
   $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
@@ -2701,7 +2737,7 @@ input[type=file] { display: none; }
 
   if (state.setupDone && (runRepeats() | snapshotMonths())) save();
   renderTrips();
-  renderDeductions();
+  renderGroups();
   renderExpenses();
   renderYears();
   go();
