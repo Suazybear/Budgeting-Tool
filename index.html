@@ -386,7 +386,10 @@ tr:last-child td { border-bottom: none; }
 .lg-row.mid { border-bottom: 0; margin-top: 2px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
 .lg-row.mid .amt { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
 .lg-row.plus { color: var(--text); }
-.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 0 0 4px; font-size: 14px; color: var(--text-2); }
+.fund-grid { display: grid; gap: 8px; padding: 6px 0 4px; font-size: 14px; color: var(--text-2); }
+.fund-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fund-line .push { margin-left: auto; }
+.fund-grid .amt-in.sm { width: 56px; }
 .fund-grid label { display: inline-flex; align-items: center; gap: 8px; }
 .fund-grid .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .fund-grid .amt-in:focus-within { border-color: var(--accent); }
@@ -1078,7 +1081,7 @@ input[type=file] { display: none; }
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
       rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
-      efund: { months: 4, saved: 0, within: 12 },
+      efund: { starter: 1000, starterIn: 2, months: 4, saved: 0, within: 12 },
       ySave: [],                         // other savings accounts added on the Year page
       saveUnit: "month",
       yCustom: [],                       // expenses added on the Year page: { id, name, unit, items: [{ id, name, yearly }] }   // emergency fund: months of expenses to cover, saved so far, months to build it
@@ -1132,6 +1135,7 @@ input[type=file] { display: none; }
       return { id: idOf(c), name: str(c.name, 40), unit: ["week", "month", "year"].indexOf(c.unit) >= 0 ? c.unit : "month", items: Array.isArray(c.items) ? yItems(c.items) : [] };
     });
     if (raw.efund && typeof raw.efund === "object") s.efund = {
+      starter: raw.efund.starter == null ? 1000 : Math.max(0, num(raw.efund.starter)), starterIn: clamp(Math.round(num(raw.efund.starterIn)) || 2, 1, 24),
       months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60) };
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
@@ -1778,9 +1782,11 @@ input[type=file] { display: none; }
       (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
   }
   var SAVE_FIXED = '<div class="fund-block"><div class="lg-row fixed"><span class="nmx">Emergency fund <small id="fSub"></small></span><span class="dyr" id="fAmt"></span></div>' +
-    '<div class="fund-grid"><label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>' +
-    '<label>Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label>' +
-    '<label>Build it in<span class="amt-in"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months</label></div>' +
+    '<div class="fund-grid"><div class="fund-line"><label>Starter<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="starter" placeholder="0" aria-label="Starter amount"></span></label>' +
+    '<label>in<span class="amt-in sm"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="starterIn" aria-label="Months to save the starter"></span>months</label>' +
+    '<label class="push">Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label></div>' +
+    '<div class="fund-line"><label>Then cover<span class="amt-in sm"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>' +
+    '<label>by<span class="amt-in sm"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months from now</label></div></div>' +
     '<p class="fund-msg" id="fMsg"></p></div>' +
     '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit trips</a></span><span class="dyr" id="tfAmt"></span></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
@@ -1805,12 +1811,12 @@ input[type=file] { display: none; }
       });
     });
   }
-  function fillFund() { ["months", "saved", "within"].forEach(function (k) { yView.querySelector('[data-f="' + k + '"]').value = state.efund[k] || (k === "saved" ? "" : state.efund[k]); }); }
+  function fillFund() { ["starter", "starterIn", "months", "saved", "within"].forEach(function (k) { yView.querySelector('[data-f="' + k + '"]').value = state.efund[k] || ""; }); }
   yView.addEventListener("input", function (e) {
     var f = e.target.dataset.f;
     if (f) {
       var v = num(e.target.value);
-      state.efund[f] = f === "saved" ? Math.max(0, v) : f === "months" ? clamp(Math.round(v) || 1, 1, 24) : clamp(Math.round(v) || 1, 1, 60);
+      state.efund[f] = f === "saved" || f === "starter" ? Math.max(0, v) : f === "within" ? clamp(Math.round(v) || 1, 1, 60) : clamp(Math.round(v) || 1, 1, 24);
       save(); update(); return;
     }
     var box = e.target.closest("[data-group]"), k = e.target.dataset.k, g = box && grp(box.dataset.group);
@@ -2372,14 +2378,17 @@ input[type=file] { display: none; }
         '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
       : row("minus", "Taxes", money(-taxes))) : "";
     $("yMid").innerHTML = row("mid", "Take-home", money(take));
-    // emergency fund: a goal of N months of expenses, built over a chosen number of months
-    var ef = state.efund, monthly = Math.round(after / 12), goal = ef.months * monthly, need = Math.max(0, goal - ef.saved);
-    var perMo = need / ef.within, fundYear = Math.min(need, perMo * 12);
+    // emergency fund: a starter amount first, then the rest of N months of expenses by the end date
+    var ef = state.efund, monthly = Math.round(after / 12), goal = Math.max(ef.months * monthly, ef.starter), need = Math.max(0, goal - ef.saved);
+    var sNeed = Math.max(0, Math.min(ef.starter, goal) - ef.saved), sm = sNeed ? Math.min(ef.starterIn, ef.within) : 0;
+    var p1 = sm ? sNeed / sm : 0, rest = need - sNeed, restMonths = Math.max(1, ef.within - sm), p2 = rest / restMonths;
+    var fundYear = Math.min(need, p1 * Math.min(sm, 12) + p2 * Math.max(0, Math.min(12, ef.within) - sm));
     text("fAmt", fundYear ? money(-fundYear) : "$0");
     text("fSub", goal ? money(goal) + " goal" : "");
-    var by = new Date(); by.setMonth(by.getMonth() + ef.within);
-    $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." :
-      (need ? "Save <b>" + money(perMo) + " a month</b> to reach " + money(goal) + " by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>Fully saved.</b>");
+    function monthOut(m) { var d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
+    $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." : !need ? "<b>Fully saved.</b>" :
+      (sm ? "Save <b>" + money(p1) + " a month</b> for " + plural(sm, "month") + " to reach " + money(ef.saved + sNeed) + " by " + monthOut(sm) + (rest > 0 ? ", then " : ".") : "Save ") +
+      (rest > 0 ? "<b>" + money(p2) + " a month</b> to reach " + money(goal) + " by " + monthOut(sm + restMonths) + "." : "");
     // travel fund: the Travel page's monthly amount, for as long as trips still need it
     var stillNeed = Math.max(0, sum(upcomingTrips(), function (t) { return tripCalc(t).left; }) - Math.max(0, state.travel.balance));
     var travelYear = state.travelOn ? Math.min((tm || 0) * 12, stillNeed) : 0;
