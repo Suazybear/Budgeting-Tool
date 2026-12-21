@@ -377,6 +377,14 @@ tr:last-child td { border-bottom: none; }
 .lg-row.mid .amt { font-family: var(--serif); font-size: 26px; font-weight: 400; letter-spacing: -0.02em; }
 #yMid + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
 .lg-row.total .amt.neg { color: var(--bad); }
+.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 8px 2px 4px 26px; font-size: 14px; color: var(--text-2); }
+.fund-grid label { display: inline-flex; align-items: center; gap: 8px; }
+.fund-grid .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
+.fund-grid .amt-in:focus-within { border-color: var(--accent); }
+.fund-grid input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
+.fund-grid input::-webkit-outer-spin-button, .fund-grid input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fund-msg { margin: 6px 0 12px 26px; font-size: 13px; color: var(--text-2); }
+.fund-msg b { color: var(--text); font-weight: 600; }
 .lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; padding-top: 14px; align-items: baseline; }
 .lg-row.total .lbl { font-weight: 600; font-size: 16px; }
 .lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
@@ -778,6 +786,20 @@ input[type=file] { display: none; }
         <div id="yMid"></div>
         <div data-group="rent"></div>
         <div data-group="food"></div>
+        <div data-group="trans"></div>
+        <div data-group="other"></div>
+        <div id="yFund">
+          <button type="button" class="lg-row minus lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Emergency fund <small id="fSub"></small></span><span class="amt" id="fAmt"></span></button>
+          <div class="lg-sub ins">
+            <div class="ins-head"><span>Money set aside in case you lose your job or something big comes up.</span></div>
+            <div class="fund-grid">
+              <label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>
+              <label>Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label>
+              <label>Build it in<span class="amt-in"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months</label>
+            </div>
+            <p class="fund-msg" id="fMsg"></p>
+          </div>
+        </div>
         <div id="yEnd"></div>
       </div>
       <p class="note" id="yTaxNote"></p>
@@ -1047,7 +1069,10 @@ input[type=file] { display: none; }
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
       yFood: [{ id: "groceries", name: "Groceries", yearly: 0 }, { id: "eating", name: "Eating out", yearly: 0 }],
-      rentUnit: "month", foodUnit: "month",   // Year page amounts typed per month or per year
+      yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
+      yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
+      rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
+      efund: { months: 4, saved: 0, within: 12 },   // emergency fund: months of expenses to cover, saved so far, months to build it
       dedUnit: "year",               // insurance amounts typed per paycheck ("check") or per year
       deductions: [                      // insurance taken from pay before tax (yearly amounts)
         { id: "medical", name: "Medical", yearly: 0 }, { id: "dental", name: "Dental", yearly: 0 }, { id: "vision", name: "Vision", yearly: 0 }],
@@ -1089,8 +1114,11 @@ input[type=file] { display: none; }
     if (Array.isArray(raw.deductions)) s.deductions = yItems(raw.deductions);
     if (Array.isArray(raw.yRent)) s.yRent = yItems(raw.yRent);
     if (Array.isArray(raw.yFood)) s.yFood = yItems(raw.yFood);
-    if (raw.rentUnit === "year") s.rentUnit = "year";
-    if (raw.foodUnit === "year") s.foodUnit = "year";
+    if (Array.isArray(raw.yTrans)) s.yTrans = yItems(raw.yTrans);
+    if (Array.isArray(raw.yOther)) s.yOther = yItems(raw.yOther);
+    ["rentUnit", "foodUnit", "transUnit", "otherUnit"].forEach(function (k) { if (["week", "month", "year"].indexOf(raw[k]) >= 0) s[k] = raw[k]; });
+    if (raw.efund && typeof raw.efund === "object") s.efund = {
+      months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60) };
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
     if (["auto", "light", "dark"].indexOf(raw.theme) >= 0) s.theme = raw.theme;
@@ -1705,32 +1733,34 @@ input[type=file] { display: none; }
   // ---------- Year page: dropdown groups of costs (stored as yearly amounts) ----------
   // insurance comes out of pay before tax; rent and food come out of take-home
   var GROUPS = [
-    { k: "ins",  list: "deductions", unit: "dedUnit",  title: "Insurance", add: "Add insurance", head: "Taken from your pay before tax.", per: "check" },
-    { k: "rent", list: "yRent",      unit: "rentUnit", title: "Rent",      add: "Add a cost",    head: "Rent and utilities, paid from your take-home.", per: "month" },
-    { k: "food", list: "yFood",      unit: "foodUnit", title: "Food",      add: "Add a cost",    head: "Groceries and eating out.", per: "month" }
+    { k: "ins",   list: "deductions", unit: "dedUnit",   title: "Insurance",      add: "Add insurance", head: "Taken from your pay before tax.", units: ["check", "year"] },
+    { k: "rent",  list: "yRent",      unit: "rentUnit",  title: "Rent",           add: "Add a cost", head: "Rent and utilities, paid from your take-home.", units: ["month", "year"] },
+    { k: "food",  list: "yFood",      unit: "foodUnit",  title: "Food",           add: "Add a cost", head: "Groceries and eating out.", units: ["month", "year"] },
+    { k: "trans", list: "yTrans",     unit: "transUnit", title: "Transportation", add: "Add a cost", head: "Getting around.", units: ["week", "month", "year"] },
+    { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] }
   ];
   var ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   function grp(k) { return GROUPS.filter(function (g) { return g.k === k; })[0]; }
   function groupEl(g) { return document.querySelector('#yPay [data-group="' + g.k + '"]'); }
   function groupTotal(g) { return sum(state[g.list], function (d) { return Math.max(0, d.yearly); }); }
-  function perMult(g) { return state[g.unit] === "year" ? 1 : g.per === "check" ? period().n : 12; }   // typed amount x this = yearly
-  function perWord(g) { return g.per === "check" && period().n !== 12 ? "paycheck" : "month"; }
+  function perMult(g) { return { check: period().n, week: 52, month: 12, year: 1 }[state[g.unit]] || 12; }   // typed amount x this = yearly
+  function unitWord(u) { return u === "check" ? (period().n === 12 ? "month" : "paycheck") : u; }
   GROUPS.forEach(function (g) {
     groupEl(g).innerHTML = '<button type="button" class="lg-row minus lg-tax" aria-expanded="false">' + ICON_CHEV + '<span class="lbl">' + g.title + ' <small class="gsub"></small></span><span class="amt"></span></button>' +
-      '<div class="lg-sub ins"><div class="ins-head"><span>' + g.head + ' Enter amounts</span><span class="theme-seg"><button type="button" data-u="per"></button><button type="button" data-u="year">per year</button></span></div>' +
+      '<div class="lg-sub ins"><div class="ins-head"><span>' + g.head + ' Enter amounts</span><span class="theme-seg">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
       '<div class="gl"></div><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button></div>';
   });
   function renderGroups() {
     GROUPS.forEach(function (g) {
-      var el = groupEl(g), byYear = state[g.unit] === "year", w = perWord(g);
+      if (g.units.indexOf(state[g.unit]) < 0) state[g.unit] = g.units[0];
+      var el = groupEl(g), byYear = state[g.unit] === "year", w = unitWord(state[g.unit]);
       el.querySelector(".ins").classList.toggle("by-year", byYear);
-      el.querySelector('[data-u="per"]').textContent = "per " + w;
-      el.querySelectorAll("[data-u]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.u === "year") === byYear)); });
+      el.querySelectorAll("[data-u]").forEach(function (b) { b.textContent = "per " + unitWord(b.dataset.u); b.setAttribute("aria-pressed", String(b.dataset.u === state[g.unit])); });
       var gl = el.querySelector(".gl");
       gl.innerHTML = state[g.list].map(function (d) {
         return '<div class="lg-row minus ded" data-id="' + esc(d.id) + '"><input class="nm" type="text" data-k="name" maxlength="40" placeholder="Name" aria-label="Name">' +
           '<label class="amt-in">$<input type="number" min="0" step="0.01" inputmode="decimal" data-k="amt" placeholder="0" aria-label="Amount"></label>' +
-          '<span class="unit">' + (byYear ? "a year" : "a " + w) + '</span><span class="dyr"></span>' +
+          '<span class="unit">' + "a " + w + '</span><span class="dyr"></span>' +
           '<button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
       }).join("");
       gl.querySelectorAll(".ded").forEach(function (row) {
@@ -1740,7 +1770,14 @@ input[type=file] { display: none; }
       });
     });
   }
+  function fillFund() { ["months", "saved", "within"].forEach(function (k) { $("yFund").querySelector('[data-f="' + k + '"]').value = state.efund[k] || (k === "saved" ? "" : state.efund[k]); }); }
   $("yPay").addEventListener("input", function (e) {
+    var f = e.target.dataset.f;
+    if (f) {
+      var v = num(e.target.value);
+      state.efund[f] = f === "saved" ? Math.max(0, v) : f === "months" ? clamp(Math.round(v) || 1, 1, 24) : clamp(Math.round(v) || 1, 1, 60);
+      save(); update(); return;
+    }
     var row = e.target.closest(".ded"), box = e.target.closest("[data-group]"), k = e.target.dataset.k;
     if (!row || !box || !k) return;
     var g = grp(box.dataset.group), d = byId(state[g.list], row.dataset.id);
@@ -1758,7 +1795,7 @@ input[type=file] { display: none; }
     }
     if (!g) return;
     var list = state[g.list];
-    if ((b = t.closest("[data-u]"))) { state[g.unit] = b.dataset.u === "year" ? "year" : g.per; save(); renderGroups(); update(); }
+    if ((b = t.closest("[data-u]"))) { state[g.unit] = b.dataset.u; save(); renderGroups(); update(); }
     else if (t.closest(".lg-add")) {
       list.push({ id: uid(), name: "", yearly: 0 }); save(); renderGroups(); update();
       var names = box.querySelectorAll('[data-k="name"]'); names[names.length - 1].focus();
@@ -1781,7 +1818,7 @@ input[type=file] { display: none; }
   }
   function hideToast() { $("toast").classList.remove("show"); toastUndo = null; }
   $("toastUndo").addEventListener("click", function () {
-    if (toastUndo) { toastUndo(); save(); fillInputs(); renderTrips(); renderGroups(); renderExpenses(); update(); }
+    if (toastUndo) { toastUndo(); save(); fillInputs(); renderTrips(); renderGroups(); fillFund(); renderExpenses(); update(); }
     hideToast();
   });
 
@@ -2287,7 +2324,16 @@ input[type=file] { display: none; }
         '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
       : row("minus", "Taxes", money(-taxes), "from the take-home you entered")) : "";
     $("yMid").innerHTML = row("mid", "Take-home", money(take));
-    var left = take - after;
+    // emergency fund: a goal of N months of the costs below take-home, built over a chosen number of months
+    var ef = state.efund, monthly = Math.round(after / 12), goal = ef.months * monthly, need = Math.max(0, goal - ef.saved);
+    var perMo = need / ef.within, fundYear = Math.min(need, perMo * 12);
+    text("fAmt", fundYear ? money(-fundYear) : "$0");
+    text("fSub", goal ? money(goal) + " goal" : "");
+    var by = new Date(); by.setMonth(by.getMonth() + ef.within);
+    $("fMsg").innerHTML = !goal ? "Fill in rent, food and your other costs above to set a goal." :
+      "Goal: <b>" + money(goal) + "</b>, which is " + plural(ef.months, "month") + " of " + money(monthly) + " in rent, food, transportation and other costs. " +
+      (need ? "Save <b>" + money(perMo) + " a month</b> to have it by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>You're fully covered.</b>");
+    var left = take - after - fundYear;
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + money(left) + '</span></div>';
     text("yTaxNote", (actual ? "Taxes are the difference between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + "). " :
       "Taxes are estimated for a single filer with 2026 tax rules. ") +
@@ -2352,7 +2398,7 @@ input[type=file] { display: none; }
     show("hCardTravel", state.travelOn);
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
-  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderGroups(); renderExpenses(); renderYears(); update(); }
+  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
   var acctMenu = $("acctMenu");
   function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
   $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
@@ -2738,6 +2784,7 @@ input[type=file] { display: none; }
   if (state.setupDone && (runRepeats() | snapshotMonths())) save();
   renderTrips();
   renderGroups();
+  fillFund();
   renderExpenses();
   renderYears();
   go();
