@@ -13,7 +13,6 @@
   color-scheme: light;
   --page: #ebe5db; --surface: #f7f4ef; --surface-2: #efe9e0; --border: rgba(27,24,20,0.09);
   --text: #1b1814; --text-2: #7d7264; --grid: #e3dccf; --axis: #c3b8a6;
-  --y1: #257de0; --y2: #f47230; --y3: #00b894; --y4: #f2a600; --y5: #ee7fac; --y6: #008a17; --y-ink: #1b1814;
   --s1: #a8835a; --s2: #1b1814; --accent: #8f6c45; --accent-ink: #ffffff; --accent-soft: rgba(168,131,90,0.13);
   --btn: #1b1814; --btn-ink: #f7f4ef; --glow: rgba(255,250,240,0.7);
   --bad: #b3261e; --bad-bg: #f5e1dc; --input-bg: #fffdf9;
@@ -25,7 +24,6 @@
     color-scheme: dark;
     --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
     --text: #efe8dd; --text-2: #9e9284; --grid: #2d2723; --axis: #4b423a;
-    --y1: #338ced; --y2: #e76624; --y3: #00a888; --y4: #d28e05; --y5: #e24d8b; --y6: #0aac23; --y-ink: #141110;
     --s1: #c8a97a; --s2: #efe8dd; --accent: #c8a97a; --accent-ink: #141110; --accent-soft: rgba(200,169,122,0.13);
     --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e;
     --bad: #e5806f; --bad-bg: #3b221d; --input-bg: #151210; --shadow: none;
@@ -35,7 +33,6 @@
   color-scheme: dark;
   --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
   --text: #efe8dd; --text-2: #9e9284; --grid: #2d2723; --axis: #4b423a;
-  --y1: #338ced; --y2: #e76624; --y3: #00a888; --y4: #d28e05; --y5: #e24d8b; --y6: #0aac23; --y-ink: #141110;
     --s1: #c8a97a; --s2: #efe8dd; --accent: #c8a97a; --accent-ink: #141110; --accent-soft: rgba(200,169,122,0.13);
   --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e;
   --bad: #e5806f; --bad-bg: #3b221d; --input-bg: #151210; --shadow: none;
@@ -344,26 +341,25 @@ th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; c
 tr:last-child td { border-bottom: none; }
 
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
-/* Year page */
-.y-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.y-top .r { text-align: right; }
-.seg { position: relative; display: flex; gap: 2px; height: 28px; margin: 18px 0 10px; }
-.seg > div { min-width: 0; border-radius: 4px; display: flex; align-items: center; padding-left: 7px; font-size: 12px; font-weight: 600; color: var(--y-ink); cursor: default; transition: filter .15s; }
-.seg > div.light-ink { color: #fff; }
-.seg > div:hover { filter: brightness(1.08); }
-.seg > .tip { top: 36px; display: block; padding: 8px 10px; height: auto; border-radius: 8px; font-weight: 400; color: var(--text); background: var(--surface); }
-.seg-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
-.seg-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.seg-legend i { width: 10px; height: 10px; border-radius: 3px; }
-.seg-legend b { color: var(--text); font-weight: 600; }
-table.ybk { margin-top: 10px; font-size: 14px; }
-table.ybk th { position: static; }
-table.ybk td.lbl small { color: var(--text-2); font-size: 12px; margin-left: 6px; }
-table.ybk tr.sub td { color: var(--text-2); }
-table.ybk tr.tot td { font-weight: 600; border-top: 2px solid var(--border); }
-table.ybk td.neg { color: var(--bad); }
-.ded { display: grid; grid-template-columns: minmax(0, 1fr) 150px 130px 36px; gap: 8px; align-items: center; margin-top: 8px; }
-.ded .per { font-size: 12px; color: var(--text-2); }
+/* Year page: salary minus each deduction = take-home */
+.ledger { margin-top: 6px; font-variant-numeric: tabular-nums; }
+.lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.lg-row .amt { margin-left: auto; white-space: nowrap; }
+.lg-row small { color: var(--text-2); font-size: 12px; }
+.lg-row.minus { color: var(--text-2); }
+.lg-row.minus .amt { color: var(--text); }
+.lg-row.start { font-size: 16px; font-weight: 600; }
+.lg-tax { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--border); font: inherit; cursor: pointer; text-align: left; }
+.lg-tax:hover { background: var(--surface-2); }
+.lg-tax svg { color: var(--text-2); transition: transform .15s; margin-left: -4px; }
+.lg-tax[aria-expanded="true"] svg { transform: rotate(90deg); }
+.lg-sub { display: none; }
+.lg-sub.open { display: block; }
+.lg-sub .lg-row { padding: 8px 2px 8px 26px; font-size: 14px; }
+.lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; padding-top: 14px; align-items: baseline; }
+.lg-row.total .lbl { font-weight: 600; font-size: 16px; }
+.lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
+.ded { display: grid; grid-template-columns: minmax(0, 1fr) 150px 36px; gap: 8px; align-items: center; margin-top: 8px; }
 .ded-h { font-size: 12px; color: var(--text-2); margin-top: 14px; }
 footer { color: var(--text-2); font-size: 12px; text-align: center; margin-top: 28px; }
 input[type=file] { display: none; }
@@ -755,26 +751,12 @@ input[type=file] { display: none; }
     <h1 class="page-title">Your year</h1>
     <p class="page-sub" id="ySub"></p>
     <section class="card">
-      <div class="y-top">
-        <div><div class="hero-label">Salary before taxes</div><div class="hero hero-sm" id="yGross">—</div></div>
-        <div class="r"><div class="hero-label">Take-home for the year</div><div class="hero hero-sm" id="yTake">—</div><div class="hero-sub" id="yTakeD"></div></div>
-      </div>
-      <div class="seg" id="ySeg" role="img"></div>
-      <div class="seg-legend" id="yLegend"></div>
-    </section>
-    <section class="card" style="margin-top:16px">
       <h2>From salary to take-home</h2>
-      <p class="hint" style="margin:0">Everything taken out of your pay before it reaches your account.</p>
-      <table class="ybk" id="yPay"></table>
+      <div class="ledger" id="yPay"></div>
       <div class="ded-h">Health and other benefits taken from your pay (yearly amounts, before tax)</div>
       <div id="yDed"></div>
       <button class="add-row" id="addDed"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a benefit</button>
       <p class="note" id="yTaxNote"></p>
-    </section>
-    <section class="card" style="margin-top:16px">
-      <h2>Where your take-home goes</h2>
-      <p class="hint" style="margin:0">Your monthly budget and travel savings, over a full year.</p>
-      <table class="ybk" id="ySpend"></table>
     </section>
   </section>
 
@@ -1692,7 +1674,7 @@ input[type=file] { display: none; }
     dedEl.innerHTML = state.deductions.map(function (d) {
       return '<div class="ded" data-id="' + esc(d.id) + '"><span class="plain"><input type="text" data-k="name" maxlength="40" placeholder="Name, e.g. Medical" aria-label="Benefit name"></span>' +
         '<span class="money"><input type="number" min="0" step="1" inputmode="decimal" data-k="yearly" placeholder="0" aria-label="Yearly amount"></span>' +
-        '<span class="per"></span><button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
+        '<button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
     }).join("");
     dedEl.querySelectorAll(".ded").forEach(function (row) {
       var d = byId(state.deductions, row.dataset.id);
@@ -2187,7 +2169,7 @@ input[type=file] { display: none; }
       : up.length ? "Your travel fund already covers your trips, so nothing to set aside." : "Add a trip with dates to see your monthly amount.");
     show("tToBudget", tm > 0);
 
-    updateYear(b, tm);
+    updateYear();
 
     // --- home ---
     text("hBudgetK", "Left so far · " + mName);
@@ -2204,70 +2186,40 @@ input[type=file] { display: none; }
     drawCharts();
   }
 
-  // ---------- Year page: salary → taxes, 401(k), benefits → take-home → spending ----------
-  function updateYear(b, tm) {
-    var P = period(), n = P.n, perLbl = state.payPeriod === "monthly" ? "Per month" : "Per paycheck";
+  // ---------- Year page: salary, minus 401(k), benefits and taxes, = take-home ----------
+  var taxesOpen = false;
+  function updateYear() {
+    var P = period(), n = P.n;
     var bd = payBreakdown(state.k401.gross, k401Monthly() * 12, pretaxTotal()), g = bd.gross;
     var take = takeHome() * 12, actual = state.takeHomeActual > 0;   // the budget's take-home (a real paycheck if entered)
     var taxes = actual ? Math.max(0, g - bd.k401 - bd.pretax - take) : bd.fed + bd.ss + bd.med + bd.state + bd.sdi;
-    var cats = state.expenses.filter(function (c) { return c.limit > 0; }), spend = sum(cats, function (c) { return c.limit; }) * 12;
-    var travel = state.travelOn ? tm * 12 : 0, left = take - spend - travel;
-    text("ySub", g > 0 ? "Where your " + money(g) + " salary goes over a year, paid " + P.name.toLowerCase() + " (" + plural(n, "paycheck") + ")."
-      : "Enter your salary on the Budget page to see your year.");
-    text("yGross", money(g)); text("yTake", money(take));
-    text("yTakeD", g > 0 ? pct(take / g * 100) + " of your salary · " + money(take / n) + " " + P.per : "");
-    // one bar for the whole salary
-    var parts = [["Taxes", taxes], ["401(k)", bd.k401], ["Benefits", bd.pretax], ["Spending", spend], ["Travel", travel], ["Left over", Math.max(0, left)]];
-    var whole = sum(parts, function (x) { return x[1]; }) || 1, seg = $("ySeg");
-    seg.innerHTML = parts.map(function (x, i) {
-      if (x[1] <= 0) return "";
-      var share = x[1] / whole * 100;
-      return '<div style="flex:' + x[1] + ' 1 0;background:var(--y' + (i + 1) + ')" class="' + (i === 0 || i === 5 ? "light-ink" : "") + '" data-i="' + i + '">' + (share >= 7 ? Math.round(share) + "%" : "") + '</div>';
-    }).join("") + '<div class="tip"></div>';
-    seg.setAttribute("aria-label", "Salary split: " + parts.filter(function (x) { return x[1] > 0; }).map(function (x) { return x[0] + " " + money(x[1]); }).join(", "));
-    seg.dataset.parts = JSON.stringify(parts.map(function (x) { return [x[0], x[1], x[1] / whole * 100]; }));
-    $("yLegend").innerHTML = parts.map(function (x, i) {
-      return x[1] > 0 ? '<span><i style="background:var(--y' + (i + 1) + ')"></i>' + x[0] + ' <b>' + money(x[1]) + '</b></span>' : "";
-    }).join("");
-    // salary → take-home table
-    function row(label, yearly, cls, sub, base) {
-      var per = yearly / (base === "m" ? 12 : n), of = Math.abs(yearly) / (base === "m" ? take : g) * 100;
-      return '<tr class="' + (cls || "") + '"><td class="lbl">' + label + (sub ? "<small>" + sub + "</small>" : "") + '</td><td>' + moneyC(Math.round(per * 100) / 100) + '</td><td>' + money(yearly) + '</td><td>' +
-        (isFinite(of) && of > 0 ? (of < 0.1 ? "<0.1%" : of < 10 ? of.toFixed(1) + "%" : pct(of)) : "") + '</td></tr>';
+    var ca = state.tax.state === "CA";
+    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year, and what's taken out before it reaches you." : "Enter your salary on the Budget page to see your year.");
+    function row(cls, label, amt, sub) {
+      return '<div class="lg-row ' + cls + '"><span class="lbl">' + label + (sub ? " <small>" + sub + "</small>" : "") + '</span><span class="amt">' + amt + '</span></div>';
     }
-    function minus(label, v, sub) { return v > 0 ? row(label, -v, "sub", sub) : ""; }
-    var ca = state.tax.state === "CA", st = state.tax.state;
-    $("yPay").innerHTML = '<thead><tr><th></th><th>' + perLbl + '</th><th>Year</th><th>Of salary</th></tr></thead><tbody>' +
-      row("Salary", g) +
-      minus("401(k)", bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay, before tax" : "") +
+    function minus(label, v, sub) { return v > 0 ? row("minus", label, money(-v), sub) : ""; }
+    var parts = actual ? "" : minus("Federal income tax", bd.fed) + minus("Social Security", bd.ss, "6.2%") + minus("Medicare", bd.med, "1.45%") +
+      minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "disability insurance, 1.3%");
+    $("yPay").innerHTML = row("start", "Salary", money(g)) +
+      minus("401(k)", bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "") +
       state.deductions.map(function (d) { return minus(esc(d.name || "Benefit"), d.yearly); }).join("") +
-      (actual ? minus("Taxes", taxes, "from the take-home you entered") :
-        minus("Federal income tax", bd.fed) + minus("Social Security", bd.ss, "6.2%") + minus("Medicare", bd.med, "1.45%") +
-        minus(ca ? "California income tax" : "State income tax", bd.state, st === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "disability insurance, 1.3%")) +
-      row("Take-home", take, "tot") + '</tbody>';
-    text("yTaxNote", (actual ? "Taxes here are what's left between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + " a year). " :
-      "Estimated for a single filer with 2026 tax rules. ") +
-      (ca ? "California often withholds a bit more than the tax you actually owe; the difference comes back as a refund. " : "") +
+      (taxes > 0 ? (parts ? '<button type="button" class="lg-row minus lg-tax" id="yTaxBtn" aria-expanded="' + taxesOpen + '">' + ICON_CHEV + '<span class="lbl">Taxes</span><span class="amt">' + money(-taxes) + '</span></button>' +
+          '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + parts + '</div>'
+        : row("minus", "Taxes", money(-taxes), "from the take-home you entered")) : "") +
+      row("total", "Take-home", money(take));
+    text("yTaxNote", (actual ? "Taxes are the difference between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + "). " :
+      "Taxes are estimated for a single filer with 2026 tax rules. ") +
+      (ca ? "California often withholds a bit more than you actually owe; the difference comes back as a refund. " : "") +
       "Benefits are taken before tax, so they lower your taxes too.");
-    // take-home → spending table
-    $("ySpend").innerHTML = '<thead><tr><th></th><th>Per month</th><th>Year</th><th>Of take-home</th></tr></thead><tbody>' +
-      row("Take-home", take, "", "", "m") +
-      cats.map(function (c) { return row(esc(c.name || "Untitled"), -c.limit * 12, "sub", "", "m"); }).join("") +
-      (travel > 0 ? row("Travel savings", -travel, "sub", "", "m") : "") +
-      '<tr class="tot"><td class="lbl">Left over</td><td class="' + (left < 0 ? "neg" : "") + '">' + money(left / 12) + '</td><td class="' + (left < 0 ? "neg" : "") + '">' + money(left) + '</td><td>' +
-      (take > 0 ? pct(left / take * 100) : "") + '</td></tr></tbody>';
-    // per-paycheck note on each benefit row
-    dedEl.querySelectorAll(".ded").forEach(function (r) { var d = byId(state.deductions, r.dataset.id); if (d) r.querySelector(".per").textContent = d.yearly > 0 ? money(d.yearly / n) + " " + P.per : ""; });
   }
-  // hover a block of the salary bar for its name, amount and share
-  $("ySeg").addEventListener("mousemove", function (e) {
-    var blk = e.target.closest("[data-i]"), tip = this.querySelector(".tip");
-    if (!blk) { tip.style.opacity = 0; return; }
-    var p = JSON.parse(this.dataset.parts)[+blk.dataset.i], r = this.getBoundingClientRect();
-    tip.innerHTML = '<div class="t">' + p[0] + '</div><div class="r">Per year<b>' + money(p[1]) + '</b></div><div class="r">Share of salary<b>' + pct(p[2]) + '</b></div>';
-    tip.style.left = Math.min(Math.max(0, e.clientX - r.left - 80), r.width - 170) + "px"; tip.style.opacity = 1;
+  $("yPay").addEventListener("click", function (e) {
+    var b = e.target.closest("#yTaxBtn");
+    if (!b) return;
+    taxesOpen = !taxesOpen;
+    b.setAttribute("aria-expanded", taxesOpen);
+    b.nextElementSibling.classList.toggle("open", taxesOpen);
   });
-  $("ySeg").addEventListener("mouseleave", function () { this.querySelector(".tip").style.opacity = 0; });
 
   // only the chart on the page being viewed is drawn
   function drawCharts() {
