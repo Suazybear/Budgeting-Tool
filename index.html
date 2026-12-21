@@ -341,53 +341,61 @@ th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; c
 tr:last-child td { border-bottom: none; }
 
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
-/* Year page: salary minus each deduction = take-home */
-.ledger { margin-top: 6px; font-variant-numeric: tabular-nums; }
-.lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--border); font-size: 15px; }
+/* Year page: pay, expenses, savings — each a list of rows subtracted from the one above */
+.y-card { margin-top: 20px; }
+.ledger { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .lg-row .amt { margin-left: auto; white-space: nowrap; }
 .lg-row small { color: var(--text-2); font-size: 12px; }
 .lg-row.minus { color: var(--text-2); }
 .lg-row.minus .amt { color: var(--text); }
-.lg-row.start { font-size: 16px; font-weight: 600; }
-.lg-tax { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--border); font: inherit; cursor: pointer; text-align: left; }
+.lg-row.start { font-size: 16px; font-weight: 600; color: var(--text); }
+.lg-tax { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; font: inherit; cursor: pointer; text-align: left; padding-left: 6px; }
 .lg-tax:hover { background: var(--surface-2); }
-.lg-tax svg { color: var(--text-2); transition: transform .15s; margin-left: -4px; }
+.lg-tax svg { flex: none; color: var(--text-2); transition: transform .15s; }
+.lg-tax[aria-expanded="true"] { background: var(--surface-2); border-bottom-color: transparent; border-radius: 10px 10px 0 0; }
 .lg-tax[aria-expanded="true"] svg { transform: rotate(90deg); }
-.lg-sub { display: none; }
+.lg-sub { display: none; background: var(--surface-2); border-radius: 0 0 10px 10px; padding: 0 10px 8px 32px; margin-bottom: 8px; }
 .lg-sub.open { display: block; }
-.lg-sub .lg-row { padding: 8px 2px 8px 26px; font-size: 14px; }
-.ins-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px 6px 26px; font-size: 12px; color: var(--text-2); }
+.lg-sub .lg-row { padding: 8px 0; font-size: 14px; }
+.lg-sub .lg-row:last-child { border-bottom: 0; }
+.ins-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 8px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+.theme-seg.flat { background: var(--surface); }
 .ins-head .theme-seg button { border: 0; background: none; font: inherit; padding: 3px 10px; border-radius: 6px; color: var(--text-2); cursor: pointer; }
-.ins-head .theme-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.lg-sub .lg-row.ded { padding-top: 5px; padding-bottom: 5px; gap: 8px; }
-.ded .nm { flex: 1; min-width: 0; border: 1px solid transparent; background: none; font: inherit; color: var(--text); padding: 5px 6px; margin-left: -7px; border-radius: 6px; }
-.ded .nm:hover, .ded .amt-in:hover { border-color: var(--border); }
-.ded .nm:focus, .ded .amt-in:focus-within { outline: none; border-color: var(--accent); background: var(--surface); }
-.ded .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 120px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
+.ins-head .theme-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.lg-sub .lg-row.ded { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 120px 76px 100px; gap: 8px; padding: 5px 0; }
+.ded .nm, .gname { min-width: 0; border: 1px solid transparent; background: none; font: inherit; color: var(--text); padding: 5px 6px; margin-left: -7px; border-radius: 6px; }
+.gname { flex: 1; max-width: 320px; font-size: 14px; }
+.ded .nm:hover, .gname:hover, .ded .amt-in:hover { border-color: var(--border); }
+.ded .nm:focus, .gname:focus, .ded .amt-in:focus-within { outline: none; border-color: var(--accent); background: var(--surface); }
+.ded .amt-in { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .ded .amt-in input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
 .ded .amt-in input::-webkit-outer-spin-button, .ded .amt-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.ded .unit { font-size: 12px; color: var(--text-2); width: 74px; }
-.ded .dyr { width: 90px; text-align: right; color: var(--text); }
-.ins.by-year .ded .dyr { display: none; }
-.ded [data-act="del"] { opacity: 0; transition: opacity .15s; }
+.ded .unit { font-size: 12px; color: var(--text-2); }
+.ded .dyr { text-align: right; color: var(--text); }
+.ded [data-act="del"] { position: absolute; left: -31px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; opacity: 0; transition: opacity .15s; }
 .ded:hover [data-act="del"], .ded:focus-within [data-act="del"] { opacity: 1; }
-.lg-add { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 10px 26px; padding: 5px 8px 5px 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; border-radius: 6px; }
-.lg-add:hover { background: var(--surface-2); }
-.lg-row.mid { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; font-weight: 600; font-size: 16px; padding: 13px 2px; }
-.lg-row.mid .amt { font-family: var(--serif); font-size: 26px; font-weight: 400; letter-spacing: -0.02em; }
-#yMid + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
-.lg-row.total .amt.neg { color: var(--bad); }
-.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 8px 2px 4px 26px; font-size: 14px; color: var(--text-2); }
+.lg-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; }
+.lg-add { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0 -6px; padding: 5px 8px 5px 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; border-radius: 6px; }
+.lg-add:hover { background: var(--surface); }
+.lg-add.top { margin: 10px 0 4px 2px; font-size: 14px; }
+.lg-add.top:hover { background: var(--surface-2); }
+.lg-gdel { color: var(--text-2); }
+.lg-row.mid { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
+.lg-row.mid .amt { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
+.lg-row.plus { color: var(--text); }
+.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 12px 0 4px; font-size: 14px; color: var(--text-2); }
 .fund-grid label { display: inline-flex; align-items: center; gap: 8px; }
 .fund-grid .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .fund-grid .amt-in:focus-within { border-color: var(--accent); }
 .fund-grid input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
 .fund-grid input::-webkit-outer-spin-button, .fund-grid input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.fund-msg { margin: 6px 0 12px 26px; font-size: 13px; color: var(--text-2); }
+.fund-msg { margin: 8px 0 4px; font-size: 13px; color: var(--text-2); }
 .fund-msg b { color: var(--text); font-weight: 600; }
-.lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: -1px; padding-top: 14px; align-items: baseline; }
+.lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; padding: 14px 10px 2px; align-items: baseline; }
 .lg-row.total .lbl { font-weight: 600; font-size: 16px; }
 .lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
+.lg-row.total .amt.neg { color: var(--bad); }
 footer { color: var(--text-2); font-size: 12px; text-align: center; margin-top: 28px; }
 input[type=file] { display: none; }
 
@@ -778,19 +786,34 @@ input[type=file] { display: none; }
     <h1 class="page-title">Your year</h1>
     <p class="page-sub" id="ySub"></p>
     <section class="card">
-      <h2>From salary to what's left</h2>
-      <div class="ledger" id="yPay">
+      <h2>Your pay</h2>
+      <div class="ledger">
         <div id="yTop"></div>
         <div data-group="ins"></div>
         <div id="yTax"></div>
         <div id="yMid"></div>
+      </div>
+      <p class="note" id="yTaxNote"></p>
+    </section>
+    <section class="card y-card">
+      <h2>Expenses</h2>
+      <div class="ledger">
         <div data-group="rent"></div>
         <div data-group="food"></div>
         <div data-group="trans"></div>
         <div data-group="other"></div>
+        <div id="yCustom"></div>
+        <button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button>
+        <div id="yExpTot"></div>
+      </div>
+    </section>
+    <section class="card y-card">
+      <h2>Savings and what's left</h2>
+      <div class="ledger">
+        <div id="ySumTop"></div>
         <div id="yFund">
           <button type="button" class="lg-row minus lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Emergency fund <small id="fSub"></small></span><span class="amt" id="fAmt"></span></button>
-          <div class="lg-sub ins">
+          <div class="lg-sub">
             <div class="ins-head"><span>Money set aside in case you lose your job or something big comes up.</span></div>
             <div class="fund-grid">
               <label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>
@@ -802,7 +825,6 @@ input[type=file] { display: none; }
         </div>
         <div id="yEnd"></div>
       </div>
-      <p class="note" id="yTaxNote"></p>
     </section>
   </section>
 
@@ -1072,7 +1094,8 @@ input[type=file] { display: none; }
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
       rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
-      efund: { months: 4, saved: 0, within: 12 },   // emergency fund: months of expenses to cover, saved so far, months to build it
+      efund: { months: 4, saved: 0, within: 12 },
+      yCustom: [],                       // expenses added on the Year page: { id, name, unit, items: [{ id, name, yearly }] }   // emergency fund: months of expenses to cover, saved so far, months to build it
       dedUnit: "year",               // insurance amounts typed per paycheck ("check") or per year
       deductions: [                      // insurance taken from pay before tax (yearly amounts)
         { id: "medical", name: "Medical", yearly: 0 }, { id: "dental", name: "Dental", yearly: 0 }, { id: "vision", name: "Vision", yearly: 0 }],
@@ -1117,6 +1140,9 @@ input[type=file] { display: none; }
     if (Array.isArray(raw.yTrans)) s.yTrans = yItems(raw.yTrans);
     if (Array.isArray(raw.yOther)) s.yOther = yItems(raw.yOther);
     ["rentUnit", "foodUnit", "transUnit", "otherUnit"].forEach(function (k) { if (["week", "month", "year"].indexOf(raw[k]) >= 0) s[k] = raw[k]; });
+    if (Array.isArray(raw.yCustom)) s.yCustom = objs(raw.yCustom).slice(0, 20).map(function (c) {
+      return { id: idOf(c), name: str(c.name, 40), unit: ["week", "month", "year"].indexOf(c.unit) >= 0 ? c.unit : "month", items: Array.isArray(c.items) ? yItems(c.items) : [] };
+    });
     if (raw.efund && typeof raw.efund === "object") s.efund = {
       months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60) };
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
@@ -1731,78 +1757,105 @@ input[type=file] { display: none; }
   });
 
   // ---------- Year page: dropdown groups of costs (stored as yearly amounts) ----------
-  // insurance comes out of pay before tax; rent and food come out of take-home
+  // insurance comes out of pay before tax; the rest come out of take-home
   var GROUPS = [
     { k: "ins",   list: "deductions", unit: "dedUnit",   title: "Insurance",      add: "Add insurance", head: "Taken from your pay before tax.", units: ["check", "year"] },
-    { k: "rent",  list: "yRent",      unit: "rentUnit",  title: "Rent",           add: "Add a cost", head: "Rent and utilities, paid from your take-home.", units: ["month", "year"] },
+    { k: "rent",  list: "yRent",      unit: "rentUnit",  title: "Rent",           add: "Add a cost", head: "Rent and utilities.", units: ["month", "year"] },
     { k: "food",  list: "yFood",      unit: "foodUnit",  title: "Food",           add: "Add a cost", head: "Groceries and eating out.", units: ["month", "year"] },
     { k: "trans", list: "yTrans",     unit: "transUnit", title: "Transportation", add: "Add a cost", head: "Getting around.", units: ["week", "month", "year"] },
     { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] }
   ];
   var ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-  function grp(k) { return GROUPS.filter(function (g) { return g.k === k; })[0]; }
-  function groupEl(g) { return document.querySelector('#yPay [data-group="' + g.k + '"]'); }
-  function groupTotal(g) { return sum(state[g.list], function (d) { return Math.max(0, d.yearly); }); }
-  function perMult(g) { return { check: period().n, week: 52, month: 12, year: 1 }[state[g.unit]] || 12; }   // typed amount x this = yearly
+  var openG = {};   // which dropdowns are open (not saved)
+  function allGroups() {
+    return GROUPS.concat(state.yCustom.map(function (c) { return { k: c.id, c: c, title: c.name || "New expense", add: "Add a cost", units: ["week", "month", "year"] }; }));
+  }
+  function grp(k) { return allGroups().filter(function (g) { return g.k === k; })[0]; }
+  function gItems(g) { return g.c ? g.c.items : state[g.list]; }
+  function gUnit(g) { return g.c ? g.c.unit : state[g.unit]; }
+  function setUnit(g, u) { if (g.c) g.c.unit = u; else state[g.unit] = u; }
+  function groupEl(g) { return document.querySelector('#view-year [data-group="' + g.k + '"]'); }
+  function groupTotal(g) { return sum(gItems(g), function (d) { return Math.max(0, d.yearly); }); }
+  function perMult(g) { return { check: period().n, week: 52, month: 12, year: 1 }[gUnit(g)] || 12; }   // typed amount x this = yearly
   function unitWord(u) { return u === "check" ? (period().n === 12 ? "month" : "paycheck") : u; }
-  GROUPS.forEach(function (g) {
-    groupEl(g).innerHTML = '<button type="button" class="lg-row minus lg-tax" aria-expanded="false">' + ICON_CHEV + '<span class="lbl">' + g.title + ' <small class="gsub"></small></span><span class="amt"></span></button>' +
-      '<div class="lg-sub ins"><div class="ins-head"><span>' + g.head + ' Enter amounts</span><span class="theme-seg">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
-      '<div class="gl"></div><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button></div>';
-  });
+  function shell(g) {
+    var open = !!openG[g.k];
+    return '<button type="button" class="lg-row minus lg-tax" aria-expanded="' + open + '">' + ICON_CHEV + '<span class="lbl"><span class="gtitle">' + esc(g.title) + '</span> <small class="gsub"></small></span><span class="amt"></span></button>' +
+      '<div class="lg-sub' + (open ? " open" : "") + '"><div class="ins-head">' +
+      (g.c ? '<input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name this expense, e.g. Pets" aria-label="Expense name">' : '<span>' + g.head + '</span>') +
+      '<span class="theme-seg flat">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
+      '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
+      (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
+  }
+  GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
-    GROUPS.forEach(function (g) {
-      if (g.units.indexOf(state[g.unit]) < 0) state[g.unit] = g.units[0];
-      var el = groupEl(g), byYear = state[g.unit] === "year", w = unitWord(state[g.unit]);
-      el.querySelector(".ins").classList.toggle("by-year", byYear);
-      el.querySelectorAll("[data-u]").forEach(function (b) { b.textContent = "per " + unitWord(b.dataset.u); b.setAttribute("aria-pressed", String(b.dataset.u === state[g.unit])); });
+    $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
+    allGroups().forEach(function (g) {
+      if (g.c) { groupEl(g).innerHTML = shell(g); groupEl(g).querySelector(".gname").value = g.c.name; }
+      if (g.units.indexOf(gUnit(g)) < 0) setUnit(g, g.units[0]);
+      var el = groupEl(g), w = unitWord(gUnit(g)), list = gItems(g);
+      el.querySelectorAll("[data-u]").forEach(function (b) { b.textContent = "per " + unitWord(b.dataset.u); b.setAttribute("aria-pressed", String(b.dataset.u === gUnit(g))); });
       var gl = el.querySelector(".gl");
-      gl.innerHTML = state[g.list].map(function (d) {
+      gl.innerHTML = list.map(function (d) {
         return '<div class="lg-row minus ded" data-id="' + esc(d.id) + '"><input class="nm" type="text" data-k="name" maxlength="40" placeholder="Name" aria-label="Name">' +
           '<label class="amt-in">$<input type="number" min="0" step="0.01" inputmode="decimal" data-k="amt" placeholder="0" aria-label="Amount"></label>' +
-          '<span class="unit">' + "a " + w + '</span><span class="dyr"></span>' +
+          '<span class="unit">a ' + w + '</span><span class="dyr"></span>' +
           '<button type="button" class="icon ghost" data-act="del" aria-label="Remove" title="Remove">' + ICON_X + '</button></div>';
       }).join("");
       gl.querySelectorAll(".ded").forEach(function (row) {
-        var d = byId(state[g.list], row.dataset.id);
+        var d = byId(list, row.dataset.id);
         row.querySelector('[data-k="name"]').value = d.name;
         row.querySelector('[data-k="amt"]').value = d.yearly ? round2(d.yearly / perMult(g)) : "";
       });
     });
   }
   function fillFund() { ["months", "saved", "within"].forEach(function (k) { $("yFund").querySelector('[data-f="' + k + '"]').value = state.efund[k] || (k === "saved" ? "" : state.efund[k]); }); }
-  $("yPay").addEventListener("input", function (e) {
+  var yView = $("view-year");
+  yView.addEventListener("input", function (e) {
     var f = e.target.dataset.f;
     if (f) {
       var v = num(e.target.value);
       state.efund[f] = f === "saved" ? Math.max(0, v) : f === "months" ? clamp(Math.round(v) || 1, 1, 24) : clamp(Math.round(v) || 1, 1, 60);
       save(); update(); return;
     }
-    var row = e.target.closest(".ded"), box = e.target.closest("[data-group]"), k = e.target.dataset.k;
-    if (!row || !box || !k) return;
-    var g = grp(box.dataset.group), d = byId(state[g.list], row.dataset.id);
+    var box = e.target.closest("[data-group]"), k = e.target.dataset.k, g = box && grp(box.dataset.group);
+    if (!g || !k) return;
+    if (k === "gname") { g.c.name = e.target.value; save(); update(); return; }
+    var row = e.target.closest(".ded"), d = row && byId(gItems(g), row.dataset.id);
+    if (!d) return;
     if (k === "amt") d.yearly = Math.max(0, num(e.target.value)) * perMult(g); else d.name = e.target.value;
     save(); update();
   });
-  $("yPay").addEventListener("click", function (e) {
+  yView.addEventListener("click", function (e) {
     var t = e.target, box = t.closest("[data-group]"), g = box && grp(box.dataset.group), b;
+    if (t.closest("#addGroup")) {
+      var c = { id: uid(), name: "", unit: "month", items: [{ id: uid(), name: "", yearly: 0 }] };
+      state.yCustom.push(c); openG[c.id] = true; save(); renderGroups(); update();
+      groupEl({ k: c.id }).querySelector(".gname").focus();
+      return;
+    }
     if ((b = t.closest("[data-tx]"))) { state.tax.state = b.dataset.tx; fillTax(); save(); update(); return; }
     if ((b = t.closest(".lg-tax"))) {
       var open = b.getAttribute("aria-expanded") !== "true";
       if (b.id === "yTaxBtn") taxesOpen = open;
+      if (g) openG[g.k] = open;
       b.setAttribute("aria-expanded", open); b.nextElementSibling.classList.toggle("open", open);
       return;
     }
     if (!g) return;
-    var list = state[g.list];
-    if ((b = t.closest("[data-u]"))) { state[g.unit] = b.dataset.u; save(); renderGroups(); update(); }
-    else if (t.closest(".lg-add")) {
+    var list = gItems(g);
+    if ((b = t.closest("[data-u]"))) { setUnit(g, b.dataset.u); save(); renderGroups(); update(); }
+    else if ((b = t.closest('[data-act="gdel"]'))) {
+      var at = state.yCustom.indexOf(g.c);
+      state.yCustom.splice(at, 1); save(); renderGroups(); update();
+      showToast("Removed " + (g.c.name || "expense"), function () { state.yCustom.splice(at, 0, g.c); });
+    } else if (t.closest(".lg-add")) {
       list.push({ id: uid(), name: "", yearly: 0 }); save(); renderGroups(); update();
-      var names = box.querySelectorAll('[data-k="name"]'); names[names.length - 1].focus();
+      var names = groupEl(g).querySelectorAll('.ded [data-k="name"]'); names[names.length - 1].focus();
     } else if ((b = t.closest('[data-act="del"]'))) {
-      var d = byId(list, b.closest(".ded").dataset.id), at = list.indexOf(d);
-      list.splice(at, 1); save(); renderGroups(); update();
-      showToast("Removed " + (d.name || g.title.toLowerCase()), function () { list.splice(at, 0, d); });
+      var d = byId(list, b.closest(".ded").dataset.id), i = list.indexOf(d);
+      list.splice(i, 1); save(); renderGroups(); update();
+      showToast("Removed " + (d.name || "cost"), function () { list.splice(i, 0, d); });
     }
   });
 
@@ -2299,7 +2352,7 @@ input[type=file] { display: none; }
     var take = takeHome() * 12, actual = state.takeHomeActual > 0;   // the budget's take-home (a real paycheck if entered)
     var taxes = actual ? Math.max(0, g - bd.k401 - bd.pretax - take) : bd.fed + bd.ss + bd.med + bd.state + bd.sdi;
     var ca = state.tax.state === "CA";
-    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year: what comes out of your pay, then what rent and food take from your take-home." : "Enter your salary on the Budget page to see your year.");
+    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year: what comes out of your pay, what your expenses cost, and what's left." : "Enter your salary on the Budget page to see your year.");
     function row(cls, label, amt, sub) {
       return '<div class="lg-row ' + cls + '"><span class="lbl">' + label + (sub ? " <small>" + sub + "</small>" : "") + '</span><span class="amt">' + amt + '</span></div>';
     }
@@ -2309,14 +2362,16 @@ input[type=file] { display: none; }
     $("yTop").innerHTML = row("start", "Salary", money(g)) +
       minus("401(k)", bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
     var after = 0;
-    GROUPS.forEach(function (gr) {
-      var el = groupEl(gr), tot = groupTotal(gr);
+    allGroups().forEach(function (gr) {
+      var el = groupEl(gr), tot = groupTotal(gr), list = gItems(gr);
       if (gr.k !== "ins") after += tot;
       el.querySelector(".lg-tax .amt").textContent = tot ? money(-tot) : "$0";
-      var named = state[gr.list].filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); });
-      el.querySelector(".gsub").textContent = named.join(", ");
-      el.querySelectorAll(".ded").forEach(function (r) { var d = byId(state[gr.list], r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
+      el.querySelector(".gtitle").textContent = gr.title;
+      var named = list.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); });
+      el.querySelector(".gsub").textContent = gr.c && named.length === 1 && named[0] === gr.title ? "" : named.join(", ");
+      el.querySelectorAll(".ded").forEach(function (r) { var d = byId(list, r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
     });
+    $("yExpTot").innerHTML = row("mid", "Total expenses", money(-after).replace("−$0", "$0"));
     var tx = state.tax.state, sw = '<div class="ins-head"><span>Estimate taxes for</span><span class="theme-seg">' +
       [["CA", "California"], ["TX", "Texas"]].map(function (o) { return '<button type="button" data-tx="' + o[0] + '" aria-pressed="' + (tx === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span></div>';
     if (tx === "TX" && !actual) parts += row("minus", "Texas income tax", "$0", "Texas has no state income tax");
@@ -2330,10 +2385,11 @@ input[type=file] { display: none; }
     text("fAmt", fundYear ? money(-fundYear) : "$0");
     text("fSub", goal ? money(goal) + " goal" : "");
     var by = new Date(); by.setMonth(by.getMonth() + ef.within);
-    $("fMsg").innerHTML = !goal ? "Fill in rent, food and your other costs above to set a goal." :
-      "Goal: <b>" + money(goal) + "</b>, which is " + plural(ef.months, "month") + " of " + money(monthly) + " in rent, food, transportation and other costs. " +
+    $("fMsg").innerHTML = !goal ? "Fill in your expenses above to set a goal." :
+      "Goal: <b>" + money(goal) + "</b>, which is " + plural(ef.months, "month") + " of " + money(monthly) + " in expenses. " +
       (need ? "Save <b>" + money(perMo) + " a month</b> to have it by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>You're fully covered.</b>");
     var left = take - after - fundYear;
+    $("ySumTop").innerHTML = row("plus", "Take-home", money(take)) + row("minus", "Expenses", money(-after).replace("−$0", "$0"));
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + money(left) + '</span></div>';
     text("yTaxNote", (actual ? "Taxes are the difference between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + "). " :
       "Taxes are estimated for a single filer with 2026 tax rules. ") +
