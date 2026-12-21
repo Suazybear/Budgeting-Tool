@@ -810,6 +810,7 @@ input[type=file] { display: none; }
         <div data-group="food"></div>
         <div data-group="trans"></div>
         <div data-group="other"></div>
+        <div data-group="med"></div>
         <div id="yCustom"></div>
         <button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button>
         <div data-group="save"></div>
@@ -1084,6 +1085,8 @@ input[type=file] { display: none; }
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
       yHome: [{ id: "toiletries", name: "Toiletries", yearly: 0 }, { id: "cleaning", name: "Cleaning & supplies", yearly: 0 }],
       homeUnit: "month",
+      yMed: [{ id: "checkup", name: "Yearly checkup", yearly: 0 }, { id: "cleaning", name: "Dental cleaning", yearly: 0 }, { id: "eyeexam", name: "Eye exam", yearly: 0 }, { id: "glasses", name: "Glasses", yearly: 0 }],
+      medUnit: "year",
       yView: "year",                     // Year page shows yearly or monthly amounts
       yFood: [{ id: "groceries", name: "Groceries", yearly: 0 }, { id: "eating", name: "Eating out", yearly: 0 }],
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
@@ -1136,6 +1139,8 @@ input[type=file] { display: none; }
     if (Array.isArray(raw.yFood)) s.yFood = yItems(raw.yFood);
     if (Array.isArray(raw.yHome)) s.yHome = yItems(raw.yHome);
     if (raw.homeUnit === "year") s.homeUnit = "year";
+    if (Array.isArray(raw.yMed)) s.yMed = yItems(raw.yMed);
+    if (raw.medUnit === "month") s.medUnit = "month";
     if (raw.yView === "month") s.yView = "month";
     if (Array.isArray(raw.yTrans)) s.yTrans = yItems(raw.yTrans);
     if (Array.isArray(raw.yOther)) s.yOther = yItems(raw.yOther);
@@ -1768,6 +1773,7 @@ input[type=file] { display: none; }
     { k: "food",  list: "yFood",      unit: "foodUnit",  title: "Food",           add: "Add a cost", head: "Groceries and eating out.", units: ["month", "year"] },
     { k: "trans", list: "yTrans",     unit: "transUnit", title: "Transportation", add: "Add a cost", head: "Getting around.", units: ["week", "month", "year"] },
     { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] },
+    { k: "med",   list: "yMed",       unit: "medUnit",   title: "Medical",        add: "Add a cost", head: "", units: ["month", "year"] },
     { k: "save",  list: "ySave",      unit: "saveUnit",  title: "Savings",        add: "Add a savings account", head: "", units: ["month", "year"] }
   ];
   var ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
