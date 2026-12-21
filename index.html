@@ -802,6 +802,7 @@ input[type=file] { display: none; }
         <div id="yMid"></div>
         <div class="lg-gap"></div>
         <div data-group="rent"></div>
+        <div data-group="home"></div>
         <div data-group="food"></div>
         <div data-group="trans"></div>
         <div data-group="other"></div>
@@ -1077,6 +1078,8 @@ input[type=file] { display: none; }
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
+      yHome: [{ id: "toiletries", name: "Toiletries", yearly: 0 }, { id: "cleaning", name: "Cleaning & supplies", yearly: 0 }],
+      homeUnit: "month",
       yFood: [{ id: "groceries", name: "Groceries", yearly: 0 }, { id: "eating", name: "Eating out", yearly: 0 }],
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
@@ -1126,6 +1129,8 @@ input[type=file] { display: none; }
     if (Array.isArray(raw.deductions)) s.deductions = yItems(raw.deductions);
     if (Array.isArray(raw.yRent)) s.yRent = yItems(raw.yRent);
     if (Array.isArray(raw.yFood)) s.yFood = yItems(raw.yFood);
+    if (Array.isArray(raw.yHome)) s.yHome = yItems(raw.yHome);
+    if (raw.homeUnit === "year") s.homeUnit = "year";
     if (Array.isArray(raw.yTrans)) s.yTrans = yItems(raw.yTrans);
     if (Array.isArray(raw.yOther)) s.yOther = yItems(raw.yOther);
     ["rentUnit", "foodUnit", "transUnit", "otherUnit"].forEach(function (k) { if (["week", "month", "year"].indexOf(raw[k]) >= 0) s[k] = raw[k]; });
@@ -1753,6 +1758,7 @@ input[type=file] { display: none; }
   var GROUPS = [
     { k: "ins",   list: "deductions", unit: "dedUnit",   title: "Insurance",      add: "Add insurance", head: "Taken from your pay before tax.", units: ["check", "year"] },
     { k: "rent",  list: "yRent",      unit: "rentUnit",  title: "Rent",           add: "Add a cost", head: "Rent and utilities.", units: ["month", "year"] },
+    { k: "home",  list: "yHome",      unit: "homeUnit",  title: "Toiletries & household", add: "Add a cost", head: "", units: ["month", "year"] },
     { k: "food",  list: "yFood",      unit: "foodUnit",  title: "Food",           add: "Add a cost", head: "Groceries and eating out.", units: ["month", "year"] },
     { k: "trans", list: "yTrans",     unit: "transUnit", title: "Transportation", add: "Add a cost", head: "Getting around.", units: ["week", "month", "year"] },
     { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] },
