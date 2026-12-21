@@ -342,8 +342,8 @@ tr:last-child td { border-bottom: none; }
 
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
 /* Year page: pay, expenses, savings — each a list of rows subtracted from the one above */
-.y-card { margin-top: 20px; }
-.ledger { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.lg-gap { height: 28px; }
+.ledger { margin-top: 0; font-variant-numeric: tabular-nums; }
 .lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .lg-row .amt { margin-left: auto; white-space: nowrap; }
 .lg-row small { color: var(--text-2); font-size: 12px; }
@@ -359,13 +359,13 @@ tr:last-child td { border-bottom: none; }
 .lg-sub.open { display: block; }
 .lg-sub .lg-row { padding: 8px 0; font-size: 14px; }
 .lg-sub .lg-row:last-child { border-bottom: 0; }
-.ins-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 8px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+.ins-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 2px 0 8px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
 .theme-seg.flat { background: var(--surface); }
 .ins-head .theme-seg button { border: 0; background: none; font: inherit; padding: 3px 10px; border-radius: 6px; color: var(--text-2); cursor: pointer; }
 .ins-head .theme-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .lg-sub .lg-row.ded { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 120px 76px 100px; gap: 8px; padding: 5px 0; }
 .ded .nm, .gname { min-width: 0; border: 1px solid transparent; background: none; font: inherit; color: var(--text); padding: 5px 6px; margin-left: -7px; border-radius: 6px; }
-.gname { flex: 1; max-width: 320px; font-size: 14px; }
+.gname { flex: 1; max-width: 320px; font-size: 14px; margin-right: auto; }
 .ded .nm:hover, .gname:hover, .ded .amt-in:hover { border-color: var(--border); }
 .ded .nm:focus, .gname:focus, .ded .amt-in:focus-within { outline: none; border-color: var(--accent); background: var(--surface); }
 .ded .amt-in { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
@@ -384,7 +384,7 @@ tr:last-child td { border-bottom: none; }
 .lg-row.mid { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
 .lg-row.mid .amt { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
 .lg-row.plus { color: var(--text); }
-.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 12px 0 4px; font-size: 14px; color: var(--text-2); }
+.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 4px 0 4px; font-size: 14px; color: var(--text-2); }
 .fund-grid label { display: inline-flex; align-items: center; gap: 8px; }
 .fund-grid .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .fund-grid .amt-in:focus-within { border-color: var(--accent); }
@@ -784,20 +784,13 @@ input[type=file] { display: none; }
   <!-- ================= YEAR ================= -->
   <section class="view" id="view-year">
     <h1 class="page-title">Your year</h1>
-    <p class="page-sub" id="ySub"></p>
     <section class="card">
-      <h2>Your pay</h2>
       <div class="ledger">
         <div id="yTop"></div>
         <div data-group="ins"></div>
         <div id="yTax"></div>
         <div id="yMid"></div>
-      </div>
-      <p class="note" id="yTaxNote"></p>
-    </section>
-    <section class="card y-card">
-      <h2>Expenses</h2>
-      <div class="ledger">
+        <div class="lg-gap"></div>
         <div data-group="rent"></div>
         <div data-group="food"></div>
         <div data-group="trans"></div>
@@ -805,16 +798,10 @@ input[type=file] { display: none; }
         <div id="yCustom"></div>
         <button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button>
         <div id="yExpTot"></div>
-      </div>
-    </section>
-    <section class="card y-card">
-      <h2>Savings and what's left</h2>
-      <div class="ledger">
-        <div id="ySumTop"></div>
+        <div class="lg-gap"></div>
         <div id="yFund">
           <button type="button" class="lg-row minus lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Emergency fund <small id="fSub"></small></span><span class="amt" id="fAmt"></span></button>
           <div class="lg-sub">
-            <div class="ins-head"><span>Money set aside in case you lose your job or something big comes up.</span></div>
             <div class="fund-grid">
               <label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>
               <label>Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label>
@@ -1782,7 +1769,7 @@ input[type=file] { display: none; }
     var open = !!openG[g.k];
     return '<button type="button" class="lg-row minus lg-tax" aria-expanded="' + open + '">' + ICON_CHEV + '<span class="lbl"><span class="gtitle">' + esc(g.title) + '</span> <small class="gsub"></small></span><span class="amt"></span></button>' +
       '<div class="lg-sub' + (open ? " open" : "") + '"><div class="ins-head">' +
-      (g.c ? '<input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name this expense, e.g. Pets" aria-label="Expense name">' : '<span>' + g.head + '</span>') +
+      (g.c ? '<input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name, e.g. Pets" aria-label="Expense name">' : "") +
       '<span class="theme-seg flat">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
       '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
       (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
@@ -2352,13 +2339,12 @@ input[type=file] { display: none; }
     var take = takeHome() * 12, actual = state.takeHomeActual > 0;   // the budget's take-home (a real paycheck if entered)
     var taxes = actual ? Math.max(0, g - bd.k401 - bd.pretax - take) : bd.fed + bd.ss + bd.med + bd.state + bd.sdi;
     var ca = state.tax.state === "CA";
-    text("ySub", g > 0 ? "Your " + money(g) + " salary for the year: what comes out of your pay, what your expenses cost, and what's left." : "Enter your salary on the Budget page to see your year.");
     function row(cls, label, amt, sub) {
       return '<div class="lg-row ' + cls + '"><span class="lbl">' + label + (sub ? " <small>" + sub + "</small>" : "") + '</span><span class="amt">' + amt + '</span></div>';
     }
     function minus(label, v, sub) { return v > 0 ? row("minus", label, money(-v), sub) : ""; }
     var parts = actual ? "" : minus("Federal income tax", bd.fed) + minus("Social Security", bd.ss, "6.2%") + minus("Medicare", bd.med, "1.45%") +
-      minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "disability insurance, 1.3%");
+      minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "1.3%");
     $("yTop").innerHTML = row("start", "Salary", money(g)) +
       minus("401(k)", bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
     var after = 0;
@@ -2372,12 +2358,12 @@ input[type=file] { display: none; }
       el.querySelectorAll(".ded").forEach(function (r) { var d = byId(list, r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
     });
     $("yExpTot").innerHTML = row("mid", "Total expenses", money(-after).replace("−$0", "$0"));
-    var tx = state.tax.state, sw = '<div class="ins-head"><span>Estimate taxes for</span><span class="theme-seg">' +
+    var tx = state.tax.state, sw = '<div class="ins-head"><span class="theme-seg flat">' +
       [["CA", "California"], ["TX", "Texas"]].map(function (o) { return '<button type="button" data-tx="' + o[0] + '" aria-pressed="' + (tx === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span></div>';
-    if (tx === "TX" && !actual) parts += row("minus", "Texas income tax", "$0", "Texas has no state income tax");
+    if (tx === "TX" && !actual) parts += row("minus", "Texas income tax", "$0");
     $("yTax").innerHTML = taxes > 0 ? (parts ? '<button type="button" class="lg-row minus lg-tax" id="yTaxBtn" aria-expanded="' + taxesOpen + '">' + ICON_CHEV + '<span class="lbl">Taxes <small>' + (tx === "CA" ? "California" : tx === "TX" ? "Texas" : "") + '</small></span><span class="amt">' + money(-taxes) + '</span></button>' +
         '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
-      : row("minus", "Taxes", money(-taxes), "from the take-home you entered")) : "";
+      : row("minus", "Taxes", money(-taxes))) : "";
     $("yMid").innerHTML = row("mid", "Take-home", money(take));
     // emergency fund: a goal of N months of the costs below take-home, built over a chosen number of months
     var ef = state.efund, monthly = Math.round(after / 12), goal = ef.months * monthly, need = Math.max(0, goal - ef.saved);
@@ -2385,16 +2371,10 @@ input[type=file] { display: none; }
     text("fAmt", fundYear ? money(-fundYear) : "$0");
     text("fSub", goal ? money(goal) + " goal" : "");
     var by = new Date(); by.setMonth(by.getMonth() + ef.within);
-    $("fMsg").innerHTML = !goal ? "Fill in your expenses above to set a goal." :
-      "Goal: <b>" + money(goal) + "</b>, which is " + plural(ef.months, "month") + " of " + money(monthly) + " in expenses. " +
-      (need ? "Save <b>" + money(perMo) + " a month</b> to have it by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>You're fully covered.</b>");
+    $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." :
+      (need ? "Save <b>" + money(perMo) + " a month</b> to reach " + money(goal) + " by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>Fully saved.</b>");
     var left = take - after - fundYear;
-    $("ySumTop").innerHTML = row("plus", "Take-home", money(take)) + row("minus", "Expenses", money(-after).replace("−$0", "$0"));
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + money(left) + '</span></div>';
-    text("yTaxNote", (actual ? "Taxes are the difference between your salary and the take-home you entered from a real paycheck (the estimate was " + money(bd.takeHome) + "). " :
-      "Taxes are estimated for a single filer with 2026 tax rules. ") +
-      (ca ? "California often withholds a bit more than you actually owe; the difference comes back as a refund. " : "") +
-      "Insurance is taken before tax, so it lowers your taxes too.");
   }
 
   // only the chart on the page being viewed is drawn
