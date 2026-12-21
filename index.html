@@ -342,7 +342,8 @@ tr:last-child td { border-bottom: none; }
 
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
 /* Year page: pay, expenses, savings — each a list of rows subtracted from the one above */
-.lg-gap { height: 28px; }
+.lg-gap { height: 22px; }
+#addGroup + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
 .ledger { margin-top: 0; font-variant-numeric: tabular-nums; }
 .lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .lg-row .amt { margin-left: auto; white-space: nowrap; }
@@ -378,21 +379,26 @@ tr:last-child td { border-bottom: none; }
 .lg-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; }
 .lg-add { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0 -6px; padding: 5px 8px 5px 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; border-radius: 6px; }
 .lg-add:hover { background: var(--surface); }
-.lg-add.top { margin: 10px 0 4px 2px; font-size: 14px; }
+.lg-add.top { margin: 8px 0 8px 2px; font-size: 14px; }
 .lg-add.top:hover { background: var(--surface-2); }
 .lg-gdel { color: var(--text-2); }
-.lg-row.mid { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
+.lg-row.mid { border-bottom: 0; margin-top: 2px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
 .lg-row.mid .amt { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
 .lg-row.plus { color: var(--text); }
-.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 4px 0 4px; font-size: 14px; color: var(--text-2); }
+.fund-grid { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 0 0 4px; font-size: 14px; color: var(--text-2); }
 .fund-grid label { display: inline-flex; align-items: center; gap: 8px; }
 .fund-grid .amt-in { display: inline-flex; align-items: center; gap: 2px; width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .fund-grid .amt-in:focus-within { border-color: var(--accent); }
 .fund-grid input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
 .fund-grid input::-webkit-outer-spin-button, .fund-grid input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.lg-sub .lg-row.fixed { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; padding: 9px 0; color: var(--text); }
+.fixed .nmx small { margin-left: 6px; }
+.fixed .dyr { text-align: right; }
+.fixed .nmx a { font-size: 12px; margin-left: 8px; }
+.lg-sub .fund-block { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
 .fund-msg { margin: 8px 0 4px; font-size: 13px; color: var(--text-2); }
 .fund-msg b { color: var(--text); font-weight: 600; }
-.lg-row.total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; padding: 14px 10px 2px; align-items: baseline; }
+.lg-row.total { border-bottom: 0; margin-top: 2px; padding: 14px 10px 2px; align-items: baseline; }
 .lg-row.total .lbl { font-weight: 600; font-size: 16px; }
 .lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
 .lg-row.total .amt.neg { color: var(--bad); }
@@ -797,19 +803,9 @@ input[type=file] { display: none; }
         <div data-group="other"></div>
         <div id="yCustom"></div>
         <button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button>
+        <div data-group="save"></div>
         <div id="yExpTot"></div>
         <div class="lg-gap"></div>
-        <div id="yFund">
-          <button type="button" class="lg-row minus lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Emergency fund <small id="fSub"></small></span><span class="amt" id="fAmt"></span></button>
-          <div class="lg-sub">
-            <div class="fund-grid">
-              <label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>
-              <label>Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label>
-              <label>Build it in<span class="amt-in"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months</label>
-            </div>
-            <p class="fund-msg" id="fMsg"></p>
-          </div>
-        </div>
         <div id="yEnd"></div>
       </div>
     </section>
@@ -1082,6 +1078,8 @@ input[type=file] { display: none; }
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
       rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
       efund: { months: 4, saved: 0, within: 12 },
+      ySave: [],                         // other savings accounts added on the Year page
+      saveUnit: "month",
       yCustom: [],                       // expenses added on the Year page: { id, name, unit, items: [{ id, name, yearly }] }   // emergency fund: months of expenses to cover, saved so far, months to build it
       dedUnit: "year",               // insurance amounts typed per paycheck ("check") or per year
       deductions: [                      // insurance taken from pay before tax (yearly amounts)
@@ -1127,6 +1125,8 @@ input[type=file] { display: none; }
     if (Array.isArray(raw.yTrans)) s.yTrans = yItems(raw.yTrans);
     if (Array.isArray(raw.yOther)) s.yOther = yItems(raw.yOther);
     ["rentUnit", "foodUnit", "transUnit", "otherUnit"].forEach(function (k) { if (["week", "month", "year"].indexOf(raw[k]) >= 0) s[k] = raw[k]; });
+    if (Array.isArray(raw.ySave)) s.ySave = yItems(raw.ySave);
+    if (raw.saveUnit === "year") s.saveUnit = "year";
     if (Array.isArray(raw.yCustom)) s.yCustom = objs(raw.yCustom).slice(0, 20).map(function (c) {
       return { id: idOf(c), name: str(c.name, 40), unit: ["week", "month", "year"].indexOf(c.unit) >= 0 ? c.unit : "month", items: Array.isArray(c.items) ? yItems(c.items) : [] };
     });
@@ -1750,12 +1750,14 @@ input[type=file] { display: none; }
     { k: "rent",  list: "yRent",      unit: "rentUnit",  title: "Rent",           add: "Add a cost", head: "Rent and utilities.", units: ["month", "year"] },
     { k: "food",  list: "yFood",      unit: "foodUnit",  title: "Food",           add: "Add a cost", head: "Groceries and eating out.", units: ["month", "year"] },
     { k: "trans", list: "yTrans",     unit: "transUnit", title: "Transportation", add: "Add a cost", head: "Getting around.", units: ["week", "month", "year"] },
-    { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] }
+    { k: "other", list: "yOther",     unit: "otherUnit", title: "Other regular expenses", add: "Add a cost", head: "Smaller things that add up.", units: ["month", "year"] },
+    { k: "save",  list: "ySave",      unit: "saveUnit",  title: "Savings",        add: "Add a savings account", head: "", units: ["month", "year"] }
   ];
   var ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   var openG = {};   // which dropdowns are open (not saved)
-  function allGroups() {
-    return GROUPS.concat(state.yCustom.map(function (c) { return { k: c.id, c: c, title: c.name || "New expense", add: "Add a cost", units: ["week", "month", "year"] }; }));
+  var yView = $("view-year");
+  function allGroups() {   // savings stays last
+    return GROUPS.slice(0, -1).concat(state.yCustom.map(function (c) { return { k: c.id, c: c, title: c.name || "New expense", add: "Add a cost", units: ["week", "month", "year"] }; }), GROUPS.slice(-1));
   }
   function grp(k) { return allGroups().filter(function (g) { return g.k === k; })[0]; }
   function gItems(g) { return g.c ? g.c.items : state[g.list]; }
@@ -1771,9 +1773,15 @@ input[type=file] { display: none; }
       '<div class="lg-sub' + (open ? " open" : "") + '"><div class="ins-head">' +
       (g.c ? '<input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name, e.g. Pets" aria-label="Expense name">' : "") +
       '<span class="theme-seg flat">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
-      '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
+      (g.k === "save" ? SAVE_FIXED : "") + '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
       (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
   }
+  var SAVE_FIXED = '<div class="fund-block"><div class="lg-row fixed"><span class="nmx">Emergency fund <small id="fSub"></small></span><span class="dyr" id="fAmt"></span></div>' +
+    '<div class="fund-grid"><label>Cover<span class="amt-in"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>' +
+    '<label>Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label>' +
+    '<label>Build it in<span class="amt-in"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months</label></div>' +
+    '<p class="fund-msg" id="fMsg"></p></div>' +
+    '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit trips</a></span><span class="dyr" id="tfAmt"></span></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
     $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
@@ -1796,8 +1804,7 @@ input[type=file] { display: none; }
       });
     });
   }
-  function fillFund() { ["months", "saved", "within"].forEach(function (k) { $("yFund").querySelector('[data-f="' + k + '"]').value = state.efund[k] || (k === "saved" ? "" : state.efund[k]); }); }
-  var yView = $("view-year");
+  function fillFund() { ["months", "saved", "within"].forEach(function (k) { yView.querySelector('[data-f="' + k + '"]').value = state.efund[k] || (k === "saved" ? "" : state.efund[k]); }); }
   yView.addEventListener("input", function (e) {
     var f = e.target.dataset.f;
     if (f) {
@@ -2314,7 +2321,7 @@ input[type=file] { display: none; }
       : up.length ? "Your travel fund already covers your trips, so nothing to set aside." : "Add a trip with dates to see your monthly amount.");
     show("tToBudget", tm > 0);
 
-    updateYear();
+    updateYear(tm);
 
     // --- home ---
     text("hBudgetK", "Left so far · " + mName);
@@ -2333,7 +2340,7 @@ input[type=file] { display: none; }
 
   // ---------- Year page: salary, minus 401(k), insurance and taxes, = take-home ----------
   var taxesOpen = false;
-  function updateYear() {
+  function updateYear(tm) {
     var P = period(), n = P.n;
     var bd = payBreakdown(state.k401.gross, k401Monthly() * 12, pretaxTotal()), g = bd.gross;
     var take = takeHome() * 12, actual = state.takeHomeActual > 0;   // the budget's take-home (a real paycheck if entered)
@@ -2350,14 +2357,13 @@ input[type=file] { display: none; }
     var after = 0;
     allGroups().forEach(function (gr) {
       var el = groupEl(gr), tot = groupTotal(gr), list = gItems(gr);
-      if (gr.k !== "ins") after += tot;
+      if (gr.k !== "ins" && gr.k !== "save") after += tot;
       el.querySelector(".lg-tax .amt").textContent = tot ? money(-tot) : "$0";
       el.querySelector(".gtitle").textContent = gr.title;
       var named = list.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); });
       el.querySelector(".gsub").textContent = gr.c && named.length === 1 && named[0] === gr.title ? "" : named.join(", ");
       el.querySelectorAll(".ded").forEach(function (r) { var d = byId(list, r.dataset.id); if (d) r.querySelector(".dyr").textContent = d.yearly > 0 ? money(-d.yearly) : ""; });
     });
-    $("yExpTot").innerHTML = row("mid", "Total expenses", money(-after).replace("−$0", "$0"));
     var tx = state.tax.state, sw = '<div class="ins-head"><span class="theme-seg flat">' +
       [["CA", "California"], ["TX", "Texas"]].map(function (o) { return '<button type="button" data-tx="' + o[0] + '" aria-pressed="' + (tx === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span></div>';
     if (tx === "TX" && !actual) parts += row("minus", "Texas income tax", "$0");
@@ -2365,7 +2371,7 @@ input[type=file] { display: none; }
         '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
       : row("minus", "Taxes", money(-taxes))) : "";
     $("yMid").innerHTML = row("mid", "Take-home", money(take));
-    // emergency fund: a goal of N months of the costs below take-home, built over a chosen number of months
+    // emergency fund: a goal of N months of expenses, built over a chosen number of months
     var ef = state.efund, monthly = Math.round(after / 12), goal = ef.months * monthly, need = Math.max(0, goal - ef.saved);
     var perMo = need / ef.within, fundYear = Math.min(need, perMo * 12);
     text("fAmt", fundYear ? money(-fundYear) : "$0");
@@ -2373,7 +2379,15 @@ input[type=file] { display: none; }
     var by = new Date(); by.setMonth(by.getMonth() + ef.within);
     $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." :
       (need ? "Save <b>" + money(perMo) + " a month</b> to reach " + money(goal) + " by " + by.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + "." : "<b>Fully saved.</b>");
-    var left = take - after - fundYear;
+    // travel fund: the Travel page's monthly amount, for as long as trips still need it
+    var stillNeed = Math.max(0, sum(upcomingTrips(), function (t) { return tripCalc(t).left; }) - Math.max(0, state.travel.balance));
+    var travelYear = state.travelOn ? Math.min((tm || 0) * 12, stillNeed) : 0;
+    text("tfAmt", travelYear ? money(-travelYear) : "$0");
+    var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + travelYear, svEl = groupEl(sv);
+    svEl.querySelector(".lg-tax .amt").textContent = saveTot ? money(-saveTot) : "$0";
+    svEl.querySelector(".gsub").textContent = ["Emergency fund", travelYear ? "Travel fund" : ""].concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
+    $("yExpTot").innerHTML = row("mid", "Total expenses and savings", money(-(after + saveTot)).replace("−$0", "$0"));
+    var left = take - after - saveTot;
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + money(left) + '</span></div>';
   }
 
