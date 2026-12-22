@@ -596,6 +596,7 @@ input[type=file] { display: none; }
     <a href="#year" data-route="year">Year</a>
     <a href="#k401" data-route="k401">401(k)</a>
     <a href="#travel" data-route="travel">Travel savings</a>
+    <a href="#house" data-route="house">House</a>
   </nav>
 
   <!-- ================= HOME ================= -->
@@ -903,6 +904,34 @@ input[type=file] { display: none; }
     </section>
   </section>
 
+  <!-- ================= HOUSE ================= -->
+  <section class="view" id="view-house">
+    <h1 class="page-title">House down payment</h1>
+    <p class="page-sub">Save your share of a down payment. The monthly amount is added to the Savings section of your Year page.</p>
+    <section class="card">
+      <h2>Your goal</h2>
+      <div class="fields" style="margin-top:14px">
+        <label class="field">Home price<span class="money"><input type="number" min="0" step="1000" inputmode="decimal" data-path="house.price" placeholder="0"></span></label>
+        <label class="field">Down payment<span class="pct"><input type="number" min="0" max="100" step="1" inputmode="decimal" data-path="house.downPct"></span></label>
+        <label class="field">Your share<span class="pct"><input type="number" min="0" max="100" step="1" inputmode="decimal" data-path="house.share"></span></label>
+        <label class="field">Years to save<span class="plain"><input type="number" min="1" max="40" step="1" inputmode="numeric" data-path="house.years"></span></label>
+        <label class="field">Saved so far<span class="money"><input type="number" min="0" step="100" inputmode="decimal" data-path="house.saved" placeholder="0"></span></label>
+        <label class="field" title="Yearly growth while you save, e.g. a high-yield savings account">Yearly growth<span class="pct"><input type="number" min="0" max="15" step="0.1" inputmode="decimal" data-path="house.rate"></span></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Your goal</div><div class="v" id="hsGoal">—</div><div class="d" id="hsGoalD"></div></div>
+        <div class="stat"><div class="k">Saved so far</div><div class="v" id="hsSaved">—</div><div class="d" id="hsSavedD"></div></div>
+        <div class="stat"><div class="k">From growth</div><div class="v" id="hsGrow">—</div><div class="d" id="hsGrowD"></div></div>
+      </div>
+      <div class="meter" aria-hidden="true"><div id="hsMeterFill"></div></div>
+      <div class="t-month">
+        <div><h2 style="margin:0">Save each month</h2><p class="hint" style="margin:4px 0 0" id="hsMonthD"></p></div>
+        <div class="v hero-sm" id="hsMonth">—</div>
+      </div>
+      <a href="#year" class="t-link">See it on your Year page →</a>
+    </section>
+  </section>
+
   <footer>Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
 </div>
 
@@ -1080,6 +1109,7 @@ input[type=file] { display: none; }
       trips: [],
       monthLog: {},
       travel: { balance: 0 },            // the travel fund ("Saved so far")
+      house: { price: 0, downPct: 20, share: 100, years: 10, saved: 0, rate: 4 },   // house down payment fund
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
@@ -1112,6 +1142,9 @@ input[type=file] { display: none; }
     s.user.name = String((raw.user && raw.user.name) || "").slice(0, 40);
     s.k401on = "k401on" in raw ? !!raw.k401on : true;
     s.travelOn = "travelOn" in raw ? !!raw.travelOn : true;
+    var hs = raw.house && typeof raw.house === "object" ? raw.house : {};
+    s.house = { price: Math.max(0, num(hs.price)), downPct: hs.downPct == null ? 20 : clamp(num(hs.downPct), 0, 100), share: hs.share == null ? 100 : clamp(num(hs.share), 0, 100),
+      years: clamp(Math.round(num(hs.years)) || 10, 1, 40), saved: Math.max(0, num(hs.saved)), rate: hs.rate == null ? 4 : clamp(num(hs.rate), 0, 15) };
     var tl = raw.travelLive && typeof raw.travelLive === "object" ? raw.travelLive : {};
     s.travelLive = { ym: isYM(tl.ym) ? tl.ym : "", amount: Math.max(0, num(tl.amount)) };
     eachMonth(raw.paidMarks, function (m, ym) { s.paidMarks[ym] = { travel: Math.max(0, num(m.travel)) }; });
@@ -1806,6 +1839,7 @@ input[type=file] { display: none; }
     '<div class="fund-line"><label>Then cover<span class="amt-in sm"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>' +
     '<label>by<span class="amt-in sm"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months from now</label></div></div>' +
     '<p class="fund-msg" id="fMsg"></p></div>' +
+    '<div class="lg-row fixed" id="hfRow"><span class="nmx">Down payment <a href="#house">Edit goal</a></span><span class="dyr" id="hfAmt"></span></div>' +
     '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit trips</a></span><span class="dyr" id="tfAmt"></span></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
@@ -2232,8 +2266,30 @@ input[type=file] { display: none; }
     state.travelLive = { ym: ym, amount: amt };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
+  // house down payment: monthly deposit that grows to your share of the down payment in N years
+  function houseCalc() {
+    var h = state.house, years = clamp(Math.round(h.years) || 1, 1, 40), n = years * 12, i = Math.max(0, h.rate) / 1200, G = Math.pow(1 + i, n);
+    var goal = Math.max(0, h.price) * clamp(h.downPct, 0, 100) / 100 * clamp(h.share, 0, 100) / 100;
+    var need = Math.max(0, goal - h.saved * G), monthly = !need ? 0 : i ? need * i / (G - 1) : need / n;
+    var d = new Date(); d.setMonth(d.getMonth() + n);
+    return { goal: goal, n: n, years: years, monthly: monthly, growth: Math.max(0, goal - h.saved - monthly * n), by: d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+  }
+  function updateHouse() {
+    var h = state.house, c = houseCalc(), down = h.price * h.downPct / 100;
+    text("hsGoal", money(c.goal));
+    text("hsGoalD", !h.price ? "Type a home price to start" : (h.share < 100 ? pct(h.share) + " of a " : "") + money(down) + " down payment");
+    text("hsSaved", money(h.saved));
+    text("hsSavedD", c.goal ? pct(Math.min(100, h.saved / c.goal * 100)) + " of your goal" : "");
+    text("hsGrow", money(c.growth));
+    text("hsGrowD", c.goal ? "at " + round2(h.rate) + "% a year" : "");
+    $("hsMeterFill").style.width = (c.goal ? Math.min(100, h.saved / c.goal * 100) : 0) + "%";
+    text("hsMonth", money(c.monthly));
+    text("hsMonthD", !c.goal ? "Set a goal above." : !c.monthly ? "You're on track: what you've saved grows to your goal by " + c.by + "." :
+      "To reach " + money(c.goal) + " by " + c.by + " (" + plural(c.years, "year") + ").");
+  }
   function update() {
     var tm = tripsMonthly();
+    updateHouse();
     noteTravel(tm);
     applyAccount();
     // --- budget: pay is entered per pay period; expenses, limits and "left" are monthly ---
@@ -2415,13 +2471,15 @@ input[type=file] { display: none; }
     $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." : !need ? "<b>Fully saved.</b>" :
       (sm ? "Save <b>" + money(p1) + " a month</b> for " + plural(sm, "month") + " to reach " + money(ef.saved + sNeed) + " by " + monthOut(sm) + (rest > 0 ? ", then " : ".") : "Save ") +
       (rest > 0 ? "<b>" + money(p2) + " a month</b> to reach " + money(goal) + " by " + monthOut(sm + restMonths) + "." : "");
+    var houseYear = houseCalc().monthly * 12;
+    text("hfAmt", houseYear ? per(-houseYear) : "$0");
     // travel fund: the Travel page's monthly amount, for as long as trips still need it
     var stillNeed = Math.max(0, sum(upcomingTrips(), function (t) { return tripCalc(t).left; }) - Math.max(0, state.travel.balance));
     var travelYear = state.travelOn ? Math.min((tm || 0) * 12, stillNeed) : 0;
     text("tfAmt", travelYear ? per(-travelYear) : "$0");
-    var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + travelYear, svEl = groupEl(sv);
+    var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + houseYear + travelYear, svEl = groupEl(sv);
     svEl.querySelector(".lg-tax .amt").textContent = saveTot ? per(-saveTot) : "$0";
-    svEl.querySelector(".gsub").textContent = ["Emergency fund", travelYear ? "Travel fund" : ""].concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
+    svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : ""].concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
     $("yExpTot").innerHTML = row("mid", "Total expenses and savings", per(-(after + saveTot)).replace("−$0", "$0"));
     var left = take - after - saveTot;
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>';
@@ -2448,7 +2506,7 @@ input[type=file] { display: none; }
   }
 
   // ---------- routing ----------
-  var ROUTES = ["home", "budget", "year", "k401", "travel"], route = "home";
+  var ROUTES = ["home", "budget", "year", "k401", "travel", "house"], route = "home";
   function go() {
     var r = (location.hash || "").replace(/^#\/?/, "");
     route = ROUTES.indexOf(r) >= 0 && sectionOn(r) ? r : "home";
@@ -2460,7 +2518,7 @@ input[type=file] { display: none; }
     });
     fillInputs();
     // bars grow in from empty, numbers count up
-    document.querySelectorAll("#meterFill, #tMeterFill").forEach(function (e) { e.style.transition = "none"; e.style.width = "0"; void e.offsetWidth; e.style.transition = ""; });
+    document.querySelectorAll("#meterFill, #tMeterFill, #hsMeterFill").forEach(function (e) { e.style.transition = "none"; e.style.width = "0"; void e.offsetWidth; e.style.transition = ""; });
     update();
     $("view-" + route).querySelectorAll(".hero, .home-card .v, .stat .v").forEach(countUp);
     window.scrollTo(0, 0);
