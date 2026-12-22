@@ -1122,7 +1122,7 @@ input[type=file] { display: none; }
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
       rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
-      efund: { starter: 1000, starterIn: 2, months: 4, saved: 0, within: 12 },
+      efund: { starter: 1000, starterIn: 2, months: 4, saved: 0, within: 12, startYM: curYM(), lastYM: curYM() },   // startYM: when the plan began; lastYM: last month already added to "saved"
       ySave: [],                         // other savings accounts added on the Year page
       saveUnit: "month",
       yCustom: [],                       // expenses added on the Year page: { id, name, unit, items: [{ id, name, yearly }] }   // emergency fund: months of expenses to cover, saved so far, months to build it
@@ -1185,7 +1185,9 @@ input[type=file] { display: none; }
     });
     if (raw.efund && typeof raw.efund === "object") s.efund = {
       starter: raw.efund.starter == null ? 1000 : Math.max(0, num(raw.efund.starter)), starterIn: clamp(Math.round(num(raw.efund.starterIn)) || 2, 1, 24),
-      months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60) };
+      months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60),
+      startYM: isYM(raw.efund.startYM) && raw.efund.startYM <= curYM() ? raw.efund.startYM : curYM() };
+    if (raw.efund && typeof raw.efund === "object") s.efund.lastYM = isYM(raw.efund.lastYM) && raw.efund.lastYM >= s.efund.startYM && raw.efund.lastYM <= curYM() ? raw.efund.lastYM : curYM();
     if (raw.payPeriod in PERIODS) s.payPeriod = raw.payPeriod;
     s.takeHomeActual = Math.max(0, num(raw.takeHomeActual));
     if (["auto", "light", "dark"].indexOf(raw.theme) >= 0) s.theme = raw.theme;
@@ -1283,6 +1285,7 @@ input[type=file] { display: none; }
   function monthName(ym) { return parseD(ym).toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
   function shiftMonth(delta) { viewYM = addYM(viewYM, delta); renderExpenses(); update(); }
   function curYM() { return todayISO().slice(0, 7); }
+  function ymDiff(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)); }
   function addYM(ym, d) { var x = parseD(ym); x.setMonth(x.getMonth() + d); return isoDate(x).slice(0, 7); }
   function isPast(ym) { return ym < curYM(); }
   // bills marked "Repeats monthly" log themselves on the 1st of each month, up to this month
@@ -1837,7 +1840,7 @@ input[type=file] { display: none; }
     '<label>in<span class="amt-in sm"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="starterIn" aria-label="Months to save the starter"></span>months</label>' +
     '<label class="push">Saved so far<span class="amt-in">$<input type="number" min="0" step="1" inputmode="decimal" data-f="saved" placeholder="0" aria-label="Saved so far"></span></label></div>' +
     '<div class="fund-line"><label>Then cover<span class="amt-in sm"><input type="number" min="1" max="24" step="1" inputmode="numeric" data-f="months" aria-label="Months of expenses"></span>months of expenses</label>' +
-    '<label>by<span class="amt-in sm"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span>months from now</label></div></div>' +
+    '<label>by<span class="amt-in sm"><input type="number" min="1" max="60" step="1" inputmode="numeric" data-f="within" aria-label="Months to build it"></span><span>months from <span id="fStart"></span></span></label></div></div>' +
     '<p class="fund-msg" id="fMsg"></p></div>' +
     '<div class="lg-row fixed" id="hfRow"><span class="nmx">Down payment <a href="#house">Edit goal</a></span><span class="dyr" id="hfAmt"></span></div>' +
     '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit trips</a></span><span class="dyr" id="tfAmt"></span></div>';
@@ -2460,17 +2463,31 @@ input[type=file] { display: none; }
         '<div class="lg-sub' + (taxesOpen ? " open" : "") + '">' + sw + parts + '</div>'
       : row("minus", "Taxes", per(-taxes))) : "";
     $("yMid").innerHTML = row("mid", "Take-home", per(take));
-    // emergency fund: a starter amount first, then the rest of N months of expenses by the end date
-    var ef = state.efund, monthly = Math.round(after / 12), goal = Math.max(ef.months * monthly, ef.starter), need = Math.max(0, goal - ef.saved);
-    var sNeed = Math.max(0, Math.min(ef.starter, goal) - ef.saved), sm = sNeed ? Math.min(ef.starterIn, ef.within) : 0;
-    var p1 = sm ? sNeed / sm : 0, rest = need - sNeed, restMonths = Math.max(1, ef.within - sm), p2 = rest / restMonths;
-    var fundYear = Math.min(need, p1 * Math.min(sm, 12) + p2 * Math.max(0, Math.min(12, ef.within) - sm));
+    // emergency fund: a starter amount first, then the rest of N months of expenses, both counted from the month the plan began.
+    // Each month that passes adds its planned amount to "saved"; once saved reaches the goal, nothing more is added.
+    var ef = state.efund, monthly = Math.round(after / 12), goal = Math.max(ef.months * monthly, ef.starter);
+    function efPlan(el) {   // el = months since the plan began
+      var need = Math.max(0, goal - ef.saved), sNeed = Math.max(0, Math.min(ef.starter, goal) - ef.saved);
+      var tR = Math.max(1, ef.within - el), sR = ef.starterIn - el, sm = sNeed && sR > 0 ? Math.min(sR, tR) : 0;
+      var p1 = sm ? sNeed / sm : 0, rest = need - (sm ? sNeed : 0), restMonths = Math.max(1, tR - sm), p2 = rest > 0 ? rest / restMonths : 0;
+      return { need: need, sm: sm, p1: p1, rest: rest, restMonths: restMonths, p2: p2, late: ef.within - el <= 0,
+        now: Math.min(need, sm ? p1 : p2), year: Math.min(need, p1 * Math.min(sm, 12) + p2 * Math.max(0, Math.min(12, sm + restMonths) - sm)) };
+    }
+    var ym = curYM(), moved = false;
+    if (goal > 0) while (ef.lastYM < ym) { ef.saved = round2(ef.saved + efPlan(ymDiff(ef.startYM, ef.lastYM)).now); ef.lastYM = addYM(ef.lastYM, 1); moved = true; }
+    else ef.lastYM = ym;
+    if (moved) { save(); fillFund(); }
+    var fp = efPlan(ymDiff(ef.startYM, ym)), need = fp.need, sm = fp.sm, p1 = fp.p1, rest = fp.rest, p2 = fp.p2;
+    var fundYear = monthView ? fp.now * 12 : fp.year;   // month view shows this month's actual amount
     text("fAmt", fundYear ? per(-fundYear) : "$0");
-    text("fSub", goal ? money(goal) + " goal" : "");
-    function monthOut(m) { var d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
-    $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." : !need ? "<b>Fully saved.</b>" :
-      (sm ? "Save <b>" + money(p1) + " a month</b> for " + plural(sm, "month") + " to reach " + money(ef.saved + sNeed) + " by " + monthOut(sm) + (rest > 0 ? ", then " : ".") : "Save ") +
-      (rest > 0 ? "<b>" + money(p2) + " a month</b> to reach " + money(goal) + " by " + monthOut(sm + restMonths) + "." : "");
+    text("fSub", goal ? (need ? money(goal) + " goal" : "full") : "");
+    text("fStart", monthName(ef.startYM));
+    function monthOut(m) { return monthName(addYM(ym, m)); }
+    $("fMsg").innerHTML = !goal ? "Add your expenses to set a goal." : !need ? "<b>Fully saved.</b> " + money(ef.saved) + " covers your goal, so it's no longer added to your budget." :
+      (sm ? "Save <b>" + money(p1) + " a month</b> for " + plural(sm, "month") + " to reach " + money(Math.min(ef.starter, goal)) + " by " + monthOut(sm) + (rest > 0 ? ", then " : ".") : "Save ") +
+      (rest > 0 ? "<b>" + money(p2) + " a month</b> to reach " + money(goal) + " by " + monthOut(sm + fp.restMonths) + "." : "") +
+      (fp.late ? " Your target date has passed, so the rest is due this month. Set more months to spread it out." : "") +
+      " Each month, the planned amount is added to Saved so far, and it stops once you reach the goal.";
     var houseYear = houseCalc().monthly * 12;
     text("hfAmt", houseYear ? per(-houseYear) : "$0");
     // travel fund: the Travel page's monthly amount, for as long as trips still need it
