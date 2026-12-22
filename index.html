@@ -1884,8 +1884,7 @@ input[type=file] { display: none; }
   }
   function grp(k) { return allGroups().filter(function (g) { return g.k === k; })[0]; }
   function gItems(g) { return g.c ? g.c.items : state[g.list]; }
-  function gUnit(g) { return g.c ? g.c.unit : state[g.unit]; }
-  function setUnit(g, u) { if (g.c) g.c.unit = u; else state[g.unit] = u; }
+  function gUnit() { return state.yView === "month" ? "month" : "year"; }   // amounts are typed in the page's Year/Month view
   function groupEl(g) { return document.querySelector('#view-year [data-group="' + g.k + '"]'); }
   function groupTotal(g) { return sum(gItems(g), function (d) { return Math.max(0, d.yearly); }); }
   function perMult(g) { return { check: period().n, week: 52, month: 12, year: 1 }[gUnit(g)] || 12; }   // typed amount x this = yearly
@@ -1893,9 +1892,8 @@ input[type=file] { display: none; }
   function shell(g) {
     var open = !!openG[g.k];
     return '<button type="button" class="lg-row minus lg-tax" aria-expanded="' + open + '">' + ICON_CHEV + '<span class="lbl"><span class="gtitle">' + esc(g.title) + '</span> <small class="gsub"></small></span><span class="amt"></span></button>' +
-      '<div class="lg-sub' + (open ? " open" : "") + '"><div class="ins-head">' +
-      (g.c ? '<input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name, e.g. Pets" aria-label="Expense name">' : "") +
-      '<span class="theme-seg flat">' + g.units.map(function (u) { return '<button type="button" data-u="' + u + '"></button>'; }).join("") + '</span></div>' +
+      '<div class="lg-sub' + (open ? " open" : "") + '">' +
+      (g.c ? '<div class="ins-head"><input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name, e.g. Pets" aria-label="Expense name"></div>' : "") +
       (g.k === "save" ? SAVE_FIXED : "") + '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
       (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
   }
@@ -1907,9 +1905,7 @@ input[type=file] { display: none; }
     $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
     allGroups().forEach(function (g) {
       if (g.c) { groupEl(g).innerHTML = shell(g); groupEl(g).querySelector(".gname").value = g.c.name; }
-      if (g.units.indexOf(gUnit(g)) < 0) setUnit(g, g.units[0]);
       var el = groupEl(g), w = unitWord(gUnit(g)), list = gItems(g);
-      el.querySelectorAll("[data-u]").forEach(function (b) { b.textContent = "per " + unitWord(b.dataset.u); b.setAttribute("aria-pressed", String(b.dataset.u === gUnit(g))); });
       var gl = el.querySelector(".gl");
       gl.innerHTML = list.map(function (d) {
         return '<div class="lg-row minus ded" data-id="' + esc(d.id) + '"><input class="nm" type="text" data-k="name" maxlength="40" placeholder="Name" aria-label="Name">' +
@@ -1943,7 +1939,7 @@ input[type=file] { display: none; }
   });
   $("yViewSeg").addEventListener("click", function (e) {
     var b = e.target.closest("[data-v]");
-    if (b) { state.yView = b.dataset.v; save(); update(); }
+    if (b) { state.yView = b.dataset.v; save(); renderGroups(); update(); }
   });
   yView.addEventListener("click", function (e) {
     var t = e.target, box = t.closest("[data-group]"), g = box && grp(box.dataset.group), b;
@@ -1963,8 +1959,7 @@ input[type=file] { display: none; }
     }
     if (!g) return;
     var list = gItems(g);
-    if ((b = t.closest("[data-u]"))) { setUnit(g, b.dataset.u); save(); renderGroups(); update(); }
-    else if ((b = t.closest('[data-act="gdel"]'))) {
+    if ((b = t.closest('[data-act="gdel"]'))) {
       var at = state.yCustom.indexOf(g.c);
       state.yCustom.splice(at, 1); save(); renderGroups(); update();
       showToast("Removed " + (g.c.name || "expense"), function () { state.yCustom.splice(at, 0, g.c); });
