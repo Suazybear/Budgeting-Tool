@@ -234,6 +234,28 @@ details.mini > div { margin-top: 4px; line-height: 1.4; }
 .exp-row .lim { padding: 8px 10px; font-variant-numeric: tabular-nums; color: var(--text); }
 .exp-row .lim .cur { color: var(--text-2); margin-right: 4px; }
 .lg-row .lbl a { font-size: 12px; margin-left: 8px; }
+.sal-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 76px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.sal-row:last-child { border-bottom: 0; }
+.sal-row .amt-in { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
+.sal-row .amt-in input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
+.sal-row .amt-in input::-webkit-outer-spin-button, .sal-row .amt-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sal-row .amt-in:focus-within { border-color: var(--accent); }
+.sal-row .unit { font-size: 12px; color: var(--text-2); }
+.sal-row .select-wrap, .sal-row .select-wrap select { width: 100%; }
+.sal-row .select-wrap select { padding-top: 5px; padding-bottom: 5px; font-size: 14px; background: var(--surface); }
+.y-split { padding: 6px 10px 4px; }
+.y-split .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+.y-split .bar i { display: block; height: 100%; }
+.y-split .lgd { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.y-split .lgd span { display: inline-flex; align-items: center; gap: 6px; }
+.y-split .lgd b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.y-split .lgd i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.c-exp { background: var(--s2); } .c-sav { background: var(--s1); } .c-spd { background: color-mix(in srgb, var(--s1) 40%, var(--surface)); } .c-tax { background: var(--border); }
+.entry-add { grid-template-columns: 150px minmax(0, 1fr) 120px auto auto !important; }
+.entry-add .rp { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); white-space: nowrap; cursor: pointer; }
+.entry-add .rp input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.hid-link { margin-top: 8px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; }
+.hid-link:hover { text-decoration: underline; }
 .exp-row input:disabled { color: var(--text-2); background: var(--surface-2); cursor: not-allowed; }
 .hist { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hist th { text-align: right; font-size: 12px; font-weight: 500; color: var(--text-2); padding: 0 8px 8px; }
@@ -649,16 +671,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <section class="view" id="view-budget">
     <div class="narrow">
       <div class="period-bar">
-        <label class="period-label" for="periodSel">I get paid</label>
-        <span class="select-wrap">
-          <select id="periodSel">
-            <option value="weekly">Weekly</option>
-            <option value="biweekly">Every 2 weeks</option>
-            <option value="semimonthly">Twice a month</option>
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-        </span>
         <label class="period-label" for="stateSel">State tax</label>
         <span class="select-wrap">
           <select id="stateSel">
@@ -675,9 +687,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
 
       <div class="card top-card">
         <div>
-          <label class="field"><span id="pretaxLabel"></span>
-            <span class="money big-input"><input type="number" min="0" step="50" id="pretaxIn" inputmode="decimal"></span>
-          </label>
           <div class="takehome">
             <div class="th-label" id="thLabel"></div>
             <div class="th-row" id="thShow">
@@ -789,6 +798,19 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     <div class="y-head"><h1 class="page-title" id="yTitle">Your year</h1><span class="theme-seg y-view" id="yViewSeg"><button type="button" data-v="year">Year</button><button type="button" data-v="month">Month</button></span></div>
     <section class="card">
       <div class="ledger">
+        <div id="ySal">
+          <button type="button" class="lg-row start lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Salary <small id="ySalSub"></small></span><span class="amt" id="ySalAmt"></span></button>
+          <div class="lg-sub">
+            <div class="sal-row"><span>Salary before taxes</span><label class="amt-in">$<input type="number" min="0" step="100" inputmode="decimal" id="ySalIn" placeholder="0" aria-label="Salary before taxes"></label><span class="unit" id="ySalUnit">a year</span></div>
+            <div class="sal-row"><span>I get paid</span><span class="select-wrap"><select id="periodSel" aria-label="Pay schedule">
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Every 2 weeks</option>
+              <option value="semimonthly">Twice a month</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select></span><span></span></div>
+          </div>
+        </div>
         <div id="yTop"></div>
         <div data-group="ins"></div>
         <div id="yTax"></div>
@@ -1207,7 +1229,8 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       tripEst: [],                       // trip estimator rows: { id, place, month (0-11), days, people }
       house: { price: 0, downPct: 20, share: 100, years: 10, saved: 0, rate: 4 },   // house down payment fund
       roth: { monthly: 0, saved: 0 },    // Roth IRA: put in each month, total in the account
-      saveGoals: [],                     // savings goals added on the Savings page: { id, name, monthly, goal, saved }
+      saveGoals: [],
+      hiddenCats: [],                    // Monthly budgeting categories you removed (kept with their purchases)                     // savings goals added on the Savings page: { id, name, monthly, goal, saved }
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
@@ -1259,19 +1282,20 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     function eachMonth(o, f) { if (o && typeof o === "object") Object.keys(o).forEach(function (ym) { if (isYM(ym) && o[ym] && typeof o[ym] === "object") f(o[ym], ym); }); }
     function idOf(x) { return typeof x.id === "string" ? x.id : uid(); }
     function str(v, max) { return String(v == null ? "" : v).slice(0, max); }
-    if (Array.isArray(raw.expenses)) {
-      s.expenses = objs(raw.expenses).map(function (e) {
+    function normCat(e) {
         return {
           id: idOf(e), yk: str(e.yk, 90), name: str(e.name, 80), limit: num(e.limit),
           repeatOn: !!e.repeatOn, repeatAmt: Math.max(0, num(e.repeatAmt)), repeatLast: isYM(e.repeatLast) ? e.repeatLast : "",
+          repeatNote: str(e.repeatNote, 120), repeatDay: clamp(Math.round(num(e.repeatDay, 1)) || 1, 1, 28),
           entries: objs(e.entries).map(function (x) {
             var o = { id: idOf(x), date: isDay(x.date) || todayISO(), note: str(x.note, 120), amount: num(x.amount) };
             if (x.auto) o.auto = true;
             return o;
           })
         };
-      });
     }
+    s.expenses = objs(raw.expenses).map(normCat);
+    s.hiddenCats = objs(raw.hiddenCats).map(normCat);
     if (raw.dedUnit === "check") s.dedUnit = "check";
     function yItems(list) { return objs(list).slice(0, 20).map(function (d) { return { id: idOf(d), name: str(d.name, 40), yearly: Math.max(0, num(d.yearly)) }; }); }
     if (Array.isArray(raw.deductions)) s.deductions = yItems(raw.deductions);
@@ -1401,7 +1425,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       if (!c.repeatOn || !(c.repeatAmt > 0)) return;
       var m = c.repeatLast ? addYM(c.repeatLast, 1) : cur;
       for (; m <= cur; m = addYM(m, 1)) {
-        c.entries.push({ id: uid(), date: m + "-01", note: "", amount: round2(c.repeatAmt), auto: true });
+        c.entries.push({ id: uid(), date: m + "-" + pad2(c.repeatDay || 1), note: c.repeatNote || "", amount: round2(c.repeatAmt), auto: true });
         changed = true;
       }
       if (c.repeatLast !== cur) { c.repeatLast = cur; changed = true; }
@@ -1439,8 +1463,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       var v = getPath(el.dataset.path);
       if (el !== document.activeElement) el.value = el.tagName === "INPUT" && v === 0 ? "" : v;
     });
-    var p = $("pretaxIn");
-    if (p !== document.activeElement) p.value = state.k401.gross ? round2(state.k401.gross / period().n) : "";
     fillTax();
   }
   bound.forEach(function (el) {
@@ -1471,7 +1493,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     var row = planYear(state.k401plan, currentPlanStart());
     if (row) { row.salary = v; refreshYearSalaries(); }
   }
-  $("pretaxIn").addEventListener("input", function () { setCurrentSalary(Math.max(0, num(this.value)) * period().n); save(); update(); });
+  $("ySalIn").addEventListener("input", function () { setCurrentSalary(Math.max(0, num(this.value)) * (state.yView === "month" ? 12 : 1)); save(); update(); });
   // take-home pay: pencil opens a box to enter the amount from a real paycheck (per pay period)
   function thEditing(on) {
     show("thShow", !on); show("thEditBox", on);
@@ -1530,28 +1552,36 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   var ICON_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
   var ICON_CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>';
 
-  // Budget categories follow the Yearly outline: one per expense there, its monthly budget = yearly amount ÷ 12.
+  // Budget categories follow the Yearly outline: one per expense group there (Rent, Food, ...), its monthly budget = the group's yearly total ÷ 12.
   // Categories no longer in the outline keep their logged purchases until you remove them.
-  var CAT_ALIAS = { "eating out": "dining out", "metro & bus": "transportation", "public transit": "transportation", "transit": "transportation" };
-  function catKey(n) { n = n.trim().toLowerCase(); return CAT_ALIAS[n] || n; }
+  function catKey(n) { return n.trim().toLowerCase(); }
   function syncBudget() {
-    var before = state.expenses.map(function (c) { return c.id + c.name + c.yk + c.limit; }).join("|");
-    var pool = state.expenses.slice(), out = [];
+    function sig() { return state.expenses.map(function (c) { return c.id + c.name + c.yk + c.limit; }).join("|"); }
+    var before = sig(), pool = state.expenses.slice(), out = [];
+    var hidden = state.hiddenCats.map(function (c) { return c.yk; });
     allGroups().forEach(function (g) {
       if (g.k === "ins" || g.k === "save") return;
-      gItems(g).forEach(function (d) {
-        var key = g.k + ":" + d.id, cat = pool.filter(function (c) { return c.yk === key; })[0] ||
-          pool.filter(function (c) { return !c.yk && d.name.trim() && catKey(c.name) === catKey(d.name); })[0];
-        if (!(d.yearly > 0) && !(cat && cat.entries.length)) return;   // $0 in the outline: hidden unless it has purchases
-        if (cat) pool.splice(pool.indexOf(cat), 1);
-        else cat = { id: uid(), name: "", limit: 0, entries: [], repeatOn: false, repeatAmt: 0, repeatLast: "" };
-        cat.yk = key; cat.name = d.name.trim() || (g.c ? g.c.name : g.title); cat.limit = round2(Math.max(0, d.yearly) / 12);
-        out.push(cat);
+      var key = "g:" + g.k, title = (g.c ? g.c.name.trim() : g.title) || "New expense";
+      var names = [catKey(title)].concat(gItems(g).map(function (d) { return catKey(d.name); }).filter(Boolean));
+      var mine = pool.filter(function (c) { return c.yk === key || c.yk.indexOf(g.k + ":") === 0 || (!c.yk && names.indexOf(catKey(c.name)) >= 0) ||
+        (!c.yk && g.k === "food" && catKey(c.name) === "dining out") || (!c.yk && g.k === "trans" && ["transportation", "public transit", "transit"].indexOf(catKey(c.name)) >= 0); });
+      mine.sort(function (x, y) { return (y.yk === key) - (x.yk === key); });
+      mine.forEach(function (c) { pool.splice(pool.indexOf(c), 1); });
+      var cat = mine.shift();
+      mine.forEach(function (o) {   // older per-item categories fold into their group, purchases and all
+        cat.entries = cat.entries.concat(o.entries);
+        if (o.repeatOn && !cat.repeatOn) { cat.repeatOn = true; cat.repeatAmt = o.repeatAmt; cat.repeatLast = o.repeatLast; cat.repeatNote = o.repeatNote; cat.repeatDay = o.repeatDay; }
       });
+      var tot = groupTotal(g);
+      if (hidden.indexOf(key) >= 0) { if (cat) { var h = state.hiddenCats[hidden.indexOf(key)]; h.entries = h.entries.concat(cat.entries); } return; }
+      if (!(tot > 0) && !(cat && cat.entries.length)) return;   // $0 in the outline: hidden unless it has purchases
+      if (!cat) cat = { id: uid(), name: "", limit: 0, entries: [], repeatOn: false, repeatAmt: 0, repeatLast: "", repeatNote: "", repeatDay: 1 };
+      cat.yk = key; cat.name = title; cat.limit = round2(tot / 12);
+      out.push(cat);
     });
     pool.forEach(function (c) { if (c.entries.length) { c.yk = ""; c.limit = 0; out.push(c); } });   // kept for their purchases
     state.expenses = out;
-    return before !== out.map(function (c) { return c.id + c.name + c.yk + c.limit; }).join("|");
+    return before !== sig();
   }
   function renderExpenses(focusCatId) {
     expEl.innerHTML = "";
@@ -1570,13 +1600,19 @@ button.home-card.add-card:hover { border-color: var(--accent); }
         '<button class="spent" title="Sum of purchases this month — click to add or view"><span class="cur">$</span><span class="sv"></span></button>' +
         '<span class="lim" title="From your Yearly outline"><span class="cur">$</span>' + esc(moneyC(limitFor(cat, viewYM)).replace(/^\$/, "")) + '</span>' +
         '<span class="share"></span>' +
-        (cat.yk ? '<span></span>' : '<button class="icon ghost" title="Remove category" aria-label="Remove expense">' + ICON_X + '</button>');
+        '<button class="icon ghost" title="Remove from monthly budgeting" aria-label="Remove ' + esc(cat.name || "category") + '">' + ICON_X + '</button>';
       var c = row.children, spentB = c[2];
       // only one category open at a time
       function toggle() { openCats = {}; if (!open) openCats[cat.id] = true; renderExpenses(cat.id); update(); }
       c[0].addEventListener("click", toggle);
       spentB.addEventListener("click", toggle);
-      if (!cat.yk) c[5].addEventListener("click", function () {
+      if (cat.yk) c[5].addEventListener("click", function () {   // hide it; its purchases stay with it
+        state.expenses.splice(i, 1); state.hiddenCats.push(cat); delete openCats[cat.id]; save(); renderExpenses(); update();
+        showToast("Removed " + (cat.name || "category") + " from monthly budgeting", function () {
+          state.hiddenCats.splice(state.hiddenCats.indexOf(cat), 1); state.expenses.splice(i, 0, cat);
+        });
+      });
+      else c[5].addEventListener("click", function () {
         var n = cat.entries.length;
         if (n && !confirm("Remove “" + (cat.name || "this category") + "” and all " + plural(n, "logged purchase") + ", including past months?")) return;
         state.expenses.splice(i, 1); save(); renderExpenses(); update();
@@ -1590,80 +1626,65 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       if (open) {
         var panel = document.createElement("div");
         panel.className = "panel";
-        var html = '<div class="repeat"><label><input type="checkbox"' + (cat.repeatOn ? " checked" : "") + '> Repeats monthly</label>' +
-          '<span class="money"><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Monthly amount" placeholder="Amount" value="' +
-          (cat.repeatAmt ? round2(cat.repeatAmt) : "") + '"></span><span class="rp-note"></span></div>' +
-          '<div class="ph">Purchases in ' + esc(monthName(viewYM)) + '</div>';
+        var html = "";
         if (month.length) {
           html += '<div class="entries">' + month.map(function (x) {
             return '<div class="entry" data-id="' + esc(x.id) + '"><span class="dt">' + esc(shortDate(x.date)) + '</span>' +
-                   '<span class="nt' + (x.note ? "" : " empty") + '">' + esc(x.note || (x.auto ? "Monthly" : "Purchase")) + (x.auto ? '<span class="auto">↻ automatic</span>' : "") + '</span>' +
+                   '<span class="nt' + (x.note ? "" : " empty") + '">' + esc(x.note || "Purchase") + (x.auto ? '<span class="auto">↻ monthly</span>' : "") + '</span>' +
                    '<span class="am">' + moneyC(x.amount) + '</span>' +
-                   '<button class="icon ghost" aria-label="Delete purchase" title="Delete">' + ICON_X + '</button></div>';
+                   '<button class="icon ghost" aria-label="Delete purchase" title="' + (x.auto && cat.repeatOn ? "Delete and stop repeating" : "Delete") + '">' + ICON_X + '</button></div>';
           }).join("") + '</div>';
-        } else {
-          html += '<div class="empty-msg">No purchases logged this month. Add one below — it adds to this category\'s total.</div>';
         }
         panel.innerHTML = html + '<div class="entry-add">' +
           '<input type="date" aria-label="Date">' +
-          '<input type="text" class="note" placeholder="Note (optional), e.g. Costco" aria-label="Note">' +
+          '<input type="text" class="note" placeholder="Note (optional)" aria-label="Note">' +
           '<span class="money"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount"></span>' +
+          '<label class="rp"><input type="checkbox"> Repeats monthly</label>' +
           '<button class="primary">Add</button></div>';
         panel.querySelectorAll(".entry button").forEach(function (b) {
           b.addEventListener("click", function () {
             var id = b.parentNode.dataset.id, at = -1;
             cat.entries.forEach(function (x, j) { if (x.id === id) at = j; });
             if (at < 0) return;
-            var gone = cat.entries.splice(at, 1)[0];
-            save(); renderExpenses(); update();
-            showToast("Deleted " + moneyC(gone.amount) + (gone.note ? " · " + gone.note : ""), function () { cat.entries.splice(at, 0, gone); });
+            var gone = cat.entries.splice(at, 1)[0], wasOn = cat.repeatOn, stop = gone.auto && wasOn;
+            if (stop) cat.repeatOn = false;
+            save(); renderExpenses(cat.id); update();
+            showToast("Deleted " + moneyC(gone.amount) + (gone.note ? " · " + gone.note : "") + (stop ? " and stopped repeating" : ""), function () { cat.entries.splice(at, 0, gone); cat.repeatOn = wasOn; });
           });
         });
-        // "Repeats monthly": logs the amount on the 1st of each month, starting this month
-        var rp = panel.querySelector(".repeat"), rpBox = rp.querySelector("input[type=checkbox]"), rpAmt = rp.querySelector(".money input"), rpNote = rp.querySelector(".rp-note");
-        function rpText() {
-          rpNote.textContent = !cat.repeatOn ? "Log it automatically on the 1st of each month" :
-            !(cat.repeatAmt > 0) ? "Enter the amount" :
-            cat.repeatLast === curYM() && !entriesIn(cat, curYM()).some(function (x) { return x.auto; }) ? "Starts next month (already logged this month)" : "Logged on the 1st of each month";
-        }
-        rpText();
-        rpBox.addEventListener("change", function () {
-          cat.repeatOn = rpBox.checked;
-          if (cat.repeatOn) {
-            if (!(cat.repeatAmt > 0)) cat.repeatAmt = Math.max(0, cat.limit);
-            // already logged something this month? start next month so it isn't counted twice
-            cat.repeatLast = entriesIn(cat, curYM()).length ? curYM() : addYM(curYM(), -1);
-            runRepeats();
-          }
-          save(); renderExpenses(cat.id); update();
-          if (cat.repeatOn && !(cat.repeatAmt > 0)) expEl.querySelector(".repeat .money input").focus();
-        });
-        rpAmt.addEventListener("change", function () {
-          cat.repeatAmt = Math.max(0, num(rpAmt.value));
-          // keep this month's automatic entry in step with the amount
-          entriesIn(cat, curYM()).forEach(function (x) { if (x.auto) x.amount = round2(cat.repeatAmt); });
-          if (cat.repeatOn) runRepeats();
-          save(); renderExpenses(cat.id); update();
-        });
         var add = panel.querySelector(".entry-add").children;
-        var dI = add[0], nI = add[1], aI = add[2].firstChild;
+        var dI = add[0], nI = add[1], aI = add[2].firstChild, rI = add[3].firstChild;
         dI.value = defaultEntryDate();
         function submit() {
           var amount = num(aI.value);
           if (!(amount > 0)) { aI.focus(); return; }
           var date = isDay(dI.value) || defaultEntryDate();
-          cat.entries.push({ id: uid(), date: date, note: nI.value.trim().slice(0, 120), amount: round2(amount) });
+          var e = { id: uid(), date: date, note: nI.value.trim().slice(0, 120), amount: round2(amount) };
+          if (rI.checked) {   // log it again on the same day each month from next month on
+            e.auto = true;
+            cat.repeatOn = true; cat.repeatAmt = e.amount; cat.repeatNote = e.note; cat.repeatDay = Math.min(28, +date.slice(8, 10) || 1); cat.repeatLast = date.slice(0, 7);
+          }
+          cat.entries.push(e);
+          if (rI.checked) runRepeats();
           viewYM = date.slice(0, 7);  // jump to the month the purchase belongs to
           save(); renderExpenses(cat.id); update();
         }
-        add[3].addEventListener("click", submit);
+        add[4].addEventListener("click", submit);
         [nI, aI, dI].forEach(function (el) { el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") submit(); }); });
         wrap.appendChild(panel);
-        if (focusCatId === cat.id && document.activeElement !== rpAmt) toFocus = aI;
+        if (focusCatId === cat.id) toFocus = aI;
       }
       rowRefs.push({ cat: cat, spent: spentB, sv: spentB.lastChild, share: c[4], sub: sub });
       expEl.appendChild(wrap);
     });
+    if (state.hiddenCats.length) {
+      var hb = document.createElement("button");
+      hb.type = "button"; hb.className = "hid-link";
+      hb.textContent = "Show " + plural(state.hiddenCats.length, "removed category").replace("categorys", "categories");
+      hb.title = state.hiddenCats.map(function (c) { return c.name; }).join(", ");
+      hb.addEventListener("click", function () { state.expenses = state.expenses.concat(state.hiddenCats); state.hiddenCats = []; syncBudget(); save(); renderExpenses(); update(); });
+      expEl.appendChild(hb);
+    }
     if (toFocus) toFocus.focus();
   }
 
@@ -2660,7 +2681,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     var mName = monthName(viewYM);
     text("monthLabel", mName);
     $("periodSel").value = state.payPeriod;
-    text("pretaxLabel", "Pre-tax pay " + P.per);
     var spentLine = b.income > 0
       ? money(b.exp) + " spent of " + money(b.income) + " (" + pct(b.exp / b.income * 100) + ")"
       : "Enter your pre-tax salary to get started";
@@ -2790,8 +2810,11 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     function minus(label, v, sub) { return v > 0 ? row("minus", label, per(-v), sub) : ""; }
     var parts = actual ? "" : minus("Federal income tax", bd.fed) + minus("Social Security", bd.ss, "6.2%") + minus("Medicare", bd.med, "1.45%") +
       minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "1.3%");
-    $("yTop").innerHTML = row("start", "Salary", per(g)) +
-      minus("401(k)" + (state.k401on ? ' <a href="#k401">Edit</a>' : ""), bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
+    text("ySalAmt", per(g));
+    text("ySalSub", "Paid " + { weekly: "weekly", biweekly: "every 2 weeks", semimonthly: "twice a month", monthly: "monthly", yearly: "yearly" }[state.payPeriod]);
+    text("ySalUnit", monthView ? "a month" : "a year");
+    if ($("ySalIn") !== document.activeElement) $("ySalIn").value = g ? round2(monthView ? g / 12 : g) : "";
+    $("yTop").innerHTML = minus("401(k)" + (state.k401on ? ' <a href="#k401">Edit</a>' : ""), bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
     var after = 0;
     allGroups().forEach(function (gr) {
       var el = groupEl(gr), tot = groupTotal(gr), list = gItems(gr);
@@ -2870,7 +2893,12 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : "", rothYear ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
     $("yExpTot").innerHTML = row("mid", "Total expenses and savings", per(-(after + saveTot)).replace("−$0", "$0"));
     var left = take - after - saveTot;
-    $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>';
+    var sp = [["exp", "Expenses", after], ["sav", "Savings", saveTot + bd.k401], ["spd", "Spending money", Math.max(0, left)], ["tax", "Taxes & insurance", taxes + bd.pretax]];
+    function pc(v) { return g > 0 ? Math.round(v / g * 1000) / 10 : 0; }
+    $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>' +
+      (g > 0 ? '<div class="y-split"><div class="bar" aria-hidden="true">' + sp.map(function (x) { return x[2] > 0 ? '<i class="c-' + x[0] + '" style="width:' + pc(x[2]) + '%"></i>' : ""; }).join("") + '</div>' +
+        '<div class="lgd">' + sp.map(function (x) { return '<span title="' + per(x[2]) + '"><i class="c-' + x[0] + '"></i>' + x[1] + (x[0] === "sav" && bd.k401 ? " (incl. 401(k))" : "") + ' <b>' + pc(x[2]) + '%</b></span>'; }).join("") +
+        '<span>of your salary</span></div></div>' : "");
   }
 
   // only the chart on the page being viewed is drawn
