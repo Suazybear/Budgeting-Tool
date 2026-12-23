@@ -606,7 +606,6 @@ input[type=file] { display: none; }
     <a href="#home" data-route="home">Home</a>
     <a href="#budget" data-route="budget">Budget</a>
     <a href="#year" data-route="year">Year</a>
-    <a href="#k401" data-route="k401">401(k)</a>
     <a href="#savings" data-route="savings">Savings</a>
   </nav>
 
@@ -757,13 +756,13 @@ input[type=file] { display: none; }
           </div>
           <div class="cat-sub k4-note">Comes out of your paycheck before you're paid. Your take-home pay is already after it, so it isn't subtracted from what's left.</div>
         </div>
-        <!-- Travel savings row, set from the trips on the Travel page -->
+        <!-- Travel savings row, set from the yearly goal on the Travel page -->
         <div class="k4" id="trRow">
           <div class="exp-row">
             <span class="ic4" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
             <span class="name">Travel savings</span>
-            <span class="spent static" id="trVal" title="Set aside each month for your planned trips. Counts against what's left."></span>
-            <button type="button" class="k4-btn" id="trEdit">Plan trips</button>
+            <span class="spent static" id="trVal" title="Set aside each month for your yearly travel goal. Counts against what's left."></span>
+            <button type="button" class="k4-btn" id="trEdit">Edit goal</button>
             <label class="paid-chk" title="Tick once you've moved this month's amount into savings. It's added to your travel fund."><input type="checkbox" id="trPaid"><span>Paid</span></label>
           </div>
           <div class="cat-sub" id="trSub" style="display:none"></div>
@@ -834,6 +833,7 @@ input[type=file] { display: none; }
   </section>
 
   <section class="view" id="view-k401">
+    <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">401(k)</h1>
     <p class="page-sub" id="k401Sub"></p>
 
@@ -907,6 +907,14 @@ input[type=file] { display: none; }
         <span class="d" id="sHoD"></span>
         <span class="go">Open house down payment →</span>
       </a>
+      <a class="card home-card" href="#k401" id="sCardK401">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
+        <span class="t">401(k)</span>
+        <span class="k">Each month</span>
+        <span class="v" id="sK4">—</span>
+        <span class="d" id="sK4D"></span>
+        <span class="go">Open 401(k) →</span>
+      </a>
       <a class="card home-card" href="#travel" id="sCardTravel">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
         <span class="t">Travel</span>
@@ -951,30 +959,26 @@ input[type=file] { display: none; }
   <section class="view" id="view-travel">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">Travel savings</h1>
-    <p class="page-sub">Plan your trips, see what this year of travel will cost, and how much to set aside each month. That amount is added to your budget automatically.</p>
+    <p class="page-sub">Set a yearly travel goal. What to save each month is added to your budget and your Year page.</p>
     <section class="card">
-      <div class="trips-head">
-        <div><h2><span class="step-n">1</span>Plan your trips</h2><p class="hint" style="margin:0">Add each trip you want to take. We'll estimate what it costs.</p></div>
+      <h2>Your goal</h2>
+      <div class="fields" style="margin-top:14px">
+        <label class="field">Yearly travel goal<span class="money"><input type="number" min="0" step="100" inputmode="decimal" data-path="travelPlan.goal" placeholder="0"></span></label>
+        <label class="field">Saved so far<span class="money"><input type="number" min="0" step="10" inputmode="decimal" id="tSavedIn" data-path="travel.balance" placeholder="0"></span></label>
       </div>
-      <div id="trips"></div>
-      <button class="add-row" id="addTrip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add trip</button>
-    </section>
-    <section class="card" style="margin-top:16px">
-      <h2><span class="step-n">2</span>Your year of travel</h2>
-      <p class="hint" style="margin:0 0 4px" id="tYearHint"></p>
-      <div id="tYearList"></div>
       <div class="stats">
-        <div class="stat"><div class="k">Trips cost</div><div class="v" id="tTotal">—</div><div class="d" id="tTotalD"></div></div>
-        <div class="stat"><label class="k" for="tSavedIn">Saved so far</label><span class="money t-saved"><input type="number" min="0" step="10" inputmode="decimal" id="tSavedIn" data-path="travel.balance" placeholder="0"></span><div class="d" id="tSavedD"></div></div>
+        <div class="stat"><div class="k">Yearly goal</div><div class="v" id="tTotal">—</div><div class="d" id="tTotalD"></div></div>
+        <div class="stat"><div class="k">Saved so far</div><div class="v" id="tSaved">—</div><div class="d" id="tSavedD"></div></div>
         <div class="stat"><div class="k">Still to save</div><div class="v" id="tLeft">—</div><div class="d" id="tLeftD"></div></div>
       </div>
       <div class="meter" id="tMeter" aria-hidden="true"><div id="tMeterFill"></div></div>
       <div class="t-month">
-        <div><h2 style="margin:0"><span class="step-n">3</span>Budget each month</h2><p class="hint" style="margin:4px 0 0" id="tMonthlyD"></p></div>
+        <div><h2 style="margin:0">Save each month</h2><p class="hint" style="margin:4px 0 0" id="tMonthlyD"></p></div>
         <div class="v hero-sm" id="tMonthly">—</div>
       </div>
       <a href="#budget" class="t-link" id="tToBudget">See it in your budget →</a>
     </section>
+  </section>
   </section>
 
   <!-- ================= HOUSE ================= -->
@@ -1184,6 +1188,7 @@ input[type=file] { display: none; }
       trips: [],
       monthLog: {},
       travel: { balance: 0 },            // the travel fund ("Saved so far")
+      travelPlan: { goal: 0 },           // yearly travel savings goal
       house: { price: 0, downPct: 20, share: 100, years: 10, saved: 0, rate: 4 },   // house down payment fund
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
@@ -1217,6 +1222,7 @@ input[type=file] { display: none; }
     s.user.name = String((raw.user && raw.user.name) || "").slice(0, 40);
     s.k401on = "k401on" in raw ? !!raw.k401on : true;
     s.travelOn = "travelOn" in raw ? !!raw.travelOn : true;
+    s.travelPlan = { goal: Math.max(0, num(raw.travelPlan && raw.travelPlan.goal)) };
     var hs = raw.house && typeof raw.house === "object" ? raw.house : {};
     s.house = { price: Math.max(0, num(hs.price)), downPct: hs.downPct == null ? 20 : clamp(num(hs.downPct), 0, 100), share: hs.share == null ? 100 : clamp(num(hs.share), 0, 100),
       years: clamp(Math.round(num(hs.years)) || 10, 1, 40), saved: Math.max(0, num(hs.saved)), rate: hs.rate == null ? 4 : clamp(num(hs.rate), 0, 15) };
@@ -1657,14 +1663,10 @@ input[type=file] { display: none; }
     var today = todayISO();
     return state.trips.filter(function (t) { return t.start && t.start >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : 1; });
   }
-  function tripsMonthly() {
+  function tripsMonthly() {   // a twelfth of the yearly travel goal, until the fund holds the goal
     // this month's own payment doesn't lower this month's amount (it's what that payment was for)
-    var have = Math.max(0, state.travel.balance - paidTravel(curYM())), need = 0, best = 0;
-    upcomingTrips().forEach(function (t) {
-      var c = tripCalc(t); need += c.left;
-      best = Math.max(best, Math.max(0, need - have) / Math.max(1, c.months - BOOK_AHEAD));
-    });
-    return best;
+    var g = state.travelPlan.goal, have = Math.max(0, state.travel.balance - paidTravel(curYM()));
+    return g > 0 ? Math.min(g / 12, Math.max(0, g - have)) : 0;
   }
   // monthly travel set-aside that goes into the budget (past months keep what it was then)
   function tripPaidIn(ym) {   // trip purchases in a month, paid from the travel fund (not counted in the budget again)
@@ -1694,6 +1696,7 @@ input[type=file] { display: none; }
   var openTrips = {};   // which trip cards are expanded (not saved)
   function renderTrips() {
     var el = $("trips");
+    if (!el) return;
     if (!state.trips.length) { el.innerHTML = '<p class="trips-empty">No trips yet. Add one, like "Cancún, Mexico" in June, to see what it will cost.</p>'; return; }
     el.innerHTML = state.trips.map(function (t) {
       return '<div class="trip' + (openTrips[t.id] ? " open" : "") + '" data-id="' + esc(t.id) + '">' +
@@ -1763,7 +1766,7 @@ input[type=file] { display: none; }
         '<button type="button" class="icon ghost" data-act="unpay" data-pid="' + esc(p.id) + '" aria-label="Remove payment" title="Remove (puts the money back in your travel fund)">' + ICON_X + '</button></div>';
     }).join("") : '<p class="hint" style="margin:0">Nothing yet. When you book, use <b>Add purchase</b> on the Budget page and pick this trip. It comes out of your travel fund, not your monthly budget.</p>';
   }
-  $("trips").addEventListener("input", function (e) {
+  if ($("trips")) $("trips").addEventListener("input", function (e) {
     var i = e.target, card = i.closest(".trip"), k = i.dataset.f;
     if (!card || !k) return;
     var t = tripOf(card);
@@ -1836,10 +1839,10 @@ input[type=file] { display: none; }
     var next = input.dataset.f === "from" && !t.place ? card.querySelector('[data-f="to"]') : !t.start ? card.querySelector('[data-f="start"]') : null;
     if (next) next.focus();
   }
-  $("trips").addEventListener("input", function (e) { if ("ac" in e.target.dataset) openAc(e.target); });
-  $("trips").addEventListener("focusin", function (e) { if ("ac" in e.target.dataset && e.target.value) openAc(e.target); });
-  $("trips").addEventListener("focusout", function (e) { if (ac && e.target === ac.input) closeAc(); });
-  $("trips").addEventListener("keydown", function (e) {
+  if ($("trips")) $("trips").addEventListener("input", function (e) { if ("ac" in e.target.dataset) openAc(e.target); });
+  if ($("trips")) $("trips").addEventListener("focusin", function (e) { if ("ac" in e.target.dataset && e.target.value) openAc(e.target); });
+  if ($("trips")) $("trips").addEventListener("focusout", function (e) { if (ac && e.target === ac.input) closeAc(); });
+  if ($("trips")) $("trips").addEventListener("keydown", function (e) {
     if (!ac || e.target !== ac.input) return;
     if (e.key === "ArrowDown") { e.preventDefault(); moveAc(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); moveAc(-1); }
@@ -1847,7 +1850,7 @@ input[type=file] { display: none; }
     else if (e.key === "Tab") closeAc();
     else if (e.key === "Escape") closeAc();
   });
-  $("trips").addEventListener("click", function (e) {
+  if ($("trips")) $("trips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]");
     if (!b) return;
     var card = b.closest(".trip"), t = tripOf(card), act = b.dataset.act;
@@ -1868,7 +1871,7 @@ input[type=file] { display: none; }
       });
     }
   });
-  $("addTrip").addEventListener("click", function () {
+  if ($("addTrip")) $("addTrip").addEventListener("click", function () {
     var last = state.trips[state.trips.length - 1] || { fromPlace: "", fromCode: "" };   // new trips start from where the last one did
     var t = { id: uid(), place: "", code: "", fromPlace: last.fromPlace, fromCode: last.fromCode, start: "", end: "", travelers: 1,
               flight: null, nightly: null, food: null, foodTotal: true, fun: null, rides: null, cushion: 10, oneWay: false, payments: [] };
@@ -1913,7 +1916,7 @@ input[type=file] { display: none; }
   }
   var SAVE_FIXED = '<div class="lg-row fixed"><span class="nmx">Emergency fund <a href="#emergency">Edit goal</a></span><span class="dyr" id="fAmt"></span></div>' +
     '<div class="lg-row fixed" id="hfRow"><span class="nmx">Down payment <a href="#house">Edit goal</a></span><span class="dyr" id="hfAmt"></span></div>' +
-    '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit trips</a></span><span class="dyr" id="tfAmt"></span></div>';
+    '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit goal</a></span><span class="dyr" id="tfAmt"></span></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
     $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
@@ -2006,7 +2009,7 @@ input[type=file] { display: none; }
   // ---------- quick "Add purchase" ----------
   var qaLastCat = null;
   function openQuickAdd() {
-    var trips = state.travelOn ? state.trips : [], sel = $("qaCat"), has = state.expenses.length > 0 || trips.length > 0;
+    var trips = [], sel = $("qaCat"), has = state.expenses.length > 0 || trips.length > 0;
     sel.innerHTML = '<option value="" disabled>Category…</option>' + state.expenses.map(function (c) {
       return '<option value="' + esc(c.id) + '">' + esc(c.name || "Untitled") + '</option>';
     }).join("") + (trips.length ? '<optgroup label="Paid from travel fund">' + trips.map(function (t) {
@@ -2455,26 +2458,15 @@ input[type=file] { display: none; }
     fillYears(allRows);
 
     // --- travel ---
-    var yearEnd = new Date(); yearEnd.setFullYear(yearEnd.getFullYear() + 1);
-    var yEnd = isoDate(yearEnd), up = upcomingTrips();
-    var yr = up.filter(function (t) { return t.start < yEnd; }), later = up.length - yr.length;
-    var yc = yr.map(tripCalc), yTot = sum(yc, function (c) { return c.total; }), ySaved = Math.max(0, state.travel.balance), yPaid = sum(yc, function (c) { return Math.min(c.paid, c.total); });
-    var yLeft = Math.max(0, sum(yc, function (c) { return c.left; }) - ySaved), yDone = yTot > 0 ? Math.min(100, (yTot - yLeft) / yTot * 100) : 0, undated = state.trips.filter(function (t) { return !t.start; }).length;
-    text("tYearHint", yr.length ? "Trips in the next 12 months, through " + longDate(yEnd) + "."
-      : state.trips.length ? "None of your trips are in the next 12 months yet." : "Once you add a trip with dates, it shows up here.");
-    $("tYearList").innerHTML = yr.map(function (t, i) {
-      var c = yc[i];
-      return '<div class="ty-row"><span>' + esc(t.place.trim() || "New trip") + ' <span class="w">· ' + esc(longDate(t.start)) + '</span></span>' +
-        '<span class="m">' + esc(plural(c.nights, "night")) + '</span><span>' + money(c.total) + '</span></div>';
-    }).join("") + (later || undated ? '<div class="ty-later">' + [later ? plural(later, "trip") + " further out (saving for " + (later > 1 ? "them" : "it") + " early is included below)" : "",
-      undated ? plural(undated, "trip") + " without dates (not counted yet)" : ""].filter(Boolean).join(" · ") + '</div>' : "");
-    text("tTotal", money(yTot)); text("tTotalD", plural(yr.length, "trip") + " this year" + (yPaid > 0 ? " · " + money(yPaid) + " already paid" : ""));
-    text("tSavedD", yTot > 0 ? pct(yDone) + " of the way" : "Money already in your travel fund");
-    text("tLeft", money(yLeft)); text("tLeftD", yTot > 0 && yLeft <= 0 ? "You're all set. Safe travels!" : "For this year's trips");
-    $("tMeterFill").style.width = yDone + "%";
-    text("tMonthly", money(tm) + "/mo");
-    text("tMonthlyD", tm > 0 ? "Roughly what to set aside so each trip is paid for by about " + BOOK_AHEAD + " months before you leave, when most people book. It's added to your budget as \"Travel savings\". Tick it as paid there and it goes into Saved so far."
-      : up.length ? "Your travel fund already covers your trips, so nothing to set aside." : "Add a trip with dates to see your monthly amount.");
+    var tg = state.travelPlan.goal, tHave = Math.max(0, state.travel.balance), tStill = Math.max(0, tg - tHave);
+    text("tTotal", money(tg)); text("tTotalD", tg ? money(tg / 12) + " a month over a year" : "Type a yearly goal to start");
+    text("tSaved", money(tHave)); text("tSavedD", tg ? pct(Math.min(100, tHave / tg * 100)) + " of your goal" : "Money already in your travel fund");
+    text("tLeft", money(tStill)); text("tLeftD", tg && !tStill ? "This year's goal is saved. Safe travels!" : tg ? "To reach this year's goal" : "");
+    $("tMeterFill").style.width = (tg ? Math.min(100, tHave / tg * 100) : 0) + "%";
+    text("tMonthly", money(tm));
+    var tDone = tm > 0 ? Math.ceil(Math.max(0, tStill - 0.005) / tm) : 0;
+    text("tMonthlyD", !tg ? "Set a yearly goal above." : !tm ? "Your travel fund already holds this year's goal, so nothing to set aside." :
+      "Reaches your goal by " + monthName(addYM(curYM(), Math.max(0, tDone - 1))) + ". It's added to your budget as \"Travel savings\". Tick it as paid there and it goes into Saved so far.");
     show("tToBudget", tm > 0);
 
     updateYear(tm);
@@ -2487,6 +2479,8 @@ input[type=file] { display: none; }
     text("hK401K", "Projected at age " + end.age);
     text("hK401", money(end.balance));
     text("hK401D", money(monthlyYou) + "/mo from you + " + money(monthlyEmp) + " match");
+    text("sK4", money(monthlyYou + monthlyEmp));
+    text("sK4D", monthlyYou ? money(monthlyYou) + " from you + " + money(monthlyEmp) + " match" : "Set your contribution");
 
     drawCharts();
   }
@@ -2562,19 +2556,20 @@ input[type=file] { display: none; }
       (fp.late ? " Your target date has passed, so the rest is due this month. Set more months to spread it out." : "");
     var hc = houseCalc(), houseYear = hc.monthly * 12;
     text("hfAmt", houseYear ? per(-houseYear) : "$0");
-    // travel fund: the Travel page's monthly amount, for as long as trips still need it
-    var stillNeed = Math.max(0, sum(upcomingTrips(), function (t) { return tripCalc(t).left; }) - Math.max(0, state.travel.balance));
-    var travelYear = state.travelOn ? Math.min((tm || 0) * 12, stillNeed) : 0;
+    // travel fund: the Travel page's monthly amount, until this year's goal is saved
+    var travelYear = !state.travelOn ? 0 : monthView ? (tm || 0) * 12 :   // month view shows this month's actual amount
+      Math.min((tm || 0) * 12, Math.max(0, state.travelPlan.goal - Math.max(0, state.travel.balance - paidTravel(curYM()))));
     text("tfAmt", travelYear ? per(-travelYear) : "$0");
     // savings dashboard and the home card
     text("sEm", money(fp.now));
     text("sEmD", !goal ? "Add expenses to set a goal" : need ? money(ef.saved) + " of " + money(goal) + " saved" : "Fully saved · " + money(ef.saved));
     text("sHo", money(hc.monthly));
     text("sHoD", hc.goal ? money(state.house.saved) + " of " + money(hc.goal) + " · by " + hc.by : "Set a goal");
-    var tMon = travelYear / 12, ty = upcomingTrips().length;
+    var tMon = state.travelOn ? tm : 0;
     text("sTr", money(tMon));
-    text("sTrD", ty ? plural(ty, "upcoming trip") : "Plan your first trip");
+    text("sTrD", state.travelPlan.goal ? money(state.travel.balance) + " of " + money(state.travelPlan.goal) + " saved" : "Set a yearly goal");
     show("sCardTravel", state.travelOn);
+    show("sCardK401", state.k401on);
     text("hSave", money(fp.now + hc.monthly + tMon + groupTotal(grp("save")) / 12));
     text("hSaveD", ["Emergency fund", "House", state.travelOn ? "Travel" : ""].filter(Boolean).join(", "));
     var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + houseYear + travelYear, svEl = groupEl(sv);
@@ -2612,7 +2607,7 @@ input[type=file] { display: none; }
     route = ROUTES.indexOf(r) >= 0 && sectionOn(r) ? r : "home";
     ROUTES.forEach(function (x) { $("view-" + x).classList.toggle("active", x === route); });
     document.querySelectorAll("nav.tabs a").forEach(function (a) {
-      var on = a.dataset.route === (["emergency", "house", "travel"].indexOf(route) >= 0 ? "savings" : route);
+      var on = a.dataset.route === (["emergency", "house", "travel", "k401"].indexOf(route) >= 0 ? "savings" : route);
       a.classList.toggle("active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -2778,7 +2773,7 @@ input[type=file] { display: none; }
         " of your " + money(inc) + " monthly take-home";
     },
     travel: function () {
-      return sd.travelOn ? "You'll plan trips on the Travel page. What they need each month is added to your budget." : "";
+      return sd.travelOn ? "You'll set a yearly travel goal on the Travel page. A twelfth of it each month is added to your budget." : "";
     }
   };
   var SCREENS = {
@@ -2826,7 +2821,7 @@ input[type=file] { display: none; }
         '<div class="s-actions"><button type="button" id="addCat">+ Add category</button><button type="button" id="useSuggest">Use suggested amounts</button></div>';
     },
     travel: function () {
-      return head("Saving for travel?", "Plan your trips and we'll work out how much to set aside each month.") + fChoice("travelOn", "Yes", "Not now");
+      return head("Saving for travel?", "Set a yearly travel goal and we'll work out how much to set aside each month.") + fChoice("travelOn", "Yes", "Not now");
     },
     done: function () {
       var P = PERIODS[sd.period], inc = sdIncome(), tot = sum(sd.cats, function (c) { return Math.max(0, c.limit || 0); });
@@ -2838,7 +2833,7 @@ input[type=file] { display: none; }
         row("Monthly budget", money(tot) + " · " + plural(sd.cats.filter(function (c) { return c.name.trim() || c.limit > 0; }).length, "category").replace("categorys", "categories")) +
         row("Left each month", money(inc - tot)) +
         row("401(k)", sd.k401on ? money(you) + "/mo + " + money(firm) + " match" : "Off") +
-        row("Travel savings", sd.travelOn ? "On, plan trips next" : "Off") + '</div>';
+        row("Travel savings", sd.travelOn ? "On, set a goal next" : "Off") + '</div>';
     }
   };
   // dir: "fwd" / "back" slides the new screen in from that side, "intro" is the first open,
