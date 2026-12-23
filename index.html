@@ -234,7 +234,7 @@ details.mini > div { margin-top: 4px; line-height: 1.4; }
 .exp-row .lim { padding: 8px 10px; font-variant-numeric: tabular-nums; color: var(--text); }
 .exp-row .lim .cur { color: var(--text-2); margin-right: 4px; }
 .lg-row .lbl a { font-size: 12px; margin-left: 8px; }
-.sal-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 76px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.sal-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 150px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .sal-row:last-child { border-bottom: 0; }
 .sal-row .amt-in { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; background: var(--surface); color: var(--text-2); }
 .sal-row .amt-in input { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
@@ -252,8 +252,8 @@ details.mini > div { margin-top: 4px; line-height: 1.4; }
 .y-split .lgd i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .c-exp { background: var(--s2); } .c-sav { background: var(--s1); } .c-spd { background: color-mix(in srgb, var(--s1) 40%, var(--surface)); } .c-tax { background: var(--border); }
 .entry-add { grid-template-columns: 150px minmax(0, 1fr) 120px auto auto !important; }
-.entry-add .rp { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); white-space: nowrap; cursor: pointer; }
-.entry-add .rp input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.entry-add .rp { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); white-space: nowrap; cursor: pointer; }
+.entry-add .rp input { width: 14px; height: 14px; accent-color: var(--accent); margin: 0; }
 .hid-link { margin-top: 8px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; }
 .hid-link:hover { text-decoration: underline; }
 .exp-row input:disabled { color: var(--text-2); background: var(--surface-2); cursor: not-allowed; }
@@ -543,6 +543,15 @@ button.home-card.add-card:hover { border-color: var(--accent); }
 .g-del:hover { color: var(--bad); text-decoration: underline; }
 .t-link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .t-link:hover { text-decoration: underline; }
+/* Savings dropdown on the budget page */
+.sv-line { display: grid; grid-template-columns: minmax(0, 1fr) 100px 92px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.sv-line:last-child { border-bottom: 0; }
+.sv-line .nm { font-weight: 500; }
+.sv-line .nm a { font-size: 12px; font-weight: 400; margin-left: 8px; }
+.sv-line .am { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sv-line .nt { grid-column: 1 / -1; margin-top: -4px; font-size: 12px; color: var(--text-2); }
+.sv-line .paid-chk { grid-column: auto; padding: 5px 8px; }
+.sv-line.is-paid .paid-chk { color: var(--accent); border-color: var(--accent); background: var(--surface); font-weight: 600; }
 /* 401(k) and travel savings rows on the budget page */
 #trRow .cat-sub, .k4-note { margin-left: 44px; }
 .k4-note { margin-bottom: 8px; }
@@ -754,27 +763,17 @@ button.home-card.add-card:hover { border-color: var(--accent); }
         <div class="exp-cols" aria-hidden="true"><span></span><span>Category</span><span>Spent</span><span>Monthly budget</span><span class="r share-h">Used</span><span></span></div>
         <div class="expenses" id="expenses"></div>
 
-        <div class="divider" id="k4Div" style="margin:12px 0 10px"></div>
-        <!-- 401(k) row, linked to the 401(k) page -->
-        <div class="k4" id="k4Row">
+        <div class="cat" id="svCat">
           <div class="exp-row">
-            <span class="ic4" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
-            <span class="name">401(k) contribution</span>
-            <span class="spent static" id="k4Val" title="Contribution, taken out of your paycheck before take-home"></span>
-            <button type="button" class="k4-btn" id="k4Edit">Edit plan</button>
+            <button class="icon chev has" id="svChev" aria-expanded="false" title="Show savings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+            <span class="cname">Savings</span>
+            <button class="spent" id="svSpent" title="Moved into savings this month"><span class="cur">$</span><span class="sv"></span></button>
+            <span class="lim" title="From your Yearly outline and Savings pages" id="svLim"></span>
+            <span class="share" id="svShare"></span>
+            <span></span>
           </div>
-          <div class="cat-sub k4-note">Comes out of your paycheck before you're paid. Your take-home pay is already after it, so it isn't subtracted from what's left.</div>
-        </div>
-        <!-- Travel savings row, set from the yearly goal on the Travel page -->
-        <div class="k4" id="trRow">
-          <div class="exp-row">
-            <span class="ic4" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
-            <span class="name">Travel savings</span>
-            <span class="spent static" id="trVal" title="Set aside each month for your yearly travel goal. Counts against what's left."></span>
-            <button type="button" class="k4-btn" id="trEdit">Edit goal</button>
-            <label class="paid-chk" title="Tick once you've moved this month's amount into savings. It's added to your travel fund."><input type="checkbox" id="trPaid"><span>Paid</span></label>
-          </div>
-          <div class="cat-sub" id="trSub" style="display:none"></div>
+          <div class="cat-sub" id="svSub"></div>
+          <div class="panel" id="svPanel" style="display:none"></div>
         </div>
 
         <div class="total-line"><span id="expTotalLabel"></span><span id="expTotal"></span></div>
@@ -801,14 +800,13 @@ button.home-card.add-card:hover { border-color: var(--accent); }
         <div id="ySal">
           <button type="button" class="lg-row start lg-tax" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg><span class="lbl">Salary <small id="ySalSub"></small></span><span class="amt" id="ySalAmt"></span></button>
           <div class="lg-sub">
-            <div class="sal-row"><span>Salary before taxes</span><label class="amt-in">$<input type="number" min="0" step="100" inputmode="decimal" id="ySalIn" placeholder="0" aria-label="Salary before taxes"></label><span class="unit" id="ySalUnit">a year</span></div>
-            <div class="sal-row"><span>I get paid</span><span class="select-wrap"><select id="periodSel" aria-label="Pay schedule">
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Every 2 weeks</option>
-              <option value="semimonthly">Twice a month</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select></span><span></span></div>
+            <div class="sal-row"><span>Salary before taxes</span><label class="amt-in">$<input type="number" min="0" step="100" inputmode="decimal" id="ySalIn" placeholder="0" aria-label="Salary before taxes"></label><span class="select-wrap"><select id="periodSel" aria-label="How often">
+              <option value="yearly">a year</option>
+              <option value="monthly">a month</option>
+              <option value="semimonthly">twice a month</option>
+              <option value="biweekly">every 2 weeks</option>
+              <option value="weekly">a week</option>
+            </select></span></div>
           </div>
         </div>
         <div id="yTop"></div>
@@ -1232,6 +1230,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       saveGoals: [],
       hiddenCats: [],                    // Monthly budgeting categories you removed (kept with their purchases)                     // savings goals added on the Savings page: { id, name, monthly, goal, saved }
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
+      saveLive: { ym: "", amount: 0 },   // this month's total savings set-aside (all accounts), kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
       yHome: [{ id: "toiletries", name: "Toiletries", yearly: 0 }, { id: "cleaning", name: "Cleaning & supplies", yearly: 0 }],
@@ -1277,7 +1276,9 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     });
     var tl = raw.travelLive && typeof raw.travelLive === "object" ? raw.travelLive : {};
     s.travelLive = { ym: isYM(tl.ym) ? tl.ym : "", amount: Math.max(0, num(tl.amount)) };
-    eachMonth(raw.paidMarks, function (m, ym) { s.paidMarks[ym] = { travel: Math.max(0, num(m.travel)) }; });
+    eachMonth(raw.paidMarks, function (m, ym) { var o = s.paidMarks[ym] = {}; Object.keys(m).slice(0, 40).forEach(function (k) { if (num(m[k]) > 0) o[k.slice(0, 40)] = Math.max(0, num(m[k])); }); });
+    var sl = raw.saveLive && typeof raw.saveLive === "object" ? raw.saveLive : {};
+    s.saveLive = { ym: isYM(sl.ym) ? sl.ym : "", amount: Math.max(0, num(sl.amount)) };
     function objs(a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x === "object"; }) : []; }
     function eachMonth(o, f) { if (o && typeof o === "object") Object.keys(o).forEach(function (ym) { if (isYM(ym) && o[ym] && typeof o[ym] === "object") f(o[ym], ym); }); }
     function idOf(x) { return typeof x.id === "string" ? x.id : uid(); }
@@ -1442,6 +1443,8 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       state.expenses.forEach(function (c) { lim[c.id] = Math.max(0, c.limit); });
       var live = state.travelLive;
       lim.__travel = live.ym && live.ym <= m ? live.amount : state.travelOn ? round2(tripsMonthly()) : 0;
+      var sl = state.saveLive;
+      if (sl.ym && sl.ym <= m) lim.__save = sl.amount;
       state.monthLog[m] = { income: round2(takeHome()), limits: lim };
       changed = true;
     }
@@ -1493,7 +1496,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     var row = planYear(state.k401plan, currentPlanStart());
     if (row) { row.salary = v; refreshYearSalaries(); }
   }
-  $("ySalIn").addEventListener("input", function () { setCurrentSalary(Math.max(0, num(this.value)) * (state.yView === "month" ? 12 : 1)); save(); update(); });
+  $("ySalIn").addEventListener("input", function () { setCurrentSalary(Math.max(0, num(this.value)) * period().n); save(); update(); });
   // take-home pay: pencil opens a box to enter the amount from a real paycheck (per pay period)
   function thEditing(on) {
     show("thShow", !on); show("thEditBox", on);
@@ -1533,11 +1536,18 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   // monthly take-home: the amount from a real paycheck if one was entered, otherwise the estimate
   function takeHome() { return state.takeHomeActual > 0 ? state.takeHomeActual / 12 : estTakeHome(); }
   // 401(k) comes out of the paycheck before take-home pay, so it isn't subtracted here
+  // savings set aside each month (401(k) excluded: it leaves before take-home). Past months keep what it was then.
+  function saveBudget(ym) {
+    var m = monthSaved(ym);
+    if (m) return "__save" in m.limits ? m.limits.__save : m.limits.__travel || 0;
+    return sum(saveLines.filter(function (l) { return !l.auto; }), function (l) { return l.amount; });
+  }
+  function paidSum(ym) { var o = state.paidMarks[ym] || {}; return sum(Object.keys(o), function (k) { return o[k]; }); }
   function budgetTotals() {
-    var m = monthSaved(viewYM), income = m ? m.income : takeHome(), tr = travelFor(viewYM);
-    // travel savings counts as spent only once it's ticked Paid (the money has actually moved)
-    var exp = sum(state.expenses, function (c) { return catTotal(c); }) + paidTravel(viewYM);
-    return { income: income, exp: exp, left: income - exp, travel: tr, budget: sum(state.expenses, function (c) { return limitFor(c, viewYM); }) + tr };
+    var m = monthSaved(viewYM), income = m ? m.income : takeHome(), sb = saveBudget(viewYM), paid = paidSum(viewYM);
+    // savings count as spent only once ticked Paid (the money has actually moved)
+    var exp = sum(state.expenses, function (c) { return catTotal(c); }) + paid;
+    return { income: income, exp: exp, left: income - exp, save: sb, paid: paid, budget: sum(state.expenses, function (c) { return limitFor(c, viewYM); }) + sb };
   }
   $("periodSel").addEventListener("change", function () {
     if (!(this.value in PERIODS)) return;
@@ -1559,7 +1569,8 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     function sig() { return state.expenses.map(function (c) { return c.id + c.name + c.yk + c.limit; }).join("|"); }
     var before = sig(), pool = state.expenses.slice(), out = [];
     var hidden = state.hiddenCats.map(function (c) { return c.yk; });
-    allGroups().forEach(function (g) {
+    var gs = allGroups().filter(function (g) { return g.k !== "other"; }).concat([grp("other")]);   // Other regular expenses goes last
+    gs.forEach(function (g) {
       if (g.k === "ins" || g.k === "save") return;
       var key = "g:" + g.k, title = (g.c ? g.c.name.trim() : g.title) || "New expense";
       var names = [catKey(title)].concat(gItems(g).map(function (d) { return catKey(d.name); }).filter(Boolean));
@@ -2305,7 +2316,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     if (!months.length) { $("hist").innerHTML = ""; return; }
     $("hist").innerHTML = '<table class="hist"><thead><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Left</th><th></th></tr></thead><tbody>' +
       months.map(function (ym) {
-        var m = state.monthLog[ym], tr = m.limits.__travel || 0, spent = sum(state.expenses, function (c) { return catTotal(c, ym); }) + paidTravel(ym);
+        var m = state.monthLog[ym], tr = saveBudget(ym), spent = sum(state.expenses, function (c) { return catTotal(c, ym); }) + paidSum(ym);
         var budget = sum(state.expenses, function (c) { return limitFor(c, ym); }) + tr, left = m.income - spent;
         return '<tr><td>' + esc(monthName(ym)) + '</td><td>' + money(spent) + '</td><td>' + money(budget) + '</td>' +
           '<td class="' + (left < 0 ? "neg" : "") + '">' + money(left) + '</td>' +
@@ -2325,21 +2336,57 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     if (a || b) { save(); renderExpenses(); update(); }
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) newMonthCheck(); });
-  $("k4Edit").addEventListener("click", function () { location.hash = "k401"; });
-  $("trEdit").addEventListener("click", function () { location.hash = "travel"; });
   function paidTravel(ym) { return (state.paidMarks[ym] || {}).travel || 0; }   // amount moved into the fund that month
-  $("trPaid").addEventListener("change", function () {
-    var m = state.paidMarks[viewYM] || (state.paidMarks[viewYM] = { travel: 0 });
-    if (this.checked) {   // the money is now actually saved: add it to the travel fund
-      m.travel = Math.round(travelFor(viewYM));
-      state.travel.balance = round2(Math.max(0, state.travel.balance) + m.travel);
-      showToast("Moved " + money(m.travel) + " into your travel fund");
-    } else {
-      state.travel.balance = round2(Math.max(0, state.travel.balance - m.travel));
-      m.travel = 0;
-    }
+  // Savings dropdown on the budget page: tick Paid once a month's amount is moved; it's added to that account's Saved so far
+  var saveLines = [], svOpen = false;
+  var SAVED_IN = {
+    travel: function (d) { state.travel.balance = round2(Math.max(0, state.travel.balance + d)); },
+    house: function (d) { state.house.saved = round2(Math.max(0, state.house.saved + d)); },
+    roth: function (d) { state.roth.saved = round2(Math.max(0, state.roth.saved + d)); }
+  };
+  function savedIn(key, d) {
+    if (SAVED_IN[key]) SAVED_IN[key](d);
+    else if (key.indexOf("g:") === 0) { var g = byId(state.saveGoals, key.slice(2)); if (g) g.saved = round2(Math.max(0, g.saved + d)); }
+  }
+  function toggleSvOpen() { svOpen = !svOpen; renderSavings(); }
+  $("svChev").addEventListener("click", toggleSvOpen);
+  $("svSpent").addEventListener("click", toggleSvOpen);
+  $("svPanel").addEventListener("change", function (e) {
+    var key = e.target.dataset.paid;
+    if (!key) return;
+    var marks = state.paidMarks[viewYM] || (state.paidMarks[viewYM] = {}), line = saveLines.filter(function (l) { return l.key === key; })[0];
+    if (e.target.checked) {
+      var amt = Math.round(line ? line.amount : 0);
+      marks[key] = amt; savedIn(key, amt);
+      showToast("Moved " + money(amt) + " into " + (line ? line.name : "savings"));
+    } else { savedIn(key, -(marks[key] || 0)); delete marks[key]; }
     save(); fillInputs(); update();
   });
+  function renderSavings() {
+    var b = budgetTotals(), marks = state.paidMarks[viewYM] || {}, past = !!monthSaved(viewYM);
+    var lines = saveLines.slice();
+    if (past) lines = lines.filter(function (l) { return l.auto || marks[l.key]; }).map(function (l) { return Object.assign({}, l, { amount: l.auto ? l.amount : marks[l.key] }); });
+    Object.keys(marks).forEach(function (k) {   // paid for something no longer in the plan
+      if (!lines.some(function (l) { return l.key === k; })) lines.push({ key: k, name: k === "ef" ? "Emergency fund" : k === "travel" ? "Travel fund" : "Savings", amount: marks[k], note: "" });
+    });
+    $("svCat").classList.toggle("open", svOpen);
+    $("svChev").setAttribute("aria-expanded", svOpen);
+    $("svSpent").querySelector(".sv").textContent = moneyC(b.paid).replace(/^\$/, "");
+    $("svLim").innerHTML = '<span class="cur">$</span>' + esc(moneyC(b.save).replace(/^\$/, ""));
+    $("svShare").textContent = b.save > 0 ? pct(Math.min(999, b.paid / b.save * 100)) : "";
+    var names = lines.filter(function (l) { return l.amount > 0; }).map(function (l) { return l.name; });
+    $("svSub").innerHTML = names.length ? esc(names.join(", ")) : "Nothing set aside yet. Set goals on the Savings page.";
+    show("svPanel", svOpen);
+    if (!svOpen) return;
+    $("svPanel").innerHTML = lines.map(function (l) {
+      var paid = !!marks[l.key];
+      return '<div class="sv-line' + (paid ? " is-paid" : "") + '"><span class="nm">' + esc(l.name) + (l.href ? ' <a href="' + l.href + '">Edit</a>' : "") + '</span>' +
+        '<span class="am">' + money(paid ? marks[l.key] : l.amount) + '</span>' +
+        (l.auto ? '<span></span>' : '<label class="paid-chk" title="Tick once you\'ve moved this month\'s amount into savings"><input type="checkbox" data-paid="' + esc(l.key) + '"' + (paid ? " checked" : "") + '><span>Paid</span></label>') +
+        (l.note ? '<span class="nt">' + l.note + '</span>' : "") + '</div>';
+    }).join("") || '<div class="empty-msg" style="margin:0">Nothing to set aside this month.</div>';
+  }
+
 
   // ---------- 401(k) projection ----------
   // Driven by the Year-by-year salaries (and any per-month overrides).
@@ -2676,6 +2723,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     updateHouse(); updateRoth(); renderGoalCards(); updateGoal();
     noteTravel(tm);
     applyAccount();
+    updateYear(tm);
     // --- budget: pay is entered per pay period; expenses, limits and "left" are monthly ---
     var b = budgetTotals(), P = period(), avg = state.payPeriod !== "monthly", pp = pf();
     var mName = monthName(viewYM);
@@ -2728,16 +2776,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       if (n) r.sub.innerHTML = plural(n, "purchase") +
         (lim > 0 ? (over ? " · <b style='color:var(--bad)'>" + moneyC(total - lim) + " over budget</b>" : " · <b>" + moneyC(lim - total) + "</b> left in budget") : "");
     });
-    $("k4Val").innerHTML = '<span class="cur">$</span>' + Math.round(k401Monthly()).toLocaleString("en-US");
-    $("trVal").innerHTML = '<span class="cur">$</span>' + Math.round(b.travel).toLocaleString("en-US");
-    var trPaid = state.travelOn ? tripPaidIn(viewYM) : 0;
-    show("trRow", b.travel > 0 || trPaid > 0); show("k4Div", state.k401on || b.travel > 0 || trPaid > 0);
-    var moved = paidTravel(viewYM), trNotes = [];
-    $("trPaid").checked = moved > 0; $("trRow").classList.toggle("is-paid", moved > 0);
-    if (moved > 0) trNotes.push("<b>" + money(moved) + "</b> moved into your travel fund");
-    else if (b.travel > 0) trNotes.push("Tick Paid once you've moved it to savings. It counts as spent then.");
-    if (trPaid > 0) trNotes.push("<b>" + moneyC(trPaid) + "</b> of trip purchases paid from the fund, not counted again");
-    show("trSub", trNotes.length > 0); $("trSub").innerHTML = trNotes.join(" · ");
+    renderSavings();
 
     // --- 401(k): stats + chart stop at retirement (rows past it still show in Year by year) ---
     var allRows = project401k(), rows = allRows.filter(function (r) { return !r.retired; });
@@ -2779,8 +2818,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       "Reaches your goal by " + monthName(addYM(curYM(), Math.max(0, tDone - 1))) + ". It's added to your budget as \"Travel savings\". Tick it as paid there and it goes into Saved so far.");
     show("tToBudget", tm > 0);
 
-    updateYear(tm);
-
     // --- home ---
     text("hBudgetK", "Left so far · " + mName);
     text("hBudget", money(b.left));
@@ -2812,8 +2849,8 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       minus(ca ? "California income tax" : "State income tax", bd.state, state.tax.state === "flat" ? (+state.tax.rate.toFixed(2)) + "%" : "") + minus("CA SDI", bd.sdi, "1.3%");
     text("ySalAmt", per(g));
     text("ySalSub", "Paid " + { weekly: "weekly", biweekly: "every 2 weeks", semimonthly: "twice a month", monthly: "monthly", yearly: "yearly" }[state.payPeriod]);
-    text("ySalUnit", monthView ? "a month" : "a year");
-    if ($("ySalIn") !== document.activeElement) $("ySalIn").value = g ? round2(monthView ? g / 12 : g) : "";
+    if ($("ySalIn") !== document.activeElement) $("ySalIn").value = g ? round2(g / P.n) : "";
+    $("periodSel").value = state.payPeriod;
     $("yTop").innerHTML = minus("401(k)" + (state.k401on ? ' <a href="#k401">Edit</a>' : ""), bd.k401, state.k401.contrib ? (+state.k401.contrib.toFixed(2)) + "% of pay" : "");
     var after = 0;
     allGroups().forEach(function (gr) {
@@ -2888,17 +2925,35 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     show("sCardK401", state.k401on);
     text("hSave", money(fp.now + hc.monthly + tMon + groupTotal(grp("save")) / 12 + (rothYear + goalsYear) / 12));
     text("hSaveD", ["Emergency fund", "House", state.travelOn ? "Travel" : "", state.roth.monthly ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).filter(Boolean).join(", "));
+    // lines for the budget page's Savings dropdown (this month's amounts)
+    var efNote = !goal ? "" : !need ? "Fully saved (" + money(ef.saved) + ")" :
+      (sm ? money(p1) + " a month for " + plural(sm, "month") + " to reach your " + money(Math.min(ef.starter, goal)) + " starter" + (rest > 0 ? ", then " : "") : "") +
+      (rest > 0 ? money(p2) + " a month until " + money(goal) + " (" + monthOut(sm + fp.restMonths) + ")" : "");
+    saveLines = [
+      { key: "k401", name: "401(k)", amount: state.k401on ? k401Monthly() : 0, auto: true, href: "#k401", note: "Comes out of your paycheck before you're paid. Your take-home pay is already after it, so it isn't subtracted from what's left." },
+      { key: "ef", name: "Emergency fund", amount: fp.now, href: "#emergency", note: efNote },
+      { key: "house", name: "Down payment", amount: hc.monthly, href: "#house" },
+      { key: "travel", name: "Travel fund", amount: state.travelOn ? travelFor(curYM()) : 0, href: "#travel" },
+      { key: "roth", name: "Roth IRA", amount: state.roth.monthly, href: "#roth" }
+    ].concat(state.saveGoals.map(function (g) { return { key: "g:" + g.id, name: goalName(g), amount: goalMonthly(g), href: "#goal/" + g.id }; }),
+      state.ySave.map(function (d) { return { key: "y:" + d.id, name: d.name.trim() || "Savings", amount: d.yearly / 12, href: "#year" }; }))
+      .filter(function (l) { return l.amount > 0 || (state.paidMarks[curYM()] || {})[l.key]; });
+    var liveSave = round2(sum(saveLines.filter(function (l) { return !l.auto; }), function (l) { return l.amount; }));
+    if (!(state.saveLive.ym === ym && state.saveLive.amount === liveSave) && !(state.saveLive.ym && state.saveLive.ym < ym && state.setupDone && !state.monthLog[state.saveLive.ym])) {
+      state.saveLive = { ym: ym, amount: liveSave };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
     var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + houseYear + travelYear + rothYear + goalsYear, svEl = groupEl(sv);
     svEl.querySelector(".lg-tax .amt").textContent = saveTot ? per(-saveTot) : "$0";
     svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : "", rothYear ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
     $("yExpTot").innerHTML = row("mid", "Total expenses and savings", per(-(after + saveTot)).replace("−$0", "$0"));
     var left = take - after - saveTot;
-    var sp = [["exp", "Expenses", after], ["sav", "Savings", saveTot + bd.k401], ["spd", "Spending money", Math.max(0, left)], ["tax", "Taxes & insurance", taxes + bd.pretax]];
+    var sp = [["exp", "Expenses, taxes & insurance", after + taxes + bd.pretax], ["sav", "Savings", saveTot + bd.k401], ["spd", "Left over", Math.max(0, left)]];
     function pc(v) { return g > 0 ? Math.round(v / g * 1000) / 10 : 0; }
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>' +
       (g > 0 ? '<div class="y-split"><div class="bar" aria-hidden="true">' + sp.map(function (x) { return x[2] > 0 ? '<i class="c-' + x[0] + '" style="width:' + pc(x[2]) + '%"></i>' : ""; }).join("") + '</div>' +
-        '<div class="lgd">' + sp.map(function (x) { return '<span title="' + per(x[2]) + '"><i class="c-' + x[0] + '"></i>' + x[1] + (x[0] === "sav" && bd.k401 ? " (incl. 401(k))" : "") + ' <b>' + pc(x[2]) + '%</b></span>'; }).join("") +
-        '<span>of your salary</span></div></div>' : "");
+        '<div class="lgd">' + sp.map(function (x) { return '<span title="' + per(x[2]) + '"><i class="c-' + x[0] + '"></i>' + x[1] + ' <b>' + pc(x[2]) + '%</b></span>'; }).join("") +
+        '</div></div>' : "");
   }
 
   // only the chart on the page being viewed is drawn
@@ -2956,7 +3011,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     text("acctAvatar", n ? n.charAt(0).toUpperCase() : "?");
     text("acctName", n || "My account");
     text("homeTitle", n ? "Hi, " + n : "Overview");
-    show("k4Row", state.k401on);
+    
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
   function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderEst(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
