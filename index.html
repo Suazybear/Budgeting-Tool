@@ -2948,7 +2948,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : "", rothYear ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
     $("yExpTot").innerHTML = row("mid", "Total expenses and savings", per(-(after + saveTot)).replace("−$0", "$0"));
     var left = take - after - saveTot;
-    var sp = [["exp", "Expenses, taxes & insurance", after + taxes + bd.pretax], ["sav", "Savings", saveTot + bd.k401], ["spd", "Left over", Math.max(0, left)]];
+    var sp = [["exp", "Expenses", after + bd.pretax], ["tax", "Taxes", taxes], ["sav", "Savings", saveTot + bd.k401], ["spd", "Left over", Math.max(0, left)]];
     function pc(v) { return g > 0 ? Math.round(v / g * 1000) / 10 : 0; }
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>' +
       (g > 0 ? '<div class="y-split"><div class="bar" aria-hidden="true">' + sp.map(function (x) { return x[2] > 0 ? '<i class="c-' + x[0] + '" style="width:' + pc(x[2]) + '%"></i>' : ""; }).join("") + '</div>' +
