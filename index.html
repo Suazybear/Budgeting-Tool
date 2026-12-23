@@ -423,6 +423,11 @@ input[type=file] { display: none; }
 .acct-menu button { border: none; background: transparent; width: 100%; border-radius: 8px; }
 .acct-menu button:hover { background: var(--surface-2); }
 .acct-menu .danger { color: var(--bad); }
+.acct-menu #signInBtn { display: flex; align-items: center; gap: 8px; }
+.acct-menu button[hidden] { display: none !important; }
+.acct-who { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 4px; font-size: 13px; overflow-wrap: anywhere; }
+.acct-who[hidden] { display: none; }
+.acct-who small { color: var(--text-2); font-size: 12px; }
 .acct-menu .divider { margin: 4px 0; }
 
 /* Setup */
@@ -456,6 +461,7 @@ input[type=file] { display: none; }
 .sum-row span:first-child { color: var(--text-2); }
 .sum-row b { font-variant-numeric: tabular-nums; text-align: right; }
 .setup .secondary-link { margin-top: 16px; font-size: 13px; color: var(--text-2); }
+.setup .secondary-link + .secondary-link { margin-top: 6px; }
 .setup .secondary-link button { border: none; background: none; padding: 0; color: var(--accent); font-size: 13px; display: inline; }
 /* Trips */
 .trips-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -581,6 +587,10 @@ input[type=file] { display: none; }
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="acct-menu" id="acctMenu" hidden>
+          <div class="acct-who" id="acctWho" hidden><span id="acctEmail"></span><small id="acctSync"></small></div>
+          <button type="button" data-act="signin" id="signInBtn"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
+          <button type="button" data-act="signout" id="signOutBtn" hidden>Sign out</button>
+          <div class="divider"></div>
           <div class="theme-row"><span>Appearance</span><span class="theme-seg" id="themeSeg"><button type="button" data-theme="auto">Auto</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></span></div>
           <div class="divider"></div>
           <button type="button" data-act="setup">Edit my setup</button>
@@ -996,9 +1006,10 @@ input[type=file] { display: none; }
     </section>
   </section>
 
-  <footer>Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
+  <footer id="footNote">Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
 </div>
 
+<script src="firebase-config.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1312,6 +1323,8 @@ input[type=file] { display: none; }
     return normalize(null);
   }
   var state = load();
+  // the sign-in code (a separate module below) talks to the app through this
+  var bridge = window.budgetApp = { onSave: null, applying: false };
   // ---------- appearance: auto / light (camel) / dark (members club) ----------
   function applyTheme() {
     if (state.theme === "auto") document.documentElement.removeAttribute("data-theme");
@@ -1321,6 +1334,7 @@ input[type=file] { display: none; }
   applyTheme();
   var savedEl = $("saved"), saveTimer;
   function save() {
+    if (bridge.onSave && !bridge.applying) bridge.onSave();   // signed in: queue an upload to your account
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); savedEl.textContent = "All changes saved"; }
     catch (e) { savedEl.textContent = "Couldn't save in this browser — use Export"; }
     savedEl.style.opacity = 1;
@@ -2644,6 +2658,11 @@ input[type=file] { display: none; }
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     },
     import: function () { $("importFile").click(); },
+    signin: function () {
+      if (!window.FIREBASE_CONFIG) { alert("Sign-in isn't set up yet. Add your Firebase settings to firebase-config.js (see the setup steps)."); return; }
+      if (bridge.signIn) bridge.signIn(); else alert("Sign-in is still loading. Check your internet connection and try again.");
+    },
+    signout: function () { if (bridge.signOut) bridge.signOut(); },
     delete: function () {
       if (!confirm("Delete all your data from this browser? Export a backup first if you want to keep it.")) return;
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -2768,6 +2787,7 @@ input[type=file] { display: none; }
         firstRun ? "A few quick questions and your dashboard is ready. Everything stays in this browser; nothing is sent anywhere."
                  : "Go through your answers and change anything. Your logged purchases stay put.") +
         '<div class="fields"><label class="field full">What should we call you?<span class="plain"><input type="text" data-d="name" maxlength="40" autocomplete="given-name" placeholder="First name" value="' + esc(sd.name) + '"></span></label></div>' +
+        (firstRun && window.FIREBASE_CONFIG ? '<p class="secondary-link">Already use this on another computer? <button type="button" id="setupSignIn">Sign in with Google</button></p>' : "") +
         (firstRun ? '<p class="secondary-link">Have a backup file? <button type="button" id="setupRestore">Restore it</button></p>' : "");
     },
     pay: function () {
@@ -2943,6 +2963,7 @@ input[type=file] { display: none; }
     }
     else if (b.id === "useSuggest") { useSuggested(); renderStep(); }
     else if (b.id === "setupRestore") $("importFile").click();
+    else if (b.id === "setupSignIn") ACTIONS.signin();
   });
   setupBody.addEventListener("keydown", function (e) {   // Enter moves on
     if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); $("setupNext").click(); }
@@ -3018,7 +3039,86 @@ input[type=file] { display: none; }
   renderYears();
   go();
   if (!state.setupDone) startSetup();
+  // ---------- account sync helpers used by the sign-in module ----------
+  bridge.getJSON = function () { return JSON.stringify(state); };
+  bridge.hasData = function () { return state.setupDone && (state.k401.gross > 0 || state.expenses.length > 0 || state.trips.length > 0); };
+  bridge.replace = function (raw) {   // load data from your account without sending it back
+    bridge.applying = true;
+    try { state = normalize(raw); viewYM = curYM(); rerenderAll(); if (!setupEl.hidden && state.setupDone) { closeSetup(); go(); } }
+    finally { bridge.applying = false; }
+  };
+  bridge.toast = showToast;
+  bridge.status = function (msg) { savedEl.textContent = msg; savedEl.style.opacity = 1; };
+  bridge.setUser = function (u) {   // u: { email } when signed in, null when signed out
+    $("acctWho").hidden = !u; $("signOutBtn").hidden = !u; $("signInBtn").hidden = !!u;
+    text("acctEmail", u ? u.email : "");
+    text("footNote", u ? "Signed in with Google. Your data is saved to your private account and syncs across your devices."
+      : "Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.");
+  };
+  bridge.syncText = function (t) { text("acctSync", t); };
 })();
+</script>
+<script type="module">
+// Sign in with Google and keep your data in sync through Firebase (Auth + Firestore).
+// Each account's data lives in one private document: users/{uid} = { data: "<json>", rev, updatedAt }.
+const app = window.budgetApp, cfg = window.FIREBASE_CONFIG;
+if (app && cfg && cfg.apiKey) start().catch(function (e) { console.warn("Sign-in unavailable:", e); });
+async function start() {
+  const V = "13.4.0", base = "https://www.gstatic.com/firebasejs/" + V + "/";
+  const [{ initializeApp }, A, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+  const fb = initializeApp(cfg), auth = A.getAuth(fb), db = F.getFirestore(fb);
+  const emu = window.FIREBASE_EMULATOR;   // only used for local testing
+  if (emu) { A.connectAuthEmulator(auth, emu.auth, { disableWarnings: true }); F.connectFirestoreEmulator(db, emu.host, emu.firestorePort); }
+  const META = "personal-budget-v1-sync";   // { uid, rev, dirty }: what this browser last synced
+  const readMeta = () => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } };
+  const writeMeta = (m) => { try { localStorage.setItem(META, JSON.stringify(m)); } catch (e) {} };
+  let user = null, ref = null, unsub = null, ready = false, timer = null, lastRev = null;
+
+  app.signIn = () => (emu && emu.testUser ? A.signInWithCredential(auth, A.GoogleAuthProvider.credential(JSON.stringify(emu.testUser)))
+    : A.signInWithPopup(auth, new A.GoogleAuthProvider())).catch((e) => {
+    if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") alert("Couldn't sign in: " + (e.message || e.code));
+  });
+  app.signOut = () => A.signOut(auth);
+  app.onSave = () => {   // every change, once the first sync is done, is uploaded a moment later
+    if (!user || !ready) return;
+    writeMeta(Object.assign(readMeta(), { uid: user.uid, dirty: true }));
+    app.syncText("Saving…");
+    clearTimeout(timer); timer = setTimeout(upload, 1200);
+  };
+  async function upload() {
+    if (!user) return;
+    const rev = Math.random().toString(36).slice(2) + Date.now().toString(36), uid = user.uid;
+    lastRev = rev;
+    try {
+      await F.setDoc(ref, { data: app.getJSON(), rev: rev, updatedAt: F.serverTimestamp() });
+      if (user && user.uid === uid && lastRev === rev) { writeMeta({ uid: uid, rev: rev, dirty: false }); app.syncText("Synced"); app.status("Saved to your account"); }
+    } catch (e) { app.syncText("Couldn't sync — your changes are kept in this browser"); console.warn(e); }
+  }
+  function onSnap(snap) {
+    if (snap.metadata.hasPendingWrites) return;   // our own upload echoing back
+    const m = readMeta(), mine = m.uid === user.uid;
+    if (!snap.exists()) { if (snap.metadata.fromCache) return; ready = true; upload(); return; }   // first time: your account starts with this browser's data
+    const d = snap.data();
+    if (mine && d.rev === m.rev) { ready = true; if (m.dirty) upload(); else app.syncText("Synced"); return; }
+    if (mine && m.dirty && !ready) { ready = true; upload(); return; }   // edits made here before they could upload win
+    let raw; try { raw = JSON.parse(d.data); } catch (e) { return; }
+    const before = app.getJSON(), hadData = app.hasData(), first = !mine;
+    app.replace(raw);
+    writeMeta({ uid: user.uid, rev: d.rev, dirty: false });
+    ready = true; app.syncText("Synced");
+    if (first && hadData) app.toast("Loaded your data from your account", () => { app.replace(JSON.parse(before)); ready = true; app.onSave(); });
+    else if (first) app.toast("Loaded your data from your account");
+  }
+  A.onAuthStateChanged(auth, (u) => {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(timer); user = u; ready = false;
+    app.setUser(u ? { email: u.email || u.displayName || "Google account" } : null);
+    if (!u) { app.syncText(""); return; }
+    app.syncText("Connecting…");
+    ref = F.doc(db, "users", u.uid);
+    unsub = F.onSnapshot(ref, { includeMetadataChanges: false }, onSnap, (e) => { app.syncText("Couldn't reach your account"); console.warn(e); });
+  });
+}
 </script>
 </body>
 </html>
