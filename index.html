@@ -182,6 +182,14 @@ details.mini > div { margin-top: 4px; line-height: 1.4; }
 .month { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; }
 .month span { min-width: 120px; text-align: center; }
 .expenses { display: flex; flex-direction: column; gap: 8px; }
+#svCat { margin-top: 8px; }
+.g-x { display: inline-grid; place-items: center; width: 26px; height: 26px; margin: -4px -4px -4px 6px; border-radius: 6px; color: var(--text-2); flex: none; }
+.g-x:hover { background: var(--surface); color: var(--text); }
+.g-x svg { width: 14px; height: 14px; transform: none !important; }
+.ledger .lg-row { padding-right: 48px; }
+.ledger .lg-sub .lg-row { padding-right: 0; }
+.ledger .lg-row:has(> .g-x) { padding-right: 10px; }
+.y-addrow { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: flex-start; }
 .exp-row, .exp-cols { display: grid; grid-template-columns: 32px minmax(0, 1fr) 128px 128px 54px 36px; gap: 8px; align-items: center; }
 .exp-cols { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
 .exp-cols span:nth-child(n+3) { text-align: left; padding-left: 2px; }
@@ -366,7 +374,7 @@ tr:last-child td { border-bottom: none; }
 .y-view button { border: 0; background: none; font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 6px; color: var(--text-2); cursor: pointer; }
 .y-view button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 #addGroup { display: flex; margin-bottom: 26px; }
-#addGroup + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
+#addGroup + [data-group] > .lg-tax, .y-addrow + [data-group] > .lg-tax { border-top: 1px solid var(--border); }
 .ledger { margin-top: 0; font-variant-numeric: tabular-nums; }
 .lg-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .lg-row .amt { margin-left: auto; white-space: nowrap; }
@@ -821,7 +829,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
         <div data-group="med"></div>
         <div data-group="other"></div>
         <div id="yCustom"></div>
-        <button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button>
+        <div class="y-addrow"><button type="button" class="lg-add top" id="addGroup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add an expense</button><button type="button" class="lg-add top" id="yShowHidden" style="display:none"></button></div>
         <div data-group="save"></div>
         <div id="yExpTot"></div>
         <div class="lg-gap"></div>
@@ -1245,6 +1253,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       efund: { starter: 1000, starterIn: 2, months: 4, saved: 0, within: 12, startYM: curYM(), lastYM: curYM() },   // startYM: when the plan began; lastYM: last month already added to "saved"
       ySave: [],                         // other savings accounts added on the Year page
       saveUnit: "month",
+      yHidden: [],                       // Yearly outline sections you removed (e.g. "med")
       yCustom: [],                       // expenses added on the Year page: { id, name, unit, items: [{ id, name, yearly }] }   // emergency fund: months of expenses to cover, saved so far, months to build it
       dedUnit: "year",               // insurance amounts typed per paycheck ("check") or per year
       deductions: [                      // insurance taken from pay before tax (yearly amounts)
@@ -1271,6 +1280,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       years: clamp(Math.round(num(hs.years)) || 10, 1, 40), saved: Math.max(0, num(hs.saved)), rate: hs.rate == null ? 4 : clamp(num(hs.rate), 0, 15) };
     var ro = raw.roth && typeof raw.roth === "object" ? raw.roth : {};
     s.roth = { monthly: Math.max(0, num(ro.monthly)), saved: Math.max(0, num(ro.saved)) };
+    s.yHidden = (Array.isArray(raw.yHidden) ? raw.yHidden : []).filter(function (k) { return ["rent", "home", "food", "trans", "other", "med"].indexOf(k) >= 0; });
     s.saveGoals = objs(raw.saveGoals).slice(0, 30).map(function (g) {
       return { id: idOf(g), name: str(g.name, 40), monthly: Math.max(0, num(g.monthly)), goal: Math.max(0, num(g.goal)), saved: Math.max(0, num(g.saved)) };
     });
@@ -1569,7 +1579,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     function sig() { return state.expenses.map(function (c) { return c.id + c.name + c.yk + c.limit; }).join("|"); }
     var before = sig(), pool = state.expenses.slice(), out = [];
     var hidden = state.hiddenCats.map(function (c) { return c.yk; });
-    var gs = allGroups().filter(function (g) { return g.k !== "other"; }).concat([grp("other")]);   // Other regular expenses goes last
+    var gs = allGroups().filter(function (g) { return g.k !== "other"; }).concat([grp("other")].filter(Boolean));   // Other regular expenses goes last
     gs.forEach(function (g) {
       if (g.k === "ins" || g.k === "save") return;
       var key = "g:" + g.k, title = (g.c ? g.c.name.trim() : g.title) || "New expense";
@@ -2149,7 +2159,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   var openG = {};   // which dropdowns are open (not saved)
   var yView = $("view-year");
   function allGroups() {   // savings stays last
-    return GROUPS.slice(0, -1).concat(state.yCustom.map(function (c) { return { k: c.id, c: c, title: c.name || "New expense", add: "Add a cost", units: ["week", "month", "year"] }; }), GROUPS.slice(-1));
+    return GROUPS.slice(0, -1).filter(function (g) { return state.yHidden.indexOf(g.k) < 0; }).concat(state.yCustom.map(function (c) { return { k: c.id, c: c, title: c.name || "New expense", add: "Add a cost", units: ["week", "month", "year"] }; }), GROUPS.slice(-1));
   }
   function grp(k) { return allGroups().filter(function (g) { return g.k === k; })[0]; }
   function gItems(g) { return g.c ? g.c.items : state[g.list]; }
@@ -2160,11 +2170,12 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   function unitWord(u) { return u === "check" ? (period().n === 12 ? "month" : "paycheck") : u; }
   function shell(g) {
     var open = !!openG[g.k];
-    return '<button type="button" class="lg-row minus lg-tax" aria-expanded="' + open + '">' + ICON_CHEV + '<span class="lbl"><span class="gtitle">' + esc(g.title) + '</span> <small class="gsub"></small></span><span class="amt"></span></button>' +
+    return '<button type="button" class="lg-row minus lg-tax" aria-expanded="' + open + '">' + ICON_CHEV + '<span class="lbl"><span class="gtitle">' + esc(g.title) + '</span> <small class="gsub"></small></span><span class="amt"></span>' +
+      (g.k !== "ins" && g.k !== "save" ? '<span class="g-x" role="button" tabindex="0" data-act="ghide" aria-label="Remove ' + esc(g.title) + '" title="Remove">' + ICON_X + '</span>' : "") + '</button>' +
       '<div class="lg-sub' + (open ? " open" : "") + '">' +
       (g.c ? '<div class="ins-head"><input class="gname" type="text" data-k="gname" maxlength="40" placeholder="Name, e.g. Pets" aria-label="Expense name"></div>' : "") +
       (g.k === "save" ? SAVE_FIXED : "") + '<div class="gl"></div><div class="lg-foot"><button type="button" class="lg-add">' + ICON_PLUS + g.add + '</button>' +
-      (g.c ? '<button type="button" class="lg-add lg-gdel" data-act="gdel">Remove this expense</button>' : "") + '</div></div>';
+'</div></div>';
   }
   var SAVE_FIXED = '<div class="lg-row fixed"><span class="nmx">Emergency fund <a href="#emergency">Edit goal</a></span><span class="dyr" id="fAmt"></span></div>' +
     '<div class="lg-row fixed" id="hfRow"><span class="nmx">Down payment <a href="#house">Edit goal</a></span><span class="dyr" id="hfAmt"></span></div>' +
@@ -2172,6 +2183,10 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     '<div class="lg-row fixed"><span class="nmx">Roth IRA <a href="#roth">Edit</a></span><span class="dyr" id="rfAmt"></span></div><div id="gfRows"></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
+    GROUPS.forEach(function (g) { groupEl(g).style.display = state.yHidden.indexOf(g.k) >= 0 ? "none" : ""; });
+    var nh = state.yHidden.length;
+    show("yShowHidden", nh > 0);
+    $("yShowHidden").textContent = "Show " + plural(nh, "removed section");
     $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
     allGroups().forEach(function (g) {
       if (g.c) { groupEl(g).innerHTML = shell(g); groupEl(g).querySelector(".gname").value = g.c.name; }
@@ -2217,6 +2232,18 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       var c = { id: uid(), name: "", unit: "month", items: [{ id: uid(), name: "", yearly: 0 }] };
       state.yCustom.push(c); openG[c.id] = true; save(); renderGroups(); update();
       groupEl({ k: c.id }).querySelector(".gname").focus();
+      return;
+    }
+    if (t.closest("#yShowHidden")) { state.yHidden = []; save(); renderGroups(); update(); return; }
+    if (t.closest('[data-act="ghide"]') && g) {
+      if (g.c) {
+        var at = state.yCustom.indexOf(g.c);
+        state.yCustom.splice(at, 1); save(); renderGroups(); update();
+        showToast("Removed " + (g.c.name || "expense"), function () { state.yCustom.splice(at, 0, g.c); });
+      } else {
+        state.yHidden.push(g.k); delete openG[g.k]; save(); renderGroups(); update();
+        showToast("Removed " + g.title, function () { state.yHidden = state.yHidden.filter(function (k) { return k !== g.k; }); });
+      }
       return;
     }
     if ((b = t.closest("[data-tx]"))) { state.tax.state = b.dataset.tx; fillTax(); save(); update(); return; }
