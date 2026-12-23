@@ -413,7 +413,7 @@ tr:last-child td { border-bottom: none; }
 .lg-add.top { margin: 8px 0 8px 2px; font-size: 14px; }
 .lg-add.top:hover { background: var(--surface-2); }
 .lg-gdel { color: var(--text-2); }
-.lg-row.mid { border-bottom: 0; margin-top: 2px; font-weight: 600; font-size: 16px; padding: 14px 10px 4px; color: var(--text); align-items: baseline; }
+.lg-row.mid { border-bottom: 0; margin-top: 2px; font-weight: 600; font-size: 16px; padding: 14px 48px 4px 10px; color: var(--text); align-items: baseline; }
 .lg-row.mid .amt { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
 .lg-row.plus { color: var(--text); }
 .fund-grid { display: grid; gap: 8px; padding: 6px 0 4px; font-size: 14px; color: var(--text-2); }
@@ -432,7 +432,7 @@ tr:last-child td { border-bottom: none; }
 .lg-sub .fund-block { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
 .fund-msg { margin: 8px 0 4px; font-size: 13px; color: var(--text-2); }
 .fund-msg b { color: var(--text); font-weight: 600; }
-.lg-row.total { border-bottom: 0; margin-top: 2px; padding: 14px 10px 2px; align-items: baseline; }
+.lg-row.total { border-bottom: 0; margin-top: 2px; padding: 14px 48px 2px 10px; align-items: baseline; }
 .lg-row.total .lbl { font-weight: 600; font-size: 16px; }
 .lg-row.total .amt { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
 .lg-row.total .amt.neg { color: var(--bad); }
@@ -655,8 +655,8 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   </header>
   <nav class="tabs" aria-label="Pages">
     <a href="#home" data-route="home">Home</a>
-    <a href="#year" data-route="year">Yearly outline</a>
-    <a href="#budget" data-route="budget">Monthly budgeting</a>
+    <a href="#year" data-route="year">Yearly Outline</a>
+    <a href="#budget" data-route="budget">Monthly Budgeting</a>
     <a href="#savings" data-route="savings">Savings</a>
   </nav>
 
@@ -667,7 +667,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     <div class="home-grid">
       <a class="card home-card" href="#budget">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
-        <span class="t">Monthly budgeting</span>
+        <span class="t">Monthly Budgeting</span>
         <span class="k" id="hBudgetK"></span>
         <span class="v" id="hBudget">—</span>
         <span class="d" id="hBudgetD"></span>
@@ -699,7 +699,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
         </span>
         <span class="pct" id="stateRateWrap"><input type="number" min="0" max="15" step="0.1" id="stateRate" aria-label="State income tax rate"></span>
       </div>
-      <h1 class="page-title">Monthly budgeting</h1>
+      <h1 class="page-title">Monthly Budgeting</h1>
       <p class="page-sub">Each monthly budget comes from your <a href="#year">Yearly outline</a>. Change amounts there. Open a category to log purchases.</p>
 
       <div class="card top-card">
@@ -802,7 +802,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <!-- ================= 401(k) ================= -->
   <!-- ================= YEAR ================= -->
   <section class="view" id="view-year">
-    <div class="y-head"><h1 class="page-title" id="yTitle">Your year</h1><span class="theme-seg y-view" id="yViewSeg"><button type="button" data-v="year">Year</button><button type="button" data-v="month">Month</button></span></div>
+    <div class="y-head"><h1 class="page-title" id="yTitle">Your Year</h1><span class="theme-seg y-view" id="yViewSeg"><button type="button" data-v="year">Year</button><button type="button" data-v="month">Month</button></span></div>
     <section class="card">
       <div class="ledger">
         <div id="ySal">
@@ -899,7 +899,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     <div class="home-grid">
       <a class="card home-card" href="#emergency">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-        <span class="t">Emergency fund</span>
+        <span class="t">Emergency Fund</span>
         <span class="k">This month</span>
         <span class="v" id="sEm">—</span>
         <span class="d" id="sEmD"></span>
@@ -907,7 +907,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       </a>
       <a class="card home-card" href="#house">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>
-        <span class="t">House down payment</span>
+        <span class="t">House Down Payment</span>
         <span class="k">Each month</span>
         <span class="v" id="sHo">—</span>
         <span class="d" id="sHoD"></span>
@@ -940,7 +940,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       <div id="sGoals" style="display:contents"></div>
       <button type="button" class="card home-card add-card" id="addGoal">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-        <span class="t">Add a savings goal</span>
+        <span class="t">Add a Savings Goal</span>
       </button>
     </div>
   </section>
@@ -948,7 +948,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <!-- ================= EMERGENCY FUND ================= -->
   <section class="view" id="view-emergency">
     <a href="#savings" class="back-link">← All savings</a>
-    <h1 class="page-title">Emergency fund</h1>
+    <h1 class="page-title">Emergency Fund</h1>
     <p class="page-sub">Save a starter amount first, then a few months of expenses. Each month the planned amount is added to Saved so far, and it stops once you reach the goal.</p>
     <section class="card">
       <h2>Your goal</h2>
@@ -977,7 +977,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <!-- ================= TRAVEL ================= -->
   <section class="view" id="view-travel">
     <a href="#savings" class="back-link">← All savings</a>
-    <h1 class="page-title">Travel savings</h1>
+    <h1 class="page-title">Travel Savings</h1>
     <p class="page-sub">Set a yearly travel goal. What to save each month is added to your budget and your Year page.</p>
     <section class="card">
       <h2>Your goal</h2>
@@ -1012,7 +1012,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <!-- ================= HOUSE ================= -->
   <section class="view" id="view-house">
     <a href="#savings" class="back-link">← All savings</a>
-    <h1 class="page-title">House down payment</h1>
+    <h1 class="page-title">House Down Payment</h1>
     <p class="page-sub">Save your share of a down payment. The monthly amount is added to the Savings section of your Year page.</p>
     <section class="card">
       <h2>Your goal</h2>
@@ -1066,7 +1066,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <!-- ================= A SAVINGS GOAL YOU ADDED ================= -->
   <section class="view" id="view-goal">
     <a href="#savings" class="back-link">← All savings</a>
-    <h1 class="page-title" id="gTitle">Savings goal</h1>
+    <h1 class="page-title" id="gTitle">Savings Goal</h1>
     <p class="page-sub">The monthly amount is added to the Savings section of your Year page. It stops once you reach your goal.</p>
     <section class="card">
       <h2>Your goal</h2>
@@ -2861,7 +2861,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   function updateYear(tm) {
     var monthView = state.yView === "month";
     function per(v) { return money(monthView ? v / 12 : v); }   // every amount on the page, yearly or monthly
-    text("yTitle", monthView ? "Your month" : "Your year");
+    text("yTitle", monthView ? "Your Month" : "Your Year");
     $("yViewSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === (monthView ? "month" : "year"))); });
     var P = period(), n = P.n;
     var bd = payBreakdown(state.k401.gross, k401Monthly() * 12, pretaxTotal()), g = bd.gross;
