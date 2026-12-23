@@ -518,6 +518,11 @@ input[type=file] { display: none; }
 .est-total { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--text-2); }
 .est-total b { color: var(--text); font-weight: 600; }
 .est-empty { color: var(--text-2); font-size: 14px; margin: 12px 0 0; }
+button.home-card.add-card { border: 1px dashed var(--border); background: transparent; align-items: center; justify-content: center; text-align: center; font: inherit; color: var(--accent); cursor: pointer; min-height: 180px; }
+button.home-card.add-card:hover { border-color: var(--accent); }
+.home-card.add-card .ic { margin: 0 0 4px; }
+.g-del { margin-top: 18px; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.g-del:hover { color: var(--bad); text-decoration: underline; }
 .t-link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .t-link:hover { text-decoration: underline; }
 /* 401(k) and travel savings rows on the budget page */
@@ -934,6 +939,19 @@ input[type=file] { display: none; }
         <span class="d" id="sTrD"></span>
         <span class="go">Open travel savings →</span>
       </a>
+      <a class="card home-card" href="#roth">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-7 10 7z"/></svg></span>
+        <span class="t">Roth IRA</span>
+        <span class="k">Each month</span>
+        <span class="v" id="sRo">—</span>
+        <span class="d" id="sRoD"></span>
+        <span class="go">Open Roth IRA →</span>
+      </a>
+      <div id="sGoals" style="display:contents"></div>
+      <button type="button" class="card home-card add-card" id="addGoal">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="t">Add a savings goal</span>
+      </button>
     </div>
   </section>
 
@@ -1027,6 +1045,59 @@ input[type=file] { display: none; }
         <div class="v hero-sm" id="hsMonth">—</div>
       </div>
       <a href="#year" class="t-link">See it on your Year page →</a>
+    </section>
+  </section>
+
+  <!-- ================= ROTH IRA ================= -->
+  <section class="view" id="view-roth">
+    <a href="#savings" class="back-link">← All savings</a>
+    <h1 class="page-title">Roth IRA</h1>
+    <p class="page-sub">Retirement savings you put in after tax. It grows tax-free. The monthly amount is added to the Savings section of your Year page.</p>
+    <section class="card">
+      <h2>Your contributions</h2>
+      <div class="fields" style="margin-top:14px">
+        <label class="field">Put in each month<span class="money"><input type="number" min="0" step="10" inputmode="decimal" data-path="roth.monthly" placeholder="0"></span></label>
+        <label class="field">Saved so far<span class="money"><input type="number" min="0" step="100" inputmode="decimal" data-path="roth.saved" placeholder="0"></span></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">This year</div><div class="v" id="rYear">—</div><div class="d" id="rYearD"></div></div>
+        <div class="stat"><div class="k">Room left this year</div><div class="v" id="rRoom">—</div><div class="d" id="rRoomD"></div></div>
+        <div class="stat"><div class="k">Saved so far</div><div class="v" id="rSaved">—</div><div class="d">Total in the account</div></div>
+      </div>
+      <div class="meter" id="rMeter" aria-hidden="true"><div id="rMeterFill"></div></div>
+      <div class="t-month">
+        <div><h2 style="margin:0">Save each month</h2><p class="hint" style="margin:4px 0 0" id="rMonthD"></p></div>
+        <div class="v hero-sm" id="rMonth">—</div>
+      </div>
+      <a href="#year" class="t-link">See it on your Year page →</a>
+    </section>
+  </section>
+
+  <!-- ================= A SAVINGS GOAL YOU ADDED ================= -->
+  <section class="view" id="view-goal">
+    <a href="#savings" class="back-link">← All savings</a>
+    <h1 class="page-title" id="gTitle">Savings goal</h1>
+    <p class="page-sub">The monthly amount is added to the Savings section of your Year page. It stops once you reach your goal.</p>
+    <section class="card">
+      <h2>Your goal</h2>
+      <div class="fields" style="margin-top:14px">
+        <label class="field">Name<span class="plain"><input type="text" maxlength="40" data-g="name" placeholder="e.g. New car"></span></label>
+        <label class="field">Save each month<span class="money"><input type="number" min="0" step="10" inputmode="decimal" data-g="monthly" placeholder="0"></span></label>
+        <label class="field">Goal (optional)<span class="money"><input type="number" min="0" step="100" inputmode="decimal" data-g="goal" placeholder="0"></span></label>
+        <label class="field">Saved so far<span class="money"><input type="number" min="0" step="100" inputmode="decimal" data-g="saved" placeholder="0"></span></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Your goal</div><div class="v" id="gGoal">—</div><div class="d" id="gGoalD"></div></div>
+        <div class="stat"><div class="k">Saved so far</div><div class="v" id="gSaved">—</div><div class="d" id="gSavedD"></div></div>
+        <div class="stat"><div class="k">Done by</div><div class="v" id="gDone">—</div><div class="d" id="gDoneD"></div></div>
+      </div>
+      <div class="meter" aria-hidden="true"><div id="gMeterFill"></div></div>
+      <div class="t-month">
+        <div><h2 style="margin:0">Save each month</h2><p class="hint" style="margin:4px 0 0" id="gMonthD"></p></div>
+        <div class="v hero-sm" id="gMonth">—</div>
+      </div>
+      <a href="#year" class="t-link">See it on your Year page →</a><br>
+      <button type="button" class="g-del" id="gDel">Remove this savings goal</button>
     </section>
   </section>
 
@@ -1211,6 +1282,8 @@ input[type=file] { display: none; }
       travelPlan: { goal: 0 },           // yearly travel savings goal
       tripEst: [],                       // trip estimator rows: { id, place, month (0-11), days, people }
       house: { price: 0, downPct: 20, share: 100, years: 10, saved: 0, rate: 4 },   // house down payment fund
+      roth: { monthly: 0, saved: 0 },    // Roth IRA: put in each month, total in the account
+      saveGoals: [],                     // savings goals added on the Savings page: { id, name, monthly, goal, saved }
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
       yRent: [{ id: "rent", name: "Rent", yearly: 0 }, { id: "utilities", name: "Utilities", yearly: 0 }],
@@ -1250,6 +1323,11 @@ input[type=file] { display: none; }
     var hs = raw.house && typeof raw.house === "object" ? raw.house : {};
     s.house = { price: Math.max(0, num(hs.price)), downPct: hs.downPct == null ? 20 : clamp(num(hs.downPct), 0, 100), share: hs.share == null ? 100 : clamp(num(hs.share), 0, 100),
       years: clamp(Math.round(num(hs.years)) || 10, 1, 40), saved: Math.max(0, num(hs.saved)), rate: hs.rate == null ? 4 : clamp(num(hs.rate), 0, 15) };
+    var ro = raw.roth && typeof raw.roth === "object" ? raw.roth : {};
+    s.roth = { monthly: Math.max(0, num(ro.monthly)), saved: Math.max(0, num(ro.saved)) };
+    s.saveGoals = objs(raw.saveGoals).slice(0, 30).map(function (g) {
+      return { id: idOf(g), name: str(g.name, 40), monthly: Math.max(0, num(g.monthly)), goal: Math.max(0, num(g.goal)), saved: Math.max(0, num(g.saved)) };
+    });
     var tl = raw.travelLive && typeof raw.travelLive === "object" ? raw.travelLive : {};
     s.travelLive = { ym: isYM(tl.ym) ? tl.ym : "", amount: Math.max(0, num(tl.amount)) };
     eachMonth(raw.paidMarks, function (m, ym) { s.paidMarks[ym] = { travel: Math.max(0, num(m.travel)) }; });
@@ -2121,7 +2199,8 @@ input[type=file] { display: none; }
   }
   var SAVE_FIXED = '<div class="lg-row fixed"><span class="nmx">Emergency fund <a href="#emergency">Edit goal</a></span><span class="dyr" id="fAmt"></span></div>' +
     '<div class="lg-row fixed" id="hfRow"><span class="nmx">Down payment <a href="#house">Edit goal</a></span><span class="dyr" id="hfAmt"></span></div>' +
-    '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit goal</a></span><span class="dyr" id="tfAmt"></span></div>';
+    '<div class="lg-row fixed" id="tfRow"><span class="nmx">Travel fund <a href="#travel">Edit goal</a></span><span class="dyr" id="tfAmt"></span></div>' +
+    '<div class="lg-row fixed"><span class="nmx">Roth IRA <a href="#roth">Edit</a></span><span class="dyr" id="rfAmt"></span></div><div id="gfRows"></div>';
   GROUPS.forEach(function (g) { groupEl(g).innerHTML = shell(g); });
   function renderGroups() {
     $("yCustom").innerHTML = state.yCustom.map(function (c) { return '<div data-group="' + esc(c.id) + '"></div>'; }).join("");
@@ -2553,6 +2632,73 @@ input[type=file] { display: none; }
     var d = new Date(); d.setMonth(d.getMonth() + n);
     return { goal: goal, n: n, years: years, monthly: monthly, growth: Math.max(0, goal - h.saved - monthly * n), by: d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
   }
+  // Roth IRA: 2026 yearly limit, plus catch-up from age 50
+  function rothLimit() { return 7500 + (state.k401.age >= 50 ? 1100 : 0); }
+  // a savings goal you added: its monthly amount stops once the goal is reached
+  function goalMonthly(g) { return g.goal > 0 ? Math.min(g.monthly, Math.max(0, g.goal - g.saved)) : g.monthly; }
+  function goalName(g) { return g.name.trim() || "New savings goal"; }
+  var curGoalId = "";
+  function updateRoth() {
+    var r = state.roth, lim = rothLimit(), yr = r.monthly * 12, over = yr > lim;
+    text("rYear", money(yr));
+    text("rYearD", pct(Math.min(999, yr / lim * 100)) + " of the " + money(lim) + " limit");
+    text("rRoom", money(Math.max(0, lim - yr)));
+    text("rRoomD", over ? money(yr - lim) + " over the limit" : yr >= lim ? "You're maxing it out" : money(lim / 12) + " a month maxes it out");
+    text("rSaved", money(r.saved));
+    $("rMeterFill").style.width = Math.min(100, yr / lim * 100) + "%";
+    $("rMeter").classList.toggle("over", over);
+    text("rMonth", money(r.monthly));
+    text("rMonthD", over ? "That's more than the yearly limit of " + money(lim) + ". Lower it to " + money(lim / 12) + " a month or less." :
+      "The 2026 limit is " + money(lim) + " a year" + (lim > 7500 ? ", with the catch-up from age 50" : "") + ". You can add for a year until the April tax deadline.");
+    text("sRo", money(r.monthly));
+    text("sRoD", r.monthly ? money(yr) + " of " + money(lim) + " this year" : "Set a monthly amount");
+  }
+  function renderGoalCards() {
+    $("sGoals").innerHTML = state.saveGoals.map(function (g) {
+      var m = goalMonthly(g);
+      return '<a class="card home-card" href="#goal/' + esc(g.id) + '"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2-3-2s-3 .8-3 2.2c0 3 6 1.6 6 4.6 0 1.4-1.3 2.2-3 2.2s-3-.7-3-2"/></svg></span>' +
+        '<span class="t">' + esc(goalName(g)) + '</span><span class="k">Each month</span><span class="v">' + money(m) + '</span>' +
+        '<span class="d">' + (g.goal ? (m || g.saved >= g.goal ? money(g.saved) + " of " + money(g.goal) + " saved" : "Fully saved") : g.monthly ? money(g.saved) + " saved" : "Set a monthly amount") + '</span>' +
+        '<span class="go">Open ' + esc(goalName(g)) + ' →</span></a>';
+    }).join("");
+  }
+  function updateGoal() {
+    var g = byId(state.saveGoals, curGoalId);
+    if (!g) return;
+    var m = goalMonthly(g), still = Math.max(0, g.goal - g.saved), n = m > 0 ? Math.ceil(still / m - 1e-9) : 0;
+    text("gTitle", goalName(g));
+    document.querySelectorAll("#view-goal [data-g]").forEach(function (el) {
+      if (el !== document.activeElement) el.value = el.dataset.g === "name" ? g.name : g[el.dataset.g] || "";
+    });
+    text("gGoal", g.goal ? money(g.goal) : "—");
+    text("gGoalD", g.goal ? "" : "No goal, it keeps saving each month");
+    text("gSaved", money(g.saved));
+    text("gSavedD", g.goal ? pct(Math.min(100, g.saved / g.goal * 100)) + " of your goal" : "");
+    text("gDone", !g.goal ? "—" : !still ? "Done" : n ? monthName(addYM(curYM(), n - 1)) : "—");
+    text("gDoneD", !g.goal ? "" : !still ? "Fully saved" : n ? plural(n, "month") + " from now" : "Set a monthly amount");
+    $("gMeterFill").style.width = (g.goal ? Math.min(100, g.saved / g.goal * 100) : 0) + "%";
+    text("gMonth", money(m));
+    text("gMonthD", g.goal && !still ? "Fully saved, so it's no longer added to your Year page." : !g.monthly ? "Type how much to save each month." : "Added to the Savings section of your Year page.");
+  }
+  $("addGoal").addEventListener("click", function () {
+    var g = { id: uid(), name: "", monthly: 0, goal: 0, saved: 0 };
+    state.saveGoals.push(g); save();
+    location.hash = "#goal/" + g.id;
+    setTimeout(function () { var el = document.querySelector('#view-goal [data-g="name"]'); if (el) el.focus(); }, 0);
+  });
+  $("view-goal").addEventListener("input", function (e) {
+    var f = e.target.dataset.g, g = byId(state.saveGoals, curGoalId);
+    if (!f || !g) return;
+    g[f] = f === "name" ? e.target.value.slice(0, 40) : Math.max(0, num(e.target.value));
+    save(); update();
+  });
+  $("gDel").addEventListener("click", function () {
+    var g = byId(state.saveGoals, curGoalId), i = state.saveGoals.indexOf(g);
+    if (!g) return;
+    state.saveGoals.splice(i, 1); save();
+    location.hash = "#savings";
+    showToast("Removed " + goalName(g), function () { state.saveGoals.splice(i, 0, g); });
+  });
   function updateHouse() {
     var h = state.house, c = houseCalc(), down = h.price * h.downPct / 100;
     text("hsGoal", money(c.goal));
@@ -2568,7 +2714,7 @@ input[type=file] { display: none; }
   }
   function update() {
     var tm = tripsMonthly();
-    updateHouse();
+    updateHouse(); updateRoth(); renderGoalCards(); updateGoal();
     noteTravel(tm);
     applyAccount();
     // --- budget: pay is entered per pay period; expenses, limits and "left" are monthly ---
@@ -2766,6 +2912,12 @@ input[type=file] { display: none; }
     var travelYear = !state.travelOn ? 0 : monthView ? (tm || 0) * 12 :   // month view shows this month's actual amount
       Math.min((tm || 0) * 12, Math.max(0, state.travelPlan.goal - Math.max(0, state.travel.balance - paidTravel(curYM()))));
     text("tfAmt", travelYear ? per(-travelYear) : "$0");
+    var rothYear = state.roth.monthly * 12, goalsYear = sum(state.saveGoals, goalMonthly) * 12;
+    text("rfAmt", rothYear ? per(-rothYear) : "$0");
+    $("gfRows").innerHTML = state.saveGoals.map(function (g) {
+      var y = goalMonthly(g) * 12;
+      return '<div class="lg-row fixed"><span class="nmx">' + esc(goalName(g)) + ' <a href="#goal/' + esc(g.id) + '">Edit</a></span><span class="dyr">' + (y ? per(-y) : "$0") + '</span></div>';
+    }).join("");
     // savings dashboard and the home card
     text("sEm", money(fp.now));
     text("sEmD", !goal ? "Add expenses to set a goal" : need ? money(ef.saved) + " of " + money(goal) + " saved" : "Fully saved · " + money(ef.saved));
@@ -2776,11 +2928,11 @@ input[type=file] { display: none; }
     text("sTrD", state.travelPlan.goal ? money(state.travel.balance) + " of " + money(state.travelPlan.goal) + " saved" : "Set a yearly goal");
     show("sCardTravel", state.travelOn);
     show("sCardK401", state.k401on);
-    text("hSave", money(fp.now + hc.monthly + tMon + groupTotal(grp("save")) / 12));
-    text("hSaveD", ["Emergency fund", "House", state.travelOn ? "Travel" : ""].filter(Boolean).join(", "));
-    var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + houseYear + travelYear, svEl = groupEl(sv);
+    text("hSave", money(fp.now + hc.monthly + tMon + groupTotal(grp("save")) / 12 + (rothYear + goalsYear) / 12));
+    text("hSaveD", ["Emergency fund", "House", state.travelOn ? "Travel" : "", state.roth.monthly ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).filter(Boolean).join(", "));
+    var sv = grp("save"), saveTot = groupTotal(sv) + fundYear + houseYear + travelYear + rothYear + goalsYear, svEl = groupEl(sv);
     svEl.querySelector(".lg-tax .amt").textContent = saveTot ? per(-saveTot) : "$0";
-    svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : ""].concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
+    svEl.querySelector(".gsub").textContent = ["Emergency fund", houseYear ? "Down payment" : "", travelYear ? "Travel fund" : "", rothYear ? "Roth IRA" : ""].concat(state.saveGoals.filter(function (g) { return goalMonthly(g) > 0; }).map(goalName)).concat(state.ySave.filter(function (d) { return d.yearly > 0 && d.name.trim(); }).map(function (d) { return d.name.trim(); })).filter(Boolean).join(", ");
     $("yExpTot").innerHTML = row("mid", "Total expenses and savings", per(-(after + saveTot)).replace("−$0", "$0"));
     var left = take - after - saveTot;
     $("yEnd").innerHTML = '<div class="lg-row total"><span class="lbl">Left over</span><span class="amt' + (left < 0 ? " neg" : "") + '">' + per(left) + '</span></div>';
@@ -2807,19 +2959,21 @@ input[type=file] { display: none; }
   }
 
   // ---------- routing ----------
-  var ROUTES = ["home", "budget", "year", "k401", "savings", "emergency", "house", "travel"], route = "home";
+  var ROUTES = ["home", "budget", "year", "k401", "savings", "emergency", "house", "travel", "roth", "goal"], route = "home";
   function go() {
     var r = (location.hash || "").replace(/^#\/?/, "");
+    if (r.indexOf("goal/") === 0) { curGoalId = r.slice(5); r = byId(state.saveGoals, curGoalId) ? "goal" : "savings"; }
+    else if (r === "goal") r = "savings";
     route = ROUTES.indexOf(r) >= 0 && sectionOn(r) ? r : "home";
     ROUTES.forEach(function (x) { $("view-" + x).classList.toggle("active", x === route); });
     document.querySelectorAll("nav.tabs a").forEach(function (a) {
-      var on = a.dataset.route === (["emergency", "house", "travel", "k401"].indexOf(route) >= 0 ? "savings" : route);
+      var on = a.dataset.route === (["emergency", "house", "travel", "k401", "roth", "goal"].indexOf(route) >= 0 ? "savings" : route);
       a.classList.toggle("active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     fillInputs();
     // bars grow in from empty, numbers count up
-    document.querySelectorAll("#meterFill, #tMeterFill, #hsMeterFill, #eMeterFill").forEach(function (e) { e.style.transition = "none"; e.style.width = "0"; void e.offsetWidth; e.style.transition = ""; });
+    document.querySelectorAll("#meterFill, #tMeterFill, #hsMeterFill, #eMeterFill, #rMeterFill, #gMeterFill").forEach(function (e) { e.style.transition = "none"; e.style.width = "0"; void e.offsetWidth; e.style.transition = ""; });
     update();
     $("view-" + route).querySelectorAll(".hero, .home-card .v, .stat .v").forEach(countUp);
     window.scrollTo(0, 0);
