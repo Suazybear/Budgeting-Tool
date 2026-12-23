@@ -1692,43 +1692,86 @@ input[type=file] { display: none; }
   var EST_SEASONS = {   // busy months cost more (x1.2), quiet months less (x0.85); months are 0 = January
     mexico: { hi: [11, 2, 6], lo: [4, 8, 9] }, caribbean: { hi: [11, 2, 6], lo: [4, 8, 9] }, hawaii: { hi: [11, 5, 6], lo: [3, 4, 8, 9] },
     us: { hi: [5, 6, 11], lo: [0, 1] }, canada: { hi: [5, 6, 7], lo: [0, 1, 2] }, europe: { hi: [5, 6, 7], lo: [0, 1, 10] },
-    asia: { hi: [2, 3, 6, 11], lo: [0, 1] }, latam: { hi: [11, 6], lo: [4, 8] }
+    asia: { hi: [2, 3, 6, 11], lo: [0, 1] }, latam: { hi: [11, 6], lo: [4, 8] }, south: { hi: [11, 0, 1], lo: [5, 6, 7] },
+    mideast: { hi: [10, 11, 0, 1, 2], lo: [5, 6, 7] }, safari: { hi: [6, 7, 8, 11], lo: [3, 4] }
   };
-  var EST = [   // [place, region, flight, hotel, daily]
-    ["Cancún, Mexico", "mexico", 330, 210, 75], ["Tulum, Mexico", "mexico", 380, 230, 80], ["Playa del Carmen, Mexico", "mexico", 330, 170, 70],
-    ["Cabo San Lucas, Mexico", "mexico", 375, 260, 90], ["Puerto Vallarta, Mexico", "mexico", 300, 160, 65], ["Mexico City, Mexico", "mexico", 380, 120, 55],
-    ["Guadalajara, Mexico", "mexico", 300, 100, 45], ["Oaxaca, Mexico", "mexico", 450, 110, 45], ["Mazatlán, Mexico", "mexico", 320, 120, 55],
-    ["Mexico (other)", "mexico", 380, 150, 60],
-    ["San Juan, Puerto Rico", "caribbean", 500, 220, 90], ["Punta Cana, Dominican Republic", "caribbean", 550, 220, 85], ["Montego Bay, Jamaica", "caribbean", 550, 230, 90],
-    ["Nassau, Bahamas", "caribbean", 550, 300, 110], ["Aruba", "caribbean", 650, 320, 110],
-    ["Honolulu, Hawaii", "hawaii", 400, 280, 100], ["Maui, Hawaii", "hawaii", 450, 350, 110], ["Kauai, Hawaii", "hawaii", 480, 330, 105],
-    ["Las Vegas, NV", "us", 150, 160, 90], ["San Francisco, CA", "us", 180, 230, 90], ["San Diego, CA", "us", 0, 210, 85], ["Seattle, WA", "us", 250, 200, 85],
-    ["Portland, OR", "us", 230, 180, 80], ["Denver, CO", "us", 250, 180, 80], ["Austin, TX", "us", 300, 190, 80], ["Chicago, IL", "us", 350, 250, 90],
-    ["New York, NY", "us", 450, 330, 110], ["Miami, FL", "us", 400, 230, 90], ["Orlando, FL", "us", 350, 170, 80], ["New Orleans, LA", "us", 350, 190, 85],
-    ["Nashville, TN", "us", 350, 220, 85], ["Boston, MA", "us", 450, 280, 100], ["Washington, DC", "us", 420, 250, 95], ["US (other)", "us", 330, 190, 80],
-    ["Vancouver, Canada", "canada", 350, 220, 85], ["Toronto, Canada", "canada", 450, 210, 85],
-    ["London, UK", "europe", 900, 260, 110], ["Paris, France", "europe", 900, 230, 110], ["Rome, Italy", "europe", 1000, 200, 100],
-    ["Barcelona, Spain", "europe", 950, 190, 95], ["Madrid, Spain", "europe", 850, 170, 90], ["Lisbon, Portugal", "europe", 950, 150, 80],
-    ["Amsterdam, Netherlands", "europe", 900, 230, 105], ["Athens, Greece", "europe", 1050, 150, 80], ["Dublin, Ireland", "europe", 900, 220, 100],
-    ["Europe (other)", "europe", 950, 190, 95],
-    ["Tokyo, Japan", "asia", 900, 170, 80], ["Osaka, Japan", "asia", 950, 140, 70], ["Seoul, South Korea", "asia", 900, 130, 70],
-    ["Bangkok, Thailand", "asia", 1000, 80, 45], ["Bali, Indonesia", "asia", 1100, 90, 45], ["Manila, Philippines", "asia", 900, 90, 45],
-    ["Hong Kong", "asia", 1000, 180, 80], ["Asia (other)", "asia", 1000, 120, 60],
-    ["San José, Costa Rica", "latam", 550, 130, 70], ["Lima, Peru", "latam", 750, 110, 55], ["Bogotá, Colombia", "latam", 600, 90, 45],
-    ["Medellín, Colombia", "latam", 600, 90, 45], ["Buenos Aires, Argentina", "latam", 1100, 110, 60], ["Rio de Janeiro, Brazil", "latam", 1100, 130, 65]
-  ];
-  var EST_ROUGH = ["Somewhere else", "us", 700, 170, 75];   // a typed place we don't know yet
+  // Base prices by country (or US area): [name shown, season, flight, hotel, daily]
+  // flight = typical economy round trip from LAX per person; hotel = mid-range room per night; daily = food, local transport and activities per person
+  var EST_C = {
+    usw: ["US", "us", 220, 180, 80], usc: ["US", "us", 330, 160, 75], use: ["US", "us", 420, 200, 85], hi: ["Hawaii", "hawaii", 420, 290, 100], ak: ["Alaska", "us", 500, 220, 95],
+    ca: ["Canada", "canada", 400, 190, 80], mx: ["Mexico", "mexico", 380, 140, 60],
+    pr: ["Puerto Rico", "caribbean", 500, 220, 90], do: ["Dominican Republic", "caribbean", 550, 200, 80], jm: ["Jamaica", "caribbean", 550, 230, 90], bs: ["Bahamas", "caribbean", 550, 300, 110],
+    aw: ["Aruba", "caribbean", 650, 320, 110], bb: ["Barbados", "caribbean", 750, 280, 100], lc: ["St. Lucia", "caribbean", 750, 330, 110], vi: ["US Virgin Islands", "caribbean", 650, 300, 110],
+    ky: ["Cayman Islands", "caribbean", 700, 350, 120], tc: ["Turks and Caicos", "caribbean", 700, 400, 120], cw: ["Curaçao", "caribbean", 700, 220, 90],
+    cr: ["Costa Rica", "latam", 550, 140, 70], pa: ["Panama", "latam", 600, 130, 60], gt: ["Guatemala", "latam", 500, 100, 45], bz: ["Belize", "latam", 600, 180, 75],
+    sv: ["El Salvador", "latam", 450, 100, 45], hn: ["Honduras", "latam", 600, 150, 65],
+    co: ["Colombia", "latam", 600, 90, 45], pe: ["Peru", "latam", 750, 110, 55], ec: ["Ecuador", "latam", 700, 100, 50], cl: ["Chile", "south", 1000, 130, 65],
+    ar: ["Argentina", "south", 1100, 110, 60], br: ["Brazil", "south", 1100, 130, 65], uy: ["Uruguay", "south", 1200, 140, 70], bo: ["Bolivia", "latam", 950, 70, 35],
+    gb: ["UK", "europe", 900, 260, 110], ie: ["Ireland", "europe", 900, 220, 100], fr: ["France", "europe", 900, 220, 105], es: ["Spain", "europe", 900, 180, 90],
+    pt: ["Portugal", "europe", 950, 150, 80], it: ["Italy", "europe", 1000, 190, 100], de: ["Germany", "europe", 950, 170, 95], nl: ["Netherlands", "europe", 900, 230, 105],
+    be: ["Belgium", "europe", 950, 170, 95], ch: ["Switzerland", "europe", 1050, 300, 140], at: ["Austria", "europe", 1000, 170, 95], cz: ["Czech Republic", "europe", 1000, 120, 70],
+    pl: ["Poland", "europe", 1000, 100, 60], hu: ["Hungary", "europe", 1050, 110, 65], gr: ["Greece", "europe", 1050, 150, 80], hr: ["Croatia", "europe", 1100, 150, 80],
+    dk: ["Denmark", "europe", 1000, 230, 120], se: ["Sweden", "europe", 1000, 180, 110], no: ["Norway", "europe", 1050, 200, 130], fi: ["Finland", "europe", 1050, 170, 105],
+    is: ["Iceland", "europe", 900, 250, 130], tr: ["Turkey", "europe", 1100, 100, 55], mt: ["Malta", "europe", 1100, 150, 80], ro: ["Romania", "europe", 1050, 90, 55],
+    bg: ["Bulgaria", "europe", 1100, 80, 50], ee: ["Estonia", "europe", 1100, 120, 70], mc: ["Monaco", "europe", 1050, 450, 150],
+    ae: ["United Arab Emirates", "mideast", 1200, 180, 100], qa: ["Qatar", "mideast", 1200, 170, 90], il: ["Israel", "mideast", 1200, 220, 100], jo: ["Jordan", "mideast", 1300, 130, 65],
+    eg: ["Egypt", "mideast", 1200, 90, 45], ma: ["Morocco", "mideast", 1100, 100, 50], za: ["South Africa", "south", 1500, 110, 60], ke: ["Kenya", "safari", 1500, 140, 70],
+    tz: ["Tanzania", "safari", 1600, 150, 75],
+    jp: ["Japan", "asia", 900, 160, 80], kr: ["South Korea", "asia", 900, 130, 70], cn: ["China", "asia", 1000, 110, 55], hk: ["Hong Kong", "asia", 1000, 180, 80],
+    tw: ["Taiwan", "asia", 900, 110, 60], th: ["Thailand", "asia", 1000, 80, 45], vn: ["Vietnam", "asia", 1000, 60, 35], ph: ["Philippines", "asia", 900, 90, 45],
+    id: ["Indonesia", "asia", 1100, 90, 45], my: ["Malaysia", "asia", 1050, 80, 45], sg: ["Singapore", "asia", 1100, 220, 90], in: ["India", "asia", 1200, 70, 35],
+    np: ["Nepal", "asia", 1300, 50, 30], lk: ["Sri Lanka", "asia", 1300, 70, 35], kh: ["Cambodia", "asia", 1100, 50, 30], mv: ["Maldives", "asia", 1500, 350, 120],
+    au: ["Australia", "south", 1300, 170, 90], nz: ["New Zealand", "south", 1200, 160, 85], fj: ["Fiji", "south", 1000, 200, 85], pf: ["French Polynesia", "south", 1100, 350, 120]
+  };
+  // Cities: "name|country|flight x|hotel x". Flight x 0 = drive from LA. US names carry their state.
+  var EST_CITIES = ("Las Vegas, NV|usw|.7|.85;San Francisco, CA|usw|.8|1.25;San Diego, CA|usw|0|1.15;Santa Barbara, CA|usw|0|1.4;Palm Springs, CA|usw|0|1;Sacramento, CA|usw|.8|.85;" +
+    "San Jose, CA|usw|.8|1.1;Napa Valley, CA|usw|.8|1.6;Monterey, CA|usw|.9|1.3;Lake Tahoe, CA|usw|.85|1.2;Yosemite, CA|usw|0|1.1;Seattle, WA|usw|1.1|1.1;Spokane, WA|usw|1.1|.8;Portland, OR|usw|1|1;" +
+    "Phoenix, AZ|usw|.8|.9;Scottsdale, AZ|usw|.8|1.15;Sedona, AZ|usw|.9|1.3;Tucson, AZ|usw|.9|.8;Grand Canyon, AZ|usw|.95|1;Salt Lake City, UT|usw|1|.9;Park City, UT|usw|1.1|1.4;" +
+    "Denver, CO|usw|1.1|1;Aspen, CO|usw|2|1.8;Boise, ID|usw|1.1|.85;Albuquerque, NM|usw|1.1|.8;Santa Fe, NM|usw|1.3|1.1;Reno, NV|usw|.8|.8;Jackson Hole, WY|usw|1.8|1.6;Yellowstone, WY|usw|1.6|1.2;" +
+    "Chicago, IL|usc|1.05|1.3;Dallas, TX|usc|.9|1;Houston, TX|usc|.9|.95;Austin, TX|usc|.95|1.15;San Antonio, TX|usc|.95|.85;Minneapolis, MN|usc|1|1;St. Louis, MO|usc|1|.85;" +
+    "Kansas City, MO|usc|1|.85;Nashville, TN|usc|1.05|1.3;Memphis, TN|usc|1.1|.85;New Orleans, LA|usc|1.05|1.15;Detroit, MI|usc|1.1|.9;Milwaukee, WI|usc|1.1|.9;Oklahoma City, OK|usc|1.05|.75;" +
+    "Omaha, NE|usc|1.1|.75;Indianapolis, IN|usc|1.1|.85;Columbus, OH|usc|1.15|.85;Cleveland, OH|usc|1.15|.85;Cincinnati, OH|usc|1.15|.85;Louisville, KY|usc|1.15|.9;" +
+    "New York, NY|use|1.05|1.65;Boston, MA|use|1.05|1.4;Washington, DC|use|1|1.25;Philadelphia, PA|use|1|1.1;Pittsburgh, PA|use|1.05|.85;Baltimore, MD|use|1|.95;Miami, FL|use|.95|1.2;" +
+    "Orlando, FL|use|.85|.9;Tampa, FL|use|.9|.95;Fort Lauderdale, FL|use|.9|1;Key West, FL|use|1.4|1.6;Atlanta, GA|use|.9|.95;Savannah, GA|use|1.15|1.1;Charlotte, NC|use|1|.9;" +
+    "Raleigh, NC|use|1.05|.85;Asheville, NC|use|1.25|1.1;Charleston, SC|use|1.15|1.2;Myrtle Beach, SC|use|1.2|.9;Richmond, VA|use|1.1|.85;Portland, ME|use|1.25|1.1;Niagara Falls, NY|use|1.1|.8;" +
+    "Honolulu, Hawaii|hi|.95|1;Maui, Hawaii|hi|1.05|1.25;Kauai, Hawaii|hi|1.1|1.2;Big Island (Kona), Hawaii|hi|1.05|1;Anchorage, Alaska|ak|1|1;Juneau, Alaska|ak|1.3|1.1;Fairbanks, Alaska|ak|1.3|.9;" +
+    "Vancouver|ca|.85|1.15;Victoria|ca|1|1.1;Whistler|ca|.9|1.5;Toronto|ca|1.1|1.1;Montreal|ca|1.1|1;Quebec City|ca|1.25|1;Calgary|ca|1|.9;Banff|ca|1|1.4;Ottawa|ca|1.2|1;Halifax|ca|1.35|1;" +
+    "Cancún|mx|.85|1.5;Tulum|mx|1|1.65;Playa del Carmen|mx|.85|1.2;Cozumel|mx|1.05|1.25;Cabo San Lucas|mx|1|1.85;Puerto Vallarta|mx|.8|1.15;Sayulita|mx|.8|1.1;Mexico City|mx|1|.85;" +
+    "Guadalajara|mx|.8|.7;Oaxaca|mx|1.2|.8;Mazatlán|mx|.85|.85;Mérida|mx|1.15|.8;Monterrey|mx|.95|.85;San Miguel de Allende|mx|1.05|1.1;Guanajuato|mx|1.05|.7;Puerto Escondido|mx|1.3|.85;" +
+    "Huatulco|mx|1.25|1;La Paz|mx|1|.9;Ixtapa|mx|1.1|.9;Acapulco|mx|1.05|.8;Tijuana|mx|0|.6;Ensenada|mx|0|.7;Rosarito|mx|0|.8;" +
+    "San Juan|pr|1|1;Punta Cana|do|1|1.1;Santo Domingo|do|1|.7;Montego Bay|jm|1|1;Negril|jm|1|1;Nassau|bs|1|1;Aruba|aw|1|1;Bridgetown|bb|1|1;St. Lucia|lc|1|1;St. Thomas|vi|1|1;" +
+    "Grand Cayman|ky|1|1;Turks and Caicos|tc|1|1;Curaçao|cw|1|1;San José|cr|1|1;Guanacaste|cr|.95|1.3;Panama City|pa|1|1;Antigua|gt|1|1.1;Guatemala City|gt|1|.9;Ambergris Caye|bz|1|1;" +
+    "San Salvador|sv|1|1;Roatán|hn|1|1;Bogotá|co|1|.9;Medellín|co|1|1;Cartagena|co|1.1|1.3;Lima|pe|1|1;Cusco (Machu Picchu)|pe|1.25|.9;Quito|ec|1|1;Galápagos Islands|ec|1.6|2;" +
+    "Santiago|cl|1|1;Buenos Aires|ar|1|1;Mendoza|ar|1.15|.8;Rio de Janeiro|br|1|1;São Paulo|br|1|1;Montevideo|uy|1|1;La Paz|bo|1|1;" +
+    "London|gb|1|1;Edinburgh|gb|1.1|.85;Manchester|gb|1.05|.7;Dublin|ie|1|1;Paris|fr|1|1.1;Nice|fr|1.15|1;Lyon|fr|1.1|.75;Barcelona|es|1.05|1.05;Madrid|es|1|.95;Seville|es|1.1|.9;" +
+    "Málaga|es|1.1|.9;Valencia|es|1.1|.8;Ibiza|es|1.2|1.4;Mallorca|es|1.15|1.1;Lisbon|pt|1|1;Porto|pt|1.05|.9;Madeira|pt|1.2|.8;Azores|pt|1|.8;Rome|it|1|1.05;Florence|it|1.1|1.05;" +
+    "Venice|it|1.1|1.3;Milan|it|1|1;Naples|it|1.1|.8;Amalfi Coast|it|1.1|1.6;Lake Como|it|1|1.4;Palermo (Sicily)|it|1.15|.8;Berlin|de|1|.9;Munich|de|1|1.1;Frankfurt|de|.95|.95;" +
+    "Hamburg|de|1.05|1;Amsterdam|nl|1|1;Brussels|be|1|1;Zurich|ch|1|1;Geneva|ch|1|1;Interlaken|ch|1.05|1;Vienna|at|1|1;Salzburg|at|1.1|.9;Prague|cz|1|1;Budapest|hu|1|1;" +
+    "Warsaw|pl|1|1;Kraków|pl|1.05|1;Athens|gr|1|1;Santorini|gr|1.2|1.8;Mykonos|gr|1.2|1.8;Crete|gr|1.15|.9;Dubrovnik|hr|1.05|1.3;Split|hr|1.05|1;Copenhagen|dk|1|1;Stockholm|se|1|1;" +
+    "Oslo|no|1|1;Helsinki|fi|1|1;Reykjavík|is|1|1;Istanbul|tr|1|1;Cappadocia|tr|1.2|1.3;Valletta|mt|1|1;Bucharest|ro|1|1;Sofia|bg|1|1;Tallinn|ee|1|1;Monaco|mc|1|1;" +
+    "Dubai|ae|1|1;Abu Dhabi|ae|1|.9;Doha|qa|1|1;Tel Aviv|il|1|1;Jerusalem|il|1|.9;Petra|jo|1|1;Cairo|eg|1|1;Marrakech|ma|1|1;Cape Town|za|1|1;Johannesburg|za|1|.8;Nairobi|ke|1|1;Zanzibar|tz|1|1;" +
+    "Tokyo|jp|1|1.05;Kyoto|jp|1|1.15;Osaka|jp|1.05|.9;Sapporo|jp|1.2|.85;Okinawa|jp|1.2|1;Seoul|kr|1|1;Busan|kr|1.1|.85;Jeju|kr|1.15|1;Beijing|cn|1|1;Shanghai|cn|1|1.1;Hong Kong|hk|1|1;" +
+    "Taipei|tw|1|1;Bangkok|th|1|1;Phuket|th|1.1|1.3;Chiang Mai|th|1.1|.7;Koh Samui|th|1.2|1.5;Hanoi|vn|1|1;Ho Chi Minh City|vn|1|1;Da Nang|vn|1.05|.9;Manila|ph|1|1;Cebu|ph|1.05|1;" +
+    "Boracay|ph|1.15|1.3;El Nido (Palawan)|ph|1.2|1.2;Bali|id|1|1;Jakarta|id|1|.8;Kuala Lumpur|my|1|1;Singapore|sg|1|1;Delhi|in|1|1;Mumbai|in|1|1.2;Goa|in|1.1|1;Jaipur|in|1.05|.9;" +
+    "Kathmandu|np|1|1;Colombo|lk|1|1;Siem Reap (Angkor Wat)|kh|1|1;Malé|mv|1|1;Sydney|au|1|1.1;Melbourne|au|1.05|1;Brisbane|au|1|.9;Cairns|au|1.15|.9;Perth|au|1.3|.9;" +
+    "Auckland|nz|1|1;Queenstown|nz|1.15|1.2;Fiji|fj|1|1;Tahiti|pf|1|1;Bora Bora|pf|1.3|2.5").split(";");
+  // EST rows: [name shown, season, flight, hotel, daily, country name]
+  var EST = EST_CITIES.map(function (line) {
+    var f = line.split("|"), c = EST_C[f[1]], fx = +f[2], hx = +f[3];
+    var name = /^us[wce]$|^hi$|^ak$/.test(f[1]) || f[0] === c[0] ? f[0] : f[0] + ", " + c[0];
+    return [name, c[1], Math.round(c[2] * fx / 5) * 5, Math.round(c[3] * hx / 5) * 5, Math.round(c[4] * (0.5 + 0.5 * hx)), c[0]];
+  });
+  var EST_ROUGH = ["Somewhere else", "us", 700, 170, 75, ""];   // a typed place we don't know yet
+  function estFold(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); }
   function estPlace(name) {
-    var q = String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), plain = function (x) { return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    var q = estFold(name);
     if (!q) return null;
-    var hit = EST.filter(function (e) { return plain(e[0]) === q; })[0] || EST.filter(function (e) { return plain(e[0]).indexOf(q) === 0; })[0] ||
-      EST.filter(function (e) { return plain(e[0]).indexOf(q) >= 0 && !/\(other\)/.test(e[0]); })[0] || EST.filter(function (e) { return plain(e[0]).indexOf(q) >= 0; })[0];
-    if (hit && /\(other\)/.test(hit[0]) && plain(hit[0]).indexOf(q) !== 0) hit = null;
-    if (!hit) {   // a country or region name, e.g. "mexico", "japan", "italy"
-      var c = EST.filter(function (e) { var parts = plain(e[0]).split(", "); return parts[parts.length - 1].replace(" (other)", "") === q || parts[0].replace(" (other)", "") === q; });
-      hit = c.filter(function (e) { return /\(other\)/.test(e[0]); })[0] || c[0];
-    }
-    return hit || null;
+    var hit = EST.filter(function (e) { return estFold(e[0]) === q; })[0] || EST.filter(function (e) { return estFold(e[0]).indexOf(q) === 0; })[0];
+    if (hit) return hit;
+    var cc = Object.keys(EST_C).filter(function (k) { return estFold(EST_C[k][0]) === q && !/^us[wce]$/.test(k); })[0];   // a country, e.g. "Japan"
+    if (cc) { var c = EST_C[cc]; return [c[0], c[1], c[2], c[3], c[4], c[0]]; }
+    if (q === "us" || q === "usa" || q === "united states") { var u = EST_C.usc; return ["US", u[1], u[2], u[3], u[4], "US"]; }
+    return EST.filter(function (e) { return estFold(e[0]).indexOf(q) >= 0; })[0] || null;
   }
   function tripEstimate(t) {
     var e = estPlace(t.place), rough = !e;
@@ -1809,19 +1852,18 @@ input[type=file] { display: none; }
     else if (e.target.value !== "") t[k] = clamp(Math.round(num(e.target.value)) || 1, 1, k === "days" ? 60 : 12);
     save(); fillEst();
   });
-  var EST_TAG = { mexico: "Mexico", caribbean: "Caribbean", hawaii: "Hawaii", us: "US", canada: "Canada", europe: "Europe", asia: "Asia", latam: "Latin America" };
   var EST_POPULAR = ["Cancún, Mexico", "Cabo San Lucas, Mexico", "Mexico City, Mexico", "Honolulu, Hawaii", "Las Vegas, NV", "New York, NY", "Tokyo, Japan", "London, UK"];
   function estMatches(typed) {
-    var q = fold(typed.trim());
-    var list = !q ? EST.filter(function (e) { return EST_POPULAR.indexOf(e[0]) >= 0; }) : (function () {
+    var q = estFold(typed);
+    var list = !q ? EST_POPULAR.map(function (n) { return EST.filter(function (e) { return e[0] === n; })[0]; }).filter(Boolean) : (function () {
       var first = [], starts = [], inside = [];
       EST.forEach(function (e) {
-        var name = fold(e[0]), words = name.split(/[\s,()]+/);
+        var name = estFold(e[0]), words = name.split(/[\s,()]+/);
         if (name.indexOf(q) === 0) first.push(e); else if (words.some(function (w) { return w.indexOf(q) === 0; })) starts.push(e); else if (name.indexOf(q) >= 0) inside.push(e);
       });
       return first.concat(starts, inside);
     })();
-    return list.slice(0, 8).map(function (e) { return [e[0], EST_TAG[e[1]] || ""]; });
+    return list.slice(0, 8).map(function (e) { return [e[0], e[2] ? "~" + money(e[2]) + " flight" : "drive"]; });
   }
   function estAc(input) {
     openAc(input, estMatches, function (it) {
