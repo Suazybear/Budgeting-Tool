@@ -510,6 +510,7 @@ input[type=file] { display: none; }
 .est-head, .est-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) 80px 80px 110px 32px; gap: 10px; align-items: center; }
 .est-head { margin-top: 16px; font-size: 12px; color: var(--text-2); }
 .est-head .r, .est-row .est-amt { text-align: right; }
+.est-place { position: relative; min-width: 0; }
 .est-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .est-row .est-amt { font-variant-numeric: tabular-nums; font-weight: 600; }
 .est-row .select-wrap, .est-row select { width: 100%; }
@@ -993,7 +994,6 @@ input[type=file] { display: none; }
       <p class="hint" style="margin:4px 0 0">A guide for picking your yearly goal. It isn't added to your budget.</p>
       <div class="est-head" id="estHead"><span>Where to</span><span>Month</span><span>Days</span><span>People</span><span class="r">Estimate</span><span></span></div>
       <div id="estList"></div>
-      <datalist id="estPlaces"></datalist>
       <button class="add-row" id="addEst" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a trip</button>
       <div class="est-total" id="estTotal"></div>
       <p class="hint" style="margin:10px 0 0">Typical economy round trips from LAX, a mid-range hotel room (one room for every two people), and food, local transport and activities per person per day. Prices go up in each place's busy months. Based on December 2026 prices.</p>
@@ -1772,12 +1772,11 @@ input[type=file] { display: none; }
   // trip estimator rows (a guide only; nothing here goes into the budget)
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   function renderEst() {
-    $("estPlaces").innerHTML = EST.map(function (e) { return '<option value="' + esc(e[0]) + '"></option>'; }).join("");
     $("estHead").style.display = state.tripEst.length ? "" : "none";
     $("estList").innerHTML = !state.tripEst.length ? '<p class="est-empty">Add a trip, like Cancún for 5 days in March, to see roughly what it costs.</p>' :
       state.tripEst.map(function (t) {
         return '<div class="est-item" data-id="' + esc(t.id) + '"><div class="est-row">' +
-          '<input type="text" data-e="place" list="estPlaces" maxlength="60" placeholder="e.g. Cancún, Mexico" aria-label="Where to" value="' + esc(t.place) + '">' +
+          '<span class="est-place"><input type="text" data-e="place" maxlength="60" autocomplete="off" role="combobox" aria-expanded="false" placeholder="Start typing a city" aria-label="Where to" value="' + esc(t.place) + '"></span>' +
           '<span class="select-wrap"><select data-e="month" aria-label="Month">' + MONTHS.map(function (m, i) { return '<option value="' + i + '"' + (i === t.month ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></span>' +
           '<input type="number" data-e="days" min="1" max="60" step="1" inputmode="numeric" aria-label="Days" value="' + t.days + '">' +
           '<input type="number" data-e="people" min="1" max="12" step="1" inputmode="numeric" aria-label="People" value="' + t.people + '">' +
@@ -1809,6 +1808,38 @@ input[type=file] { display: none; }
     else if (k === "month") t.month = clamp(Math.round(num(e.target.value)), 0, 11);
     else if (e.target.value !== "") t[k] = clamp(Math.round(num(e.target.value)) || 1, 1, k === "days" ? 60 : 12);
     save(); fillEst();
+  });
+  var EST_TAG = { mexico: "Mexico", caribbean: "Caribbean", hawaii: "Hawaii", us: "US", canada: "Canada", europe: "Europe", asia: "Asia", latam: "Latin America" };
+  var EST_POPULAR = ["Cancún, Mexico", "Cabo San Lucas, Mexico", "Mexico City, Mexico", "Honolulu, Hawaii", "Las Vegas, NV", "New York, NY", "Tokyo, Japan", "London, UK"];
+  function estMatches(typed) {
+    var q = fold(typed.trim());
+    var list = !q ? EST.filter(function (e) { return EST_POPULAR.indexOf(e[0]) >= 0; }) : (function () {
+      var first = [], starts = [], inside = [];
+      EST.forEach(function (e) {
+        var name = fold(e[0]), words = name.split(/[\s,()]+/);
+        if (name.indexOf(q) === 0) first.push(e); else if (words.some(function (w) { return w.indexOf(q) === 0; })) starts.push(e); else if (name.indexOf(q) >= 0) inside.push(e);
+      });
+      return first.concat(starts, inside);
+    })();
+    return list.slice(0, 8).map(function (e) { return [e[0], EST_TAG[e[1]] || ""]; });
+  }
+  function estAc(input) {
+    openAc(input, estMatches, function (it) {
+      var row = input.closest(".est-item"), t = row && byId(state.tripEst, row.dataset.id);
+      if (!t) return;
+      t.place = it[0]; input.value = it[0]; save(); fillEst();
+      row.querySelector('[data-e="month"]').focus();   // move on to the month
+    });
+  }
+  $("estList").addEventListener("input", function (e) { if (e.target.dataset.e === "place") estAc(e.target); });
+  $("estList").addEventListener("focusin", function (e) { if (e.target.dataset.e === "place") estAc(e.target); });
+  $("estList").addEventListener("focusout", function (e) { if (ac && e.target === ac.input) closeAc(); });
+  $("estList").addEventListener("keydown", function (e) {
+    if (!ac || e.target !== ac.input) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); moveAc(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveAc(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); pickAc(ac.sel); }
+    else if (e.key === "Tab" || e.key === "Escape") closeAc();
   });
   $("estList").addEventListener("change", function (e) { if (e.target.dataset.e === "month") { var ev = new Event("input", { bubbles: true }); e.target.dispatchEvent(ev); } });
   $("estList").addEventListener("click", function (e) {
@@ -1933,8 +1964,8 @@ input[type=file] { display: none; }
     if (!ac) return;
     ac.list.remove(); ac.input.setAttribute("aria-expanded", "false"); ac = null;
   }
-  function openAc(input) {
-    var typed = input.value.replace(/\s*\([A-Za-z]*\)?\s*$/, ""), items = destMatches(typed);
+  function openAc(input, source, onPick) {   // source(text) -> [[name, tag]]; onPick(item) when one is chosen
+    var typed = source ? input.value : input.value.replace(/\s*\([A-Za-z]*\)?\s*$/, ""), items = (source || destMatches)(typed);
     if (ac && ac.input !== input) closeAc();
     if (!items.length || (items.length === 1 && fold(items[0][0]) === fold(typed.trim()))) { closeAc(); return; }
     if (!ac) {
@@ -1944,6 +1975,7 @@ input[type=file] { display: none; }
       list.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep focus in the box
       list.addEventListener("click", function (e) { var li = e.target.closest("li"); if (li) pickAc(+li.dataset.i); });
       ac = { input: input, list: list };
+      ac.onPick = onPick || null;
       input.setAttribute("aria-expanded", "true");
     }
     var q = fold(typed.trim());
@@ -1961,6 +1993,7 @@ input[type=file] { display: none; }
   }
   function pickAc(i) {
     if (!ac) return;
+    if (ac.onPick) { var cb = ac.onPick, it = ac.items[i]; closeAc(); cb(it); return; }
     var d = ac.items[i], input = ac.input, card = input.closest(".trip"), t = tripOf(card);
     if (input.dataset.f === "from") { t.fromPlace = d[0]; t.fromCode = d[1]; } else { t.place = d[0]; t.code = d[1]; }
     input.value = apLabel(d[0], d[1]);
