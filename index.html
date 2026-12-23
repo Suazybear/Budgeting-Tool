@@ -507,6 +507,16 @@ input[type=file] { display: none; }
 .t-month .hero-sm { font-family: var(--serif); font-size: 40px; line-height: 1; }
 .back-link { display: inline-block; font-size: 13px; color: var(--accent); margin-bottom: 10px; }
 .back-link:hover { text-decoration: underline; }
+.est-head, .est-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) 80px 80px 110px 32px; gap: 10px; align-items: center; }
+.est-head { margin-top: 16px; font-size: 12px; color: var(--text-2); }
+.est-head .r, .est-row .est-amt { text-align: right; }
+.est-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.est-row .est-amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+.est-row .select-wrap, .est-row select { width: 100%; }
+.est-sub { margin-top: 6px; font-size: 12.5px; color: var(--text-2); }
+.est-total { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--text-2); }
+.est-total b { color: var(--text); font-weight: 600; }
+.est-empty { color: var(--text-2); font-size: 14px; margin: 12px 0 0; }
 .t-link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .t-link:hover { text-decoration: underline; }
 /* 401(k) and travel savings rows on the budget page */
@@ -978,6 +988,16 @@ input[type=file] { display: none; }
       </div>
       <a href="#budget" class="t-link" id="tToBudget">See it in your budget →</a>
     </section>
+    <section class="card" style="margin-top:16px">
+      <h2>Trip estimator</h2>
+      <p class="hint" style="margin:4px 0 0">A guide for picking your yearly goal. It isn't added to your budget.</p>
+      <div class="est-head" id="estHead"><span>Where to</span><span>Month</span><span>Days</span><span>People</span><span class="r">Estimate</span><span></span></div>
+      <div id="estList"></div>
+      <datalist id="estPlaces"></datalist>
+      <button class="add-row" id="addEst" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a trip</button>
+      <div class="est-total" id="estTotal"></div>
+      <p class="hint" style="margin:10px 0 0">Typical economy round trips from LAX, a mid-range hotel room (one room for every two people), and food, local transport and activities per person per day. Prices go up in each place's busy months. Based on December 2026 prices.</p>
+    </section>
   </section>
   </section>
 
@@ -1189,6 +1209,7 @@ input[type=file] { display: none; }
       monthLog: {},
       travel: { balance: 0 },            // the travel fund ("Saved so far")
       travelPlan: { goal: 0 },           // yearly travel savings goal
+      tripEst: [],                       // trip estimator rows: { id, place, month (0-11), days, people }
       house: { price: 0, downPct: 20, share: 100, years: 10, saved: 0, rate: 4 },   // house down payment fund
       travelLive: { ym: "", amount: 0 }, // this month's travel set-aside, kept when the month ends
       paidMarks: {},                     // { "2026-12": { travel: 580 } }: travel savings ticked Paid (amount moved into the fund)
@@ -1223,6 +1244,9 @@ input[type=file] { display: none; }
     s.k401on = "k401on" in raw ? !!raw.k401on : true;
     s.travelOn = "travelOn" in raw ? !!raw.travelOn : true;
     s.travelPlan = { goal: Math.max(0, num(raw.travelPlan && raw.travelPlan.goal)) };
+    s.tripEst = objs(raw.tripEst).slice(0, 30).map(function (t) {
+      return { id: idOf(t), place: str(t.place, 60), month: clamp(Math.round(num(t.month)), 0, 11), days: clamp(Math.round(num(t.days, 5)) || 1, 1, 60), people: clamp(Math.round(num(t.people, 1)) || 1, 1, 12) };
+    });
     var hs = raw.house && typeof raw.house === "object" ? raw.house : {};
     s.house = { price: Math.max(0, num(hs.price)), downPct: hs.downPct == null ? 20 : clamp(num(hs.downPct), 0, 100), share: hs.share == null ? 100 : clamp(num(hs.share), 0, 100),
       years: clamp(Math.round(num(hs.years)) || 10, 1, 40), saved: Math.max(0, num(hs.saved)), rate: hs.rate == null ? 4 : clamp(num(hs.rate), 0, 15) };
@@ -1663,6 +1687,58 @@ input[type=file] { display: none; }
     var today = todayISO();
     return state.trips.filter(function (t) { return t.start && t.start >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : 1; });
   }
+  // ---------- trip estimator: typical prices from Los Angeles (checked December 2026) ----------
+  // flight = economy round trip from LAX per person; hotel = mid-range room per night; daily = food, local transport and activities per person
+  var EST_SEASONS = {   // busy months cost more (x1.2), quiet months less (x0.85); months are 0 = January
+    mexico: { hi: [11, 2, 6], lo: [4, 8, 9] }, caribbean: { hi: [11, 2, 6], lo: [4, 8, 9] }, hawaii: { hi: [11, 5, 6], lo: [3, 4, 8, 9] },
+    us: { hi: [5, 6, 11], lo: [0, 1] }, canada: { hi: [5, 6, 7], lo: [0, 1, 2] }, europe: { hi: [5, 6, 7], lo: [0, 1, 10] },
+    asia: { hi: [2, 3, 6, 11], lo: [0, 1] }, latam: { hi: [11, 6], lo: [4, 8] }
+  };
+  var EST = [   // [place, region, flight, hotel, daily]
+    ["Cancún, Mexico", "mexico", 330, 210, 75], ["Tulum, Mexico", "mexico", 380, 230, 80], ["Playa del Carmen, Mexico", "mexico", 330, 170, 70],
+    ["Cabo San Lucas, Mexico", "mexico", 375, 260, 90], ["Puerto Vallarta, Mexico", "mexico", 300, 160, 65], ["Mexico City, Mexico", "mexico", 380, 120, 55],
+    ["Guadalajara, Mexico", "mexico", 300, 100, 45], ["Oaxaca, Mexico", "mexico", 450, 110, 45], ["Mazatlán, Mexico", "mexico", 320, 120, 55],
+    ["Mexico (other)", "mexico", 380, 150, 60],
+    ["San Juan, Puerto Rico", "caribbean", 500, 220, 90], ["Punta Cana, Dominican Republic", "caribbean", 550, 220, 85], ["Montego Bay, Jamaica", "caribbean", 550, 230, 90],
+    ["Nassau, Bahamas", "caribbean", 550, 300, 110], ["Aruba", "caribbean", 650, 320, 110],
+    ["Honolulu, Hawaii", "hawaii", 400, 280, 100], ["Maui, Hawaii", "hawaii", 450, 350, 110], ["Kauai, Hawaii", "hawaii", 480, 330, 105],
+    ["Las Vegas, NV", "us", 150, 160, 90], ["San Francisco, CA", "us", 180, 230, 90], ["San Diego, CA", "us", 0, 210, 85], ["Seattle, WA", "us", 250, 200, 85],
+    ["Portland, OR", "us", 230, 180, 80], ["Denver, CO", "us", 250, 180, 80], ["Austin, TX", "us", 300, 190, 80], ["Chicago, IL", "us", 350, 250, 90],
+    ["New York, NY", "us", 450, 330, 110], ["Miami, FL", "us", 400, 230, 90], ["Orlando, FL", "us", 350, 170, 80], ["New Orleans, LA", "us", 350, 190, 85],
+    ["Nashville, TN", "us", 350, 220, 85], ["Boston, MA", "us", 450, 280, 100], ["Washington, DC", "us", 420, 250, 95], ["US (other)", "us", 330, 190, 80],
+    ["Vancouver, Canada", "canada", 350, 220, 85], ["Toronto, Canada", "canada", 450, 210, 85],
+    ["London, UK", "europe", 900, 260, 110], ["Paris, France", "europe", 900, 230, 110], ["Rome, Italy", "europe", 1000, 200, 100],
+    ["Barcelona, Spain", "europe", 950, 190, 95], ["Madrid, Spain", "europe", 850, 170, 90], ["Lisbon, Portugal", "europe", 950, 150, 80],
+    ["Amsterdam, Netherlands", "europe", 900, 230, 105], ["Athens, Greece", "europe", 1050, 150, 80], ["Dublin, Ireland", "europe", 900, 220, 100],
+    ["Europe (other)", "europe", 950, 190, 95],
+    ["Tokyo, Japan", "asia", 900, 170, 80], ["Osaka, Japan", "asia", 950, 140, 70], ["Seoul, South Korea", "asia", 900, 130, 70],
+    ["Bangkok, Thailand", "asia", 1000, 80, 45], ["Bali, Indonesia", "asia", 1100, 90, 45], ["Manila, Philippines", "asia", 900, 90, 45],
+    ["Hong Kong", "asia", 1000, 180, 80], ["Asia (other)", "asia", 1000, 120, 60],
+    ["San José, Costa Rica", "latam", 550, 130, 70], ["Lima, Peru", "latam", 750, 110, 55], ["Bogotá, Colombia", "latam", 600, 90, 45],
+    ["Medellín, Colombia", "latam", 600, 90, 45], ["Buenos Aires, Argentina", "latam", 1100, 110, 60], ["Rio de Janeiro, Brazil", "latam", 1100, 130, 65]
+  ];
+  var EST_ROUGH = ["Somewhere else", "us", 700, 170, 75];   // a typed place we don't know yet
+  function estPlace(name) {
+    var q = String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), plain = function (x) { return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    if (!q) return null;
+    var hit = EST.filter(function (e) { return plain(e[0]) === q; })[0] || EST.filter(function (e) { return plain(e[0]).indexOf(q) === 0; })[0] ||
+      EST.filter(function (e) { return plain(e[0]).indexOf(q) >= 0 && !/\(other\)/.test(e[0]); })[0] || EST.filter(function (e) { return plain(e[0]).indexOf(q) >= 0; })[0];
+    if (hit && /\(other\)/.test(hit[0]) && plain(hit[0]).indexOf(q) !== 0) hit = null;
+    if (!hit) {   // a country or region name, e.g. "mexico", "japan", "italy"
+      var c = EST.filter(function (e) { var parts = plain(e[0]).split(", "); return parts[parts.length - 1].replace(" (other)", "") === q || parts[0].replace(" (other)", "") === q; });
+      hit = c.filter(function (e) { return /\(other\)/.test(e[0]); })[0] || c[0];
+    }
+    return hit || null;
+  }
+  function tripEstimate(t) {
+    var e = estPlace(t.place), rough = !e;
+    if (!e) e = EST_ROUGH;
+    var se = EST_SEASONS[e[1]] || EST_SEASONS.us, k = se.hi.indexOf(t.month) >= 0 ? 1.2 : se.lo.indexOf(t.month) >= 0 ? 0.85 : 1;
+    var nights = Math.max(1, t.days - 1), rooms = Math.ceil(t.people / 2);
+    var flight = Math.round(e[2] * k / 5) * 5 * t.people, hotel = Math.round(e[3] * k / 5) * 5 * nights * rooms, daily = e[4] * t.days * t.people;
+    var total = Math.round((flight + hotel + daily) / 10) * 10;
+    return { place: e[0], rough: rough, season: k > 1 ? "busy" : k < 1 ? "quiet" : "", nights: nights, rooms: rooms, flight: flight, hotel: hotel, daily: daily, total: total };
+  }
   function tripsMonthly() {   // a twelfth of the yearly travel goal, until the fund holds the goal
     // this month's own payment doesn't lower this month's amount (it's what that payment was for)
     var g = state.travelPlan.goal, have = Math.max(0, state.travel.balance - paidTravel(curYM()));
@@ -1693,6 +1769,60 @@ input[type=file] { display: none; }
       '<span class="money"><input type="number" min="0" step="1" inputmode="decimal" data-f="' + key + '"></span>' +
       '<span class="why"></span>' + (extra || "<span></span>") + '</div>';
   }
+  // trip estimator rows (a guide only; nothing here goes into the budget)
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function renderEst() {
+    $("estPlaces").innerHTML = EST.map(function (e) { return '<option value="' + esc(e[0]) + '"></option>'; }).join("");
+    $("estHead").style.display = state.tripEst.length ? "" : "none";
+    $("estList").innerHTML = !state.tripEst.length ? '<p class="est-empty">Add a trip, like Cancún for 5 days in March, to see roughly what it costs.</p>' :
+      state.tripEst.map(function (t) {
+        return '<div class="est-item" data-id="' + esc(t.id) + '"><div class="est-row">' +
+          '<input type="text" data-e="place" list="estPlaces" maxlength="60" placeholder="e.g. Cancún, Mexico" aria-label="Where to" value="' + esc(t.place) + '">' +
+          '<span class="select-wrap"><select data-e="month" aria-label="Month">' + MONTHS.map(function (m, i) { return '<option value="' + i + '"' + (i === t.month ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></span>' +
+          '<input type="number" data-e="days" min="1" max="60" step="1" inputmode="numeric" aria-label="Days" value="' + t.days + '">' +
+          '<input type="number" data-e="people" min="1" max="12" step="1" inputmode="numeric" aria-label="People" value="' + t.people + '">' +
+          '<span class="est-amt"></span>' +
+          '<button type="button" class="icon ghost" data-act="estdel" aria-label="Remove trip" title="Remove">' + ICON_X + '</button></div>' +
+          '<div class="est-sub"></div></div>';
+      }).join("");
+    fillEst();
+  }
+  function fillEst() {   // numbers only, so typing isn't interrupted
+    var tot = 0;
+    $("estList").querySelectorAll(".est-item").forEach(function (row) {
+      var t = byId(state.tripEst, row.dataset.id); if (!t) return;
+      var c = tripEstimate(t); tot += t.place.trim() ? c.total : 0;
+      row.querySelector(".est-amt").textContent = t.place.trim() ? money(c.total) : "—";
+      row.querySelector(".est-sub").textContent = !t.place.trim() ? "Type a place to see an estimate." :
+        (c.flight ? "Flights " + money(c.flight) + " · " : "Drive, no flight · ") + "Hotel " + money(c.hotel) + " (" + plural(c.nights, "night") + (c.rooms > 1 ? ", " + c.rooms + " rooms" : "") + ")" +
+        " · Food, transport & activities " + money(c.daily) + (c.season ? " · " + MONTHS[t.month] + " is a " + c.season + " month there" : "") +
+        (c.rough ? " · We don't know this place yet, so this is a rough average. Pick a suggestion for a better estimate." : "");
+    });
+    var g = state.travelPlan.goal, named = state.tripEst.filter(function (t) { return t.place.trim(); }).length;
+    $("estTotal").innerHTML = !named ? "" : '<span>' + plural(named, "trip") + ': about <b>' + money(tot) + '</b></span><span>' +
+      (!g ? "No yearly goal set yet" : tot > g ? "That's " + money(tot - g) + " more than your yearly goal of " + money(g) : "Fits in your yearly goal of " + money(g) + " with " + money(g - tot) + " to spare") + '</span>';
+  }
+  $("estList").addEventListener("input", function (e) {
+    var row = e.target.closest(".est-item"), t = row && byId(state.tripEst, row.dataset.id), k = e.target.dataset.e;
+    if (!t || !k) return;
+    if (k === "place") t.place = e.target.value.slice(0, 60);
+    else if (k === "month") t.month = clamp(Math.round(num(e.target.value)), 0, 11);
+    else if (e.target.value !== "") t[k] = clamp(Math.round(num(e.target.value)) || 1, 1, k === "days" ? 60 : 12);
+    save(); fillEst();
+  });
+  $("estList").addEventListener("change", function (e) { if (e.target.dataset.e === "month") { var ev = new Event("input", { bubbles: true }); e.target.dispatchEvent(ev); } });
+  $("estList").addEventListener("click", function (e) {
+    var b = e.target.closest('[data-act="estdel"]'); if (!b) return;
+    var row = b.closest(".est-item"), t = byId(state.tripEst, row.dataset.id), at = state.tripEst.indexOf(t);
+    state.tripEst.splice(at, 1); save(); renderEst();
+    showToast("Removed " + (t.place.trim() || "trip"), function () { state.tripEst.splice(at, 0, t); renderEst(); });
+  });
+  $("addEst").addEventListener("click", function () {
+    var last = state.tripEst[state.tripEst.length - 1];
+    state.tripEst.push({ id: uid(), place: "", month: (new Date().getMonth() + 2) % 12, days: last ? last.days : 5, people: last ? last.people : 1 });
+    save(); renderEst();
+    var ins = $("estList").querySelectorAll('[data-e="place"]'); ins[ins.length - 1].focus();
+  });
   var openTrips = {};   // which trip cards are expanded (not saved)
   function renderTrips() {
     var el = $("trips");
@@ -2464,6 +2594,7 @@ input[type=file] { display: none; }
     text("tLeft", money(tStill)); text("tLeftD", tg && !tStill ? "This year's goal is saved. Safe travels!" : tg ? "To reach this year's goal" : "");
     $("tMeterFill").style.width = (tg ? Math.min(100, tHave / tg * 100) : 0) + "%";
     text("tMonthly", money(tm));
+    fillEst();
     var tDone = tm > 0 ? Math.ceil(Math.max(0, tStill - 0.005) / tm) : 0;
     text("tMonthlyD", !tg ? "Set a yearly goal above." : !tm ? "Your travel fund already holds this year's goal, so nothing to set aside." :
       "Reaches your goal by " + monthName(addYM(curYM(), Math.max(0, tDone - 1))) + ". It's added to your budget as \"Travel savings\". Tick it as paid there and it goes into Saved so far.");
@@ -2636,7 +2767,7 @@ input[type=file] { display: none; }
     show("hCardK401", state.k401on); show("k4Row", state.k401on);
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
-  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
+  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderEst(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
   var acctMenu = $("acctMenu");
   function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
   $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
@@ -3028,6 +3159,7 @@ input[type=file] { display: none; }
 
   if (state.setupDone && (runRepeats() | snapshotMonths())) save();
   renderTrips();
+  renderEst();
   renderGroups();
   fillFund();
   renderExpenses();
