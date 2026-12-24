@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --page: #ebe5db; --surface: #f7f4ef; --surface-2: #efe9e0; --border: rgba(27,24,20,0.09);
+  --text: #1b1814; --text-2: #7d7264; --accent: #8f6c45; --accent-soft: rgba(168,131,90,0.13);
+  --btn: #1b1814; --btn-ink: #f7f4ef; --glow: rgba(255,250,240,0.7); --input-bg: #fffdf9; --bad: #b3261e;
+  --c1: #a8835a; --c2: #2b2620; --c3: #6f7a5c; --c4: #9a6b5b; --c5: #5d6b7a; --c6: #b59b6a;
+  --shadow: 0 1px 2px rgba(60,45,30,0.05), 0 14px 36px rgba(60,45,30,0.07);
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
+    --text: #efe8dd; --text-2: #9e9284; --accent: #c8a97a; --accent-soft: rgba(200,169,122,0.13);
+    --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e; --input-bg: #151210; --bad: #e5806f;
+    --c2: #4a4038; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
+  --text: #efe8dd; --text-2: #9e9284; --accent: #c8a97a; --accent-soft: rgba(200,169,122,0.13);
+  --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e; --input-bg: #151210; --bad: #e5806f;
+  --c2: #4a4038; --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: radial-gradient(120% 70% at 12% 0%, var(--glow), transparent 60%) fixed, var(--page); color: var(--text);
+  font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+a { color: var(--accent); text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
+.view { display: none; }
+.view.active { display: block; animation: rise .25s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* header */
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.hello { font-size: 13px; color: var(--text-2); letter-spacing: .02em; }
+h1 { font-family: var(--serif); font-weight: 400; font-size: 56px; line-height: 1; letter-spacing: -0.02em; margin: 6px 0 0; }
+.clock { text-align: right; }
+.clock .t { font-family: var(--serif); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock .d { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.search { margin: 28px 0 34px; position: relative; }
+.search input { width: 100%; padding: 14px 18px 14px 46px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
+.search input:focus { border-color: var(--accent); }
+.search svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
+
+/* notebook tiles */
+.sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; }
+.sec h2 { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .08em; margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px; }
+.nb { position: relative; display: flex; flex-direction: column; gap: 10px; color: var(--text); cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+.nb:hover { text-decoration: none; }
+.cover { position: relative; aspect-ratio: 4 / 5; border-radius: 6px 14px 14px 6px; background: var(--cv, var(--c1)); box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 16px 30px rgba(40,30,20,.14);
+  overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 18px 16px 30px; color: #fbf7f0; }
+.cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: rgba(0,0,0,.16); box-shadow: 1px 0 0 rgba(255,255,255,.12); }
+.cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255,255,255,.14), transparent 45%); pointer-events: none; }
+.nb:hover .cover, .nb:focus-visible .cover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 4px 8px rgba(0,0,0,.08), 0 24px 40px rgba(40,30,20,.2); }
+.cover .ic { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+.cover .big { font-family: var(--serif); font-size: 34px; line-height: 1.05; letter-spacing: -0.01em; }
+.cover .stat { font-size: 12.5px; opacity: .85; }
+.nb .name { font-weight: 600; font-size: 15px; padding-left: 2px; }
+.nb .sub { font-size: 12.5px; color: var(--text-2); margin-top: -8px; padding-left: 2px; }
+.nb .del { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 8px; border: 0; background: rgba(0,0,0,.22); color: #fff; display: grid; place-items: center; opacity: 0; transition: opacity .15s; cursor: pointer; z-index: 2; }
+.nb:hover .del, .nb .del:focus { opacity: 1; }
+.add .cover { background: transparent; border: 1.5px dashed var(--border); box-shadow: none; color: var(--accent); align-items: center; justify-content: center; text-align: center; padding: 18px; gap: 8px; }
+.add .cover::before, .add .cover::after { display: none; }
+.add:hover .cover { transform: none; border-color: var(--accent); box-shadow: none; }
+
+/* add-link form */
+.dlg { position: fixed; inset: 0; background: rgba(20,15,10,.35); display: none; place-items: center; z-index: 40; padding: 16px; }
+.dlg.open { display: grid; }
+.dlg .box { background: var(--surface); border-radius: 16px; padding: 22px; width: min(420px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+.dlg h3 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0 0 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
+.field input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; font-size: 15px; }
+.field input:focus { border-color: var(--accent); }
+.swatches { display: flex; gap: 8px; margin: 2px 0 16px; }
+.swatches button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.swatches button[aria-pressed="true"] { border-color: var(--text); }
+.row-end { display: flex; justify-content: flex-end; gap: 8px; }
+.btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+
+/* to do overlay */
+.todo-fab { position: fixed; right: 22px; bottom: 22px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; border: 0;
+  background: var(--btn); color: var(--btn-ink); font-weight: 600; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+.todo-fab .n { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; line-height: 20px; }
+.todo { position: fixed; top: 16px; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); z-index: 35; background: var(--surface); border-radius: 18px; border: 1px solid var(--border);
+  box-shadow: 0 30px 80px rgba(0,0,0,.22); display: flex; flex-direction: column; transform: translateX(calc(100% + 24px)); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+.todo.open { transform: none; }
+.todo header { display: flex; justify-content: space-between; align-items: center; padding: 18px 18px 6px; }
+.todo h3 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0; }
+.todo .x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--text-2); display: grid; place-items: center; }
+.todo .x:hover { background: var(--surface-2); color: var(--text); }
+.todo .meta { padding: 0 18px 10px; font-size: 12.5px; color: var(--text-2); }
+.todo ul { list-style: none; margin: 0; padding: 0 10px; overflow-y: auto; flex: 1; }
+.todo li { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; }
+.todo li:hover { background: var(--surface-2); }
+.todo li input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex: none; cursor: pointer; }
+.todo li .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo li.done .tx { color: var(--text-2); text-decoration: line-through; }
+.todo li .rm { opacity: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 2px; display: grid; }
+.todo li:hover .rm { opacity: 1; }
+.todo form { display: flex; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--border); }
+.todo form input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); outline: none; }
+.todo form input:focus { border-color: var(--accent); }
+.todo .clear { margin: 0 18px 4px auto; border: 0; background: none; font-size: 12.5px; color: var(--accent); cursor: pointer; padding: 0; }
+.todo .empty { color: var(--text-2); font-size: 14px; padding: 8px; }
+
+/* study plan */
+.back { display: inline-block; font-size: 13px; margin-bottom: 10px; }
+.sp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.sp-head h1 { font-size: 46px; }
+.sp-head .hint { font-size: 13px; color: var(--text-2); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.day { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 10px 10px; min-height: 320px; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+.day.today { border-color: var(--accent); }
+.day h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+.day h4 small { font-weight: 500; color: var(--accent); font-size: 11px; }
+.blk { position: relative; background: var(--surface-2); border-left: 3px solid var(--bc, var(--c1)); border-radius: 8px; padding: 6px 8px 7px; margin-bottom: 6px; font-size: 13px; }
+.blk .tm { font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.blk .sj { font-weight: 500; overflow-wrap: anywhere; }
+.blk .rm { position: absolute; top: 4px; right: 4px; opacity: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 2px; display: grid; }
+.blk:hover .rm { opacity: 1; }
+.day .add-b { margin-top: auto; display: flex; flex-direction: column; gap: 5px; }
+.day .add-b input { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); outline: none; font-size: 13px; }
+.day .add-b input:focus { border-color: var(--accent); }
+.day .add-b .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+.day .add-b .pair input { min-width: 0; padding: 6px 5px; font-size: 12px; color: var(--text-2); }
+.day .add-b .pair input::-webkit-calendar-picker-indicator { display: none; }
+@media (max-width: 860px) { .week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ================= HOME ================= -->
+  <section class="view" id="v-home">
+    <div class="top">
+      <div><div class="hello" id="hello"></div><h1>My Workspace</h1></div>
+      <div class="clock"><div class="t" id="clockT"></div><div class="d" id="clockD"></div></div>
+    </div>
+    <form class="search" action="https://www.google.com/search" method="get" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" placeholder="Search Google" aria-label="Search Google" autocomplete="off">
+    </form>
+    <div class="sec"><h2>Notebooks</h2></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- ================= WEEKLY STUDY PLAN ================= -->
+  <section class="view" id="v-study">
+    <a href="#" class="back">← My Workspace</a>
+    <div class="sp-head">
+      <h1>Weekly Study Plan</h1>
+      <div class="hint" id="spHint"></div>
+    </div>
+    <div class="week" id="week"></div>
+  </section>
+</div>
+
+<!-- add a page -->
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <form class="box" id="dlgForm">
+    <h3 id="dlgT">Add a page</h3>
+    <label class="field">Name<input id="lkName" maxlength="40" placeholder="e.g. Calendar" required></label>
+    <label class="field">Web address<input id="lkUrl" maxlength="500" placeholder="e.g. calendar.google.com" required></label>
+    <div class="field" style="margin-bottom:4px">Cover color</div>
+    <div class="swatches" id="swatches"></div>
+    <div class="row-end"><button type="button" class="btn" id="dlgCancel">Cancel</button><button class="btn primary">Add</button></div>
+  </form>
+</div>
+
+<!-- to do overlay -->
+<button class="todo-fab" id="todoFab" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To Do <span class="n" id="todoN"></span></button>
+<aside class="todo" id="todo" aria-label="To Do">
+  <header><h3>To Do</h3><button class="x" id="todoClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="meta" id="todoMeta"></div>
+  <ul id="todoList"></ul>
+  <button class="clear" id="todoClear" type="button">Clear finished</button>
+  <form id="todoForm"><input id="todoIn" placeholder="Add a task" maxlength="200" aria-label="Add a task"><button class="btn primary">Add</button></form>
+</aside>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "my-workspace-v1";
+  var COLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+  var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  var X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    s = s && typeof s === "object" ? s : {};
+    return {
+      links: Array.isArray(s.links) ? s.links.filter(function (l) { return l && l.url; }) : [],
+      todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : [],
+      study: Array.isArray(s.study) && s.study.length === 7 ? s.study.map(function (d) { return Array.isArray(d) ? d : []; }) : [[], [], [], [], [], [], []],
+      todoOpen: !!s.todoOpen
+    };
+  }
+  var st = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  // the budget's own theme choice carries over
+  try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); if (b && (b.theme === "light" || b.theme === "dark")) document.documentElement.dataset.theme = b.theme; } catch (e) {}
+
+  // ---------- clock ----------
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    $("clockT").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    $("clockD").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    $("hello").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  tick(); setInterval(tick, 15000);
+  function todayIdx() { return (new Date().getDay() + 6) % 7; }   // Monday = 0
+
+  // ---------- notebooks ----------
+  function budgetLine() {   // this month's spending, read from the budget saved in this browser
+    try {
+      var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null");
+      if (!b || !Array.isArray(b.expenses)) return "";
+      var n = new Date(), ymL = n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2), tot = 0;
+      b.expenses.forEach(function (c) { (c.entries || []).forEach(function (x) { if (String(x.date).slice(0, 7) === ymL) tot += +x.amount || 0; }); });
+      return "$" + Math.round(tot).toLocaleString("en-US") + " spent in " + n.toLocaleDateString("en-US", { month: "long" });
+    } catch (e) { return ""; }
+  }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+  var ICONS = {
+    budget: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+    study: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>',
+    link: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>'
+  };
+  function renderGrid() {
+    var today = st.study[todayIdx()].length;
+    var html =
+      '<a class="nb" href="index.html#home"><div class="cover" style="--cv:var(--c1)"><span class="ic">' + ICONS.budget + '</span><div><div class="big">Personal<br>Budget</div><div class="stat">' + esc(budgetLine() || "Yearly outline, monthly budget, savings") + '</div></div></div><span class="name">Personal Budget</span></a>' +
+      '<a class="nb" href="#study"><div class="cover" style="--cv:var(--c2)"><span class="ic">' + ICONS.study + '</span><div><div class="big">Weekly<br>Study Plan</div><div class="stat">' + (today ? today + (today === 1 ? " session" : " sessions") + " today" : "Nothing planned today") + '</div></div></div><span class="name">Weekly Study Plan</span></a>' +
+      st.links.map(function (l) {
+        return '<a class="nb" href="' + esc(l.url) + '" data-id="' + esc(l.id) + '"><button class="del" type="button" data-del="' + esc(l.id) + '" aria-label="Remove ' + esc(l.name) + '" title="Remove">' + X + '</button>' +
+          '<div class="cover" style="--cv:var(' + (COLORS.indexOf(l.color) >= 0 ? l.color : "--c3") + ')"><span class="ic">' + ICONS.link + '</span><div><div class="big">' + esc(l.name) + '</div><div class="stat">' + esc(host(l.url)) + '</div></div></div><span class="name">' + esc(l.name) + '</span></a>';
+      }).join("") +
+      '<button class="nb add" type="button" id="addLink"><div class="cover"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span style="font-weight:600">Add a page</span><span style="font-size:12.5px;color:var(--text-2)">A calendar, website or doc</span></div></button>';
+    $("grid").innerHTML = html;
+  }
+  $("grid").addEventListener("click", function (e) {
+    var d = e.target.closest("[data-del]");
+    if (d) {
+      e.preventDefault(); e.stopPropagation();
+      st.links = st.links.filter(function (l) { return l.id !== d.dataset.del; }); save(); renderGrid();
+      return;
+    }
+    if (e.target.closest("#addLink")) openDlg();
+  });
+
+  // add a page
+  var pick = "--c3";
+  function renderSw() {
+    $("swatches").innerHTML = COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:var(' + c + ')" aria-label="Color" aria-pressed="' + (c === pick) + '"></button>'; }).join("");
+  }
+  function openDlg() { pick = "--c3"; renderSw(); $("lkName").value = ""; $("lkUrl").value = ""; $("dlg").classList.add("open"); $("lkName").focus(); }
+  function closeDlg() { $("dlg").classList.remove("open"); }
+  $("swatches").addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (b) { pick = b.dataset.c; renderSw(); } });
+  $("dlgCancel").addEventListener("click", closeDlg);
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) closeDlg(); });
+  $("dlgForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var url = $("lkUrl").value.trim();
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    st.links.push({ id: uid(), name: $("lkName").value.trim().slice(0, 40), url: url, color: pick });
+    save(); renderGrid(); closeDlg();
+  });
+
+  // ---------- to do ----------
+  function renderTodo() {
+    var open = st.todos.filter(function (t) { return !t.done; }).length, done = st.todos.length - open;
+    $("todoN").textContent = open; $("todoN").style.display = open ? "" : "none";
+    $("todoMeta").textContent = open ? open + (open === 1 ? " task" : " tasks") + " left" : st.todos.length ? "All done" : "Nothing yet";
+    $("todoClear").style.display = done ? "" : "none";
+    $("todoList").innerHTML = st.todos.length ? st.todos.map(function (t) {
+      return '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '"><input type="checkbox"' + (t.done ? " checked" : "") + ' aria-label="Done"><span class="tx">' + esc(t.text) + '</span><button class="rm" type="button" aria-label="Delete">' + X + '</button></li>';
+    }).join("") : '<li class="empty">Add your first task below.</li>';
+    $("todo").classList.toggle("open", st.todoOpen);
+  }
+  function setTodo(open) { st.todoOpen = open; save(); renderTodo(); if (open) setTimeout(function () { $("todoIn").focus(); }, 200); }
+  $("todoFab").addEventListener("click", function () { setTodo(!st.todoOpen); });
+  $("todoClose").addEventListener("click", function () { setTodo(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if ($("dlg").classList.contains("open")) closeDlg(); else if (st.todoOpen) setTodo(false); } });
+  $("todoForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("todoIn").value.trim();
+    if (!v) return;
+    st.todos.push({ id: uid(), text: v.slice(0, 200), done: false }); $("todoIn").value = ""; save(); renderTodo();
+  });
+  $("todoList").addEventListener("change", function (e) {
+    var li = e.target.closest("li"), t = li && st.todos.filter(function (x) { return x.id === li.dataset.id; })[0];
+    if (t) { t.done = e.target.checked; save(); renderTodo(); }
+  });
+  $("todoList").addEventListener("click", function (e) {
+    var b = e.target.closest(".rm"), li = b && b.closest("li");
+    if (li) { st.todos = st.todos.filter(function (x) { return x.id !== li.dataset.id; }); save(); renderTodo(); }
+  });
+  $("todoClear").addEventListener("click", function () { st.todos = st.todos.filter(function (t) { return !t.done; }); save(); renderTodo(); });
+
+  // ---------- weekly study plan ----------
+  var SUBJ_C = {};
+  function subjColor(s) {   // each subject keeps one color
+    var k = s.trim().toLowerCase();
+    if (!(k in SUBJ_C)) { var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; SUBJ_C[k] = COLORS[h % COLORS.length]; }
+    return SUBJ_C[k];
+  }
+  function fmtTime(t) {
+    if (!/^\d{2}:\d{2}$/.test(t || "")) return "";
+    var h = +t.slice(0, 2), m = t.slice(3);
+    return ((h + 11) % 12 + 1) + (m === "00" ? "" : ":" + m) + (h < 12 ? "am" : "pm");
+  }
+  function renderWeek() {
+    var ti = todayIdx(), total = 0;
+    $("week").innerHTML = DAYS.map(function (name, i) {
+      var list = st.study[i].slice().sort(function (a, b) { return (a.start || "99") < (b.start || "99") ? -1 : 1; });
+      total += list.length;
+      return '<div class="day' + (i === ti ? " today" : "") + '" data-day="' + i + '"><h4>' + name + (i === ti ? " <small>Today</small>" : "") + '</h4>' +
+        list.map(function (b) {
+          return '<div class="blk" data-id="' + esc(b.id) + '" style="--bc:var(' + subjColor(b.subject) + ')"><div class="tm">' + esc(fmtTime(b.start) + (b.end ? " – " + fmtTime(b.end) : "")) + '</div><div class="sj">' + esc(b.subject) + '</div><button class="rm" type="button" aria-label="Remove">' + X + '</button></div>';
+        }).join("") +
+        '<form class="add-b"><input name="s" placeholder="+ Subject" maxlength="60" aria-label="Subject"><div class="pair"><input type="time" name="a" aria-label="Start"><input type="time" name="b" aria-label="End"></div></form></div>';
+    }).join("");
+    $("spHint").textContent = total ? total + (total === 1 ? " session" : " sessions") + " each week" : "Add a subject under any day. It repeats every week.";
+  }
+  $("week").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, day = +f.closest(".day").dataset.day, s = f.s.value.trim();
+    if (!s) { f.s.focus(); return; }
+    st.study[day].push({ id: uid(), subject: s.slice(0, 60), start: f.a.value, end: f.b.value });
+    save(); renderWeek();
+    document.querySelector('.day[data-day="' + day + '"] input[name="s"]').focus();
+  });
+  $("week").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.name && e.target.form) { e.preventDefault(); e.target.form.requestSubmit(); } });
+  $("week").addEventListener("click", function (e) {
+    var b = e.target.closest(".rm"), blk = b && b.closest(".blk");
+    if (!blk) return;
+    var day = +blk.closest(".day").dataset.day;
+    st.study[day] = st.study[day].filter(function (x) { return x.id !== blk.dataset.id; }); save(); renderWeek();
+  });
+
+  // ---------- pages ----------
+  function go() {
+    var r = location.hash.replace("#", "");
+    var v = r === "study" ? "study" : "home";
+    document.querySelectorAll(".view").forEach(function (el) { el.classList.toggle("active", el.id === "v-" + v); });
+    if (v === "home") renderGrid(); else renderWeek();
+    document.title = v === "study" ? "Weekly Study Plan · My Workspace" : "My Workspace";
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", go);
+  window.addEventListener("storage", function () { st = load(); go(); renderTodo(); });   // another tab changed something
+  renderTodo();
+  go();
+})();
+</script>
+</body>
+</html>
