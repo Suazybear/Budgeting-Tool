@@ -3046,7 +3046,9 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     
     document.querySelectorAll("nav.tabs a").forEach(function (a) { a.style.display = sectionOn(a.dataset.route) ? "" : "none"; });
   }
-  function rerenderAll() { openCats = {}; openYears = {}; save(); applyTheme(); fillInputs(); renderTrips(); renderEst(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
+  function sharedTheme() { try { var wt = localStorage.getItem("workspace-theme"); if (["auto", "light", "dark"].indexOf(wt) >= 0) state.theme = wt; } catch (e) {} }
+  window.addEventListener("storage", function (e) { if (e.key === "workspace-theme") { sharedTheme(); applyTheme(); drawCharts(); } });   // changed on another page
+  function rerenderAll() { openCats = {}; openYears = {}; sharedTheme(); save(); applyTheme(); fillInputs(); renderTrips(); renderEst(); renderGroups(); fillFund(); renderExpenses(); renderYears(); update(); }
   var acctMenu = $("acctMenu");
   function menu(open) { acctMenu.hidden = !open; $("acctBtn").setAttribute("aria-expanded", String(open)); }
   $("acctBtn").addEventListener("click", function (e) { e.stopPropagation(); menu(acctMenu.hidden); });
