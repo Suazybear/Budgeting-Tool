@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
+<script>try { if (localStorage.getItem("my-workspace-panel") === "off") document.documentElement.classList.add("panel-off"); } catch (e) {}</script>
 <style>
 :root {
   color-scheme: light;
@@ -47,7 +48,15 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 svg { flex: none; }
 
-.layout { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 400px; position: relative; z-index: 1; }
+.layout { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 400px; position: relative; z-index: 1; transition: grid-template-columns .25s ease; }
+html.panel-off .layout { grid-template-columns: minmax(0, 1fr) 0px; }
+html.panel-off .panel { opacity: 0; transform: translateX(40px); pointer-events: none; visibility: hidden; }
+/* account and the panel button stay in the top right, panel open or not */
+.topr { position: fixed; top: 38px; right: 44px; z-index: 40; display: flex; align-items: center; gap: 8px; }
+.ptog { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ptog:hover { color: var(--text); background: var(--surface-2); }
+.ptog svg { transition: transform .25s; }
+html.panel-off .ptog svg { transform: scaleX(-1); }
 @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .panel { height: auto !important; position: static !important; } }
 
 /* left side */
@@ -59,10 +68,11 @@ svg { flex: none; }
 .search input { width: 100%; padding: 13px 18px 13px 48px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
 .search input:focus { border-color: var(--accent); }
 .search svg { position: absolute; left: 19px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
-.apps { display: flex; flex-wrap: wrap; gap: 18px; margin: 30px 0 auto; }
+.apps { margin: 30px 0 auto; }
+.row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; min-height: 40px; }
 .ap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 74px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border: 0; background: none; padding: 0; }
 .ap .sq { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--tile); border: 1px solid var(--border); color: var(--tile-ink); box-shadow: var(--shadow); transition: transform .15s; }
-.ap .sq img { width: 26px; height: 26px; border-radius: 5px; }
+.ap .sq img { width: 26px; height: 26px; border-radius: 5px; pointer-events: none; }
 .ap:hover .sq { transform: translateY(-2px); }
 .ap:hover { color: var(--text); }
 .ap .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -72,11 +82,28 @@ svg { flex: none; }
 .ap .ed { position: absolute; top: -6px; right: -2px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
 .ap .ed:hover { color: var(--text); }
+.ap.dragging { opacity: .3; }
+.drop { width: 3px; height: 64px; border-radius: 2px; background: var(--accent); margin: 0 -10px; flex: none; }
+.row.over { outline: 1.5px dashed var(--accent); outline-offset: 8px; border-radius: 12px; }
+/* bookmark folders, below the favorites */
+.sep { height: 1px; background: var(--border); margin: 26px 0 22px; width: min(640px, 100%); }
+.folders { display: flex; flex-wrap: wrap; gap: 26px 44px; align-items: flex-start; }
+.fold .fh { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
+.fold:hover .fh button, .fold .fh button:focus { opacity: 1; }
+.fold .fh button:hover { color: var(--text); background: var(--border); }
+.fold .row { gap: 14px; }
+.fold .ap { width: 60px; font-size: 12px; gap: 7px; }
+.fold .ap .sq { width: 52px; height: 52px; border-radius: 15px; }
+.fold .ap .sq img { width: 22px; height: 22px; }
+.fold .drop { height: 52px; margin: 0 -8px; }
+.newf { display: inline-flex; align-items: center; gap: 6px; align-self: center; border: 1px dashed var(--border); background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.newf:hover { color: var(--text); border-color: var(--accent); }
 
 /* right panel */
-.panel { margin: 20px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px 24px 20px;
+.panel { transition: opacity .2s, transform .25s; margin: 20px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px 24px 20px;
   display: flex; flex-direction: column; height: calc(100vh - 40px); position: sticky; top: 20px; }
-.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 58px; }   /* room for the account button above */
 .ph h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
 .k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); margin: 20px 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -123,7 +150,9 @@ svg { flex: none; }
 html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
 html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 60%); pointer-events: none; }
 html.has-bg .main { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
-html.has-bg .ws-name, html.has-bg .hello, html.has-bg .ap { color: rgba(255,255,255,.92); }
+html.has-bg .ws-name, html.has-bg .hello, html.has-bg .ap, html.has-bg .fold .fh, html.has-bg .fold .fh button, html.has-bg .newf { color: rgba(255,255,255,.92); }
+html.has-bg .sep { background: rgba(255,255,255,.22); }
+html.has-bg .newf { border-color: rgba(255,255,255,.35); }
 html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
 html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
 html.has-bg .ap:not(.fin):not(.study) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
@@ -136,6 +165,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
 .dlg .box { background: var(--surface); color: var(--text); border-radius: 18px; padding: 22px 24px; width: min(420px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
 .dlg h3 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0 0 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
+.field select { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; font: inherit; font-size: 15px; }
 .field input { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; font-size: 15px; }
 .field input:focus { border-color: var(--accent); }
 .row-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
@@ -145,6 +175,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
 </style>
 </head>
 <body>
+<div class="topr"><button class="ptog" type="button" id="ptog" title="Hide side panel" aria-label="Hide side panel" aria-controls="panel" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/><path d="m9 10 2 2-2 2"/></svg></button><div id="acct"></div></div>
 <div class="layout">
   <main class="main">
     <div class="ws-name" id="title">My Workspace</div>
@@ -157,8 +188,8 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     <nav class="apps" id="apps" aria-label="Pages and links"></nav>
   </main>
 
-  <aside class="panel">
-    <div class="ph"><h2 id="pdate"></h2><div id="acct"></div></div>
+  <aside class="panel" id="panel">
+    <div class="ph"><h2 id="pdate"></h2></div>
     <div class="scroll">
       <div class="k">Due soon <a href="study.html" id="dlAll" hidden>See all</a></div>
       <div id="dl"></div>
@@ -175,8 +206,18 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   <form class="box" id="dlgForm">
     <h3 id="dlgT">Add a link</h3>
     <label class="field">Name<input id="lkName" maxlength="40" placeholder="e.g. Gmail" required></label>
-    <label class="field">Web address<input id="lkUrl" maxlength="500" placeholder="e.g. mail.google.com" required></label>
+    <label class="field" id="lkUrlF">Web address<input id="lkUrl" maxlength="500" placeholder="e.g. mail.google.com" required></label>
+    <label class="field">Put it in<select id="lkFold"></select></label>
     <div class="row-end"><button type="button" class="btn danger" id="dlgDel" hidden>Remove</button><button type="button" class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">Add</button></div>
+  </form>
+</div>
+
+<!-- new / rename folder -->
+<div class="dlg" id="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdlgT">
+  <form class="box" id="fdlgForm">
+    <h3 id="fdlgT">New folder</h3>
+    <label class="field">Folder name<input id="fdName" maxlength="30" placeholder="e.g. School" required></label>
+    <div class="row-end"><button type="button" class="btn danger" id="fdDel" hidden>Remove folder</button><button type="button" class="btn" id="fdCancel">Cancel</button><button class="btn primary" id="fdOk">Create</button></div>
   </form>
 </div>
 
@@ -194,6 +235,10 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     { id: "canvas", name: "Canvas", url: "https://canvas.instructure.com/", icon: "canvas" }
   ];
   var ICON_MATCH = { cal: /calendar/i, canvas: /canvas|instructure/i };
+  var BUILTIN = [
+    { id: "fin", name: "Finances", url: "index.html#home", icon: "budget", cls: "fin", builtin: true, f: "fav" },
+    { id: "study", name: "Study Plan", url: "study.html", icon: "study", cls: "study", builtin: true, f: "fav" }
+  ];
   function load() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -207,7 +252,11 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
       }).map(function (l) { return Object.assign({}, l); });
       links = add.concat(links);
     }
-    return { v2: true, links: links, todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : [] };
+    // Finances and Study Plan are bookmarks too, so they can be moved; they can't be removed
+    BUILTIN.slice().reverse().forEach(function (b) { if (!links.some(function (l) { return l.id === b.id; })) links.unshift(Object.assign({}, b)); });
+    var folders = Array.isArray(s.folders) ? s.folders.filter(function (f) { return f && f.id && f.name; }) : [];
+    links.forEach(function (l) { if (l.f !== "fav" && !folders.some(function (f) { return f.id === l.f; })) l.f = "fav"; delete l.group; });
+    return { v2: true, links: links, folders: folders, todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : [] };
   }
   var st = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -220,6 +269,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     canvas: ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'),
     link: ic('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
     plus: ic('<path d="M12 5v14M5 12h14"/>'),
+    folder: ic('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', 15),
     pen: ic('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 12),
     check: ic('<path d="m5 12 5 5L20 7"/>', 12)
   };
@@ -250,25 +300,80 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   }
   window.wsBgChanged = applyBg;
 
-  // ---------- icons: Finances, Study Plan, your links, Add ----------
+  // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
+  function tile(l) {
+    var h = host(l.url), art = I[l.icon] || (h && !l.builtin ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
+    return '<a class="ap ' + (l.cls || "") + '" href="' + esc(l.url) + '" target="_blank" rel="noopener" draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
+      '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
+  }
+  function inF(f) { return st.links.filter(function (l) { return l.f === f; }); }
+  function addTile(f, label) { return '<button class="ap add" type="button" data-add="' + esc(f) + '"><span class="sq">' + I.plus + '</span><span class="nm">' + label + '</span></button>'; }
   function renderApps() {
-    var links = st.links.map(function (l) {
-      var h = host(l.url), art = I[l.icon] || (h ? '<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
-      return '<a class="ap" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
-        '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
-    }).join("");
     $("apps").innerHTML =
-      '<a class="ap fin" href="index.html#home" target="_blank"><span class="sq">' + I.budget + '</span><span class="nm">Finances</span></a>' +
-      '<a class="ap study" href="study.html" target="_blank"><span class="sq">' + I.study + '</span><span class="nm">Study Plan</span></a>' +
-      links +
-      '<button class="ap add" type="button" id="addLink"><span class="sq">' + I.plus + '</span><span class="nm">Add</span></button>';
+      '<div class="row" data-f="fav">' + inF("fav").map(tile).join("") + addTile("fav", "Add") + '</div>' +
+      '<div class="sep"></div>' +
+      '<div class="folders">' + st.folders.map(function (f) {
+        return '<div class="fold"><div class="fh"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button></div>' +
+          '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + addTile(f.id, "Add") + '</div></div>';
+      }).join("") + '<button class="newf" type="button" id="newFolder">' + I.folder + 'New folder</button></div>';
     $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { im.outerHTML = I.link; }; });
   }
   $("apps").addEventListener("click", function (e) {
     var b = e.target.closest("[data-edit]");
     if (b) { e.preventDefault(); openDlg(b.dataset.edit); return; }
-    if (e.target.closest("#addLink")) openDlg(null);
+    var a = e.target.closest("[data-add]");
+    if (a) { openDlg(null, a.dataset.add); return; }
+    var fe = e.target.closest("[data-fedit]");
+    if (fe) { openFolder(fe.dataset.fedit); return; }
+    if (e.target.closest("#newFolder")) openFolder(null);
   });
+
+  var dragId = null, marker = document.createElement("span"); marker.className = "drop";
+  function clearDrag() {
+    if (marker.parentNode) marker.parentNode.removeChild(marker);
+    $("apps").querySelectorAll(".dragging, .over").forEach(function (x) { x.classList.remove("dragging", "over"); });
+  }
+  $("apps").addEventListener("dragstart", function (e) {
+    var t = e.target.closest && e.target.closest(".ap[data-id]"); if (!t) return;
+    dragId = t.dataset.id;
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", t.href); } catch (x) {}
+    setTimeout(function () { t.classList.add("dragging"); }, 0);
+  });
+  $("apps").addEventListener("dragover", function (e) {
+    var row = dragId && e.target.closest(".row"); if (!row) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = "move";
+    $("apps").querySelectorAll(".row.over").forEach(function (r) { if (r !== row) r.classList.remove("over"); });
+    row.classList.add("over");
+    // the marker goes before the first icon that sits after the pointer
+    var before = null;
+    row.querySelectorAll(".ap").forEach(function (el) {
+      if (before) return;
+      var r = el.getBoundingClientRect();
+      if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) before = el;
+    });
+    before = before || row.querySelector(".ap.add");
+    if (marker.parentNode !== row || marker.nextSibling !== before) row.insertBefore(marker, before);
+  });
+  $("apps").addEventListener("drop", function (e) {
+    var row = dragId && e.target.closest(".row"); if (!row) return;
+    e.preventDefault();
+    var item = st.links.filter(function (l) { return l.id === dragId; })[0];
+    var next = marker.parentNode === row ? marker.nextElementSibling : null;   // the icon the dragged one lands in front of
+    if (item) {
+      var nextId = next && next.dataset.id || null;
+      if (nextId !== item.id) {
+        st.links = st.links.filter(function (l) { return l !== item; });
+        item.f = row.dataset.f;
+        var at = nextId ? st.links.findIndex(function (l) { return l.id === nextId; }) : -1;
+        if (at < 0) { var last = -1; st.links.forEach(function (l, i) { if (l.f === item.f) last = i; }); at = last + 1; }
+        st.links.splice(at, 0, item);
+        save();
+      }
+    }
+    dragId = null; clearDrag(); renderApps();
+  });
+  $("apps").addEventListener("dragend", function () { dragId = null; clearDrag(); });
 
   // ---------- due soon (due dates, exams, projects from the study plan) ----------
   function renderDl() {
@@ -330,31 +435,82 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
 
   // ---------- add / edit a link ----------
   var editing = null;
-  function openDlg(id) {
+  function openDlg(id, folder) {
     editing = id ? st.links.filter(function (l) { return l.id === id; })[0] || null : null;
-    $("dlgT").textContent = editing ? "Edit link" : "Add a link";
+    var f = editing ? editing.f : folder || "fav";
+    $("dlgT").textContent = editing ? "Edit bookmark" : "Add a bookmark";
     $("dlgOk").textContent = editing ? "Save" : "Add";
-    $("dlgDel").hidden = !editing;
+    $("dlgDel").hidden = !editing || !!editing.builtin;
+    $("lkUrlF").hidden = !!(editing && editing.builtin); $("lkUrl").required = !(editing && editing.builtin);
+    $("lkFold").innerHTML = '<option value="fav">Favorites</option>' + st.folders.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join("");
+    $("lkFold").value = f;
     $("lkName").value = editing ? editing.name : ""; $("lkUrl").value = editing ? editing.url : "";
     $("dlg").classList.add("open"); $("lkName").focus();
   }
   function closeDlg() { $("dlg").classList.remove("open"); editing = null; }
   $("dlgCancel").addEventListener("click", closeDlg);
   $("dlgDel").addEventListener("click", function () {
-    if (editing) { var id = editing.id; st.links = st.links.filter(function (l) { return l.id !== id; }); save(); renderApps(); }
+    if (editing && !editing.builtin) { var id = editing.id; st.links = st.links.filter(function (l) { return l.id !== id; }); save(); renderApps(); }
     closeDlg();
   });
   $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) closeDlg(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("dlg").classList.contains("open")) closeDlg(); });
   $("dlgForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var url = $("lkUrl").value.trim(), name = $("lkName").value.trim().slice(0, 40);
+    var url = $("lkUrl").value.trim(), name = $("lkName").value.trim().slice(0, 40), f = $("lkFold").value || "fav";
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
     if (editing) {
-      if (editing.icon && !(ICON_MATCH[editing.icon] && ICON_MATCH[editing.icon].test(url))) delete editing.icon;   // a different site gets its own icon
-      editing.name = name; editing.url = url;
-    } else st.links.push({ id: uid(), name: name, url: url });
+      if (!editing.builtin) {
+        if (editing.icon && !(ICON_MATCH[editing.icon] && ICON_MATCH[editing.icon].test(url))) delete editing.icon;   // a different site gets its own icon
+        editing.url = url;
+      }
+      editing.name = name;
+      if (editing.f !== f) { st.links = st.links.filter(function (l) { return l !== editing; }); editing.f = f; st.links.push(editing); }   // moved: goes to the end of that row
+    } else st.links.push({ id: uid(), name: name, url: url, f: f });
     save(); renderApps(); closeDlg();
+  });
+
+  // ---------- new / rename / remove a folder ----------
+  var fEditing = null;
+  function openFolder(id) {
+    fEditing = id ? st.folders.filter(function (f) { return f.id === id; })[0] || null : null;
+    $("fdlgT").textContent = fEditing ? "Edit folder" : "New folder";
+    $("fdOk").textContent = fEditing ? "Save" : "Create";
+    $("fdDel").hidden = !fEditing;
+    $("fdName").value = fEditing ? fEditing.name : "";
+    $("fdlg").classList.add("open"); $("fdName").focus();
+  }
+  function closeFolder() { $("fdlg").classList.remove("open"); fEditing = null; }
+  $("fdCancel").addEventListener("click", closeFolder);
+  $("fdlg").addEventListener("click", function (e) { if (e.target === $("fdlg")) closeFolder(); });
+  $("fdDel").addEventListener("click", function () {   // its bookmarks move back to Favorites
+    if (fEditing) {
+      var id = fEditing.id, n = inF(id).length;
+      if (n && !confirm("Remove the folder “" + fEditing.name + "”? Its " + n + " bookmark" + (n > 1 ? "s" : "") + " will move to Favorites.")) return;
+      st.links.forEach(function (l) { if (l.f === id) l.f = "fav"; });
+      st.folders = st.folders.filter(function (f) { return f.id !== id; });
+      save(); renderApps();
+    }
+    closeFolder();
+  });
+  $("fdlgForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("fdName").value.trim().slice(0, 30); if (!name) return;
+    if (fEditing) fEditing.name = name; else st.folders.push({ id: "f" + uid(), name: name });
+    save(); renderApps(); closeFolder();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if ($("dlg").classList.contains("open")) closeDlg(); if ($("fdlg").classList.contains("open")) closeFolder(); } });
+
+  // ---------- hide / show the side panel ----------
+  var PANEL = "my-workspace-panel";
+  function showPanel(on) {
+    document.documentElement.classList.toggle("panel-off", !on);
+    var b = $("ptog"), t = on ? "Hide side panel" : "Show side panel";
+    b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(on));
+  }
+  showPanel((function () { try { return localStorage.getItem(PANEL) !== "off"; } catch (e) { return true; } })());
+  $("ptog").addEventListener("click", function () {
+    var on = document.documentElement.classList.contains("panel-off");
+    showPanel(on); try { localStorage.setItem(PANEL, on ? "on" : "off"); } catch (e) {}
   });
 
   // ---------- go ----------
