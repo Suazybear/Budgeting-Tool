@@ -53,7 +53,7 @@ svg { flex: none; }
 /* left side */
 .main { padding: 40px 60px; display: flex; flex-direction: column; min-height: 100vh; }
 .ws-name { font-size: 14px; color: var(--text-2); }
-.clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; padding-top: 40px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .hello { font-size: 22px; margin-top: 12px; color: var(--text-2); }
 .search { margin-top: 28px; width: min(540px, 100%); position: relative; }
 .search input { width: 100%; padding: 13px 18px 13px 48px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
@@ -72,24 +72,6 @@ svg { flex: none; }
 .ap .ed { position: absolute; top: -6px; right: -2px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
 .ap .ed:hover { color: var(--text); }
-
-/* today on your Google Calendar */
-.cal { margin-top: 64px; width: min(640px, 100%); }
-.cal .k { margin: 0 0 10px; font-size: 12px; }
-.ev { display: flex; align-items: baseline; gap: 18px; padding: 9px 0; font-size: 21px; }
-.ev .tm { width: 172px; flex: none; font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ev .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.ev:hover .tt { color: var(--accent); }
-.ev.past { opacity: .45; }
-.ev.now .tm { color: var(--accent); font-weight: 600; }
-.ev.now .tt::after { content: "Now"; margin-left: 10px; vertical-align: 3px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
-.cal .more { font-size: 14px; color: var(--text-2); padding-top: 2px; }
-.cal .note { font-size: 16px; color: var(--text-2); }
-.cal .conn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer; }
-.cal .conn:hover { border-color: var(--accent); }
-html.has-bg .cal .k, html.has-bg .ev .tm, html.has-bg .cal .note, html.has-bg .cal .more { color: rgba(255,255,255,.8); }
-html.has-bg .ev.now .tm, html.has-bg .ev.now .tt::after { color: #f0d6ad; }
-html.has-bg .cal .conn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; text-shadow: none; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 
 /* right panel */
 .panel { margin: 20px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px 24px 20px;
@@ -166,7 +148,6 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
 <div class="layout">
   <main class="main">
     <div class="ws-name" id="title">My Workspace</div>
-    <section class="cal" id="cal" aria-label="Today on your calendar"></section>
     <div class="clock" id="clock"></div>
     <div class="hello" id="hello"></div>
     <form class="search" action="https://www.google.com/search" method="get" role="search">
@@ -259,7 +240,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     $("hello").textContent = n ? hi + ", " + n : hi;
     $("clock").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, "");
     $("pdate").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-    var day = iso(d); if (day !== lastDay) { if (lastDay) { renderDl(); renderMoney(); loadCal(); } lastDay = day; }
+    var day = iso(d); if (day !== lastDay) { if (lastDay) { renderDl(); renderMoney(); } lastDay = day; }
   }
   var BG = "my-workspace-bg";
   function applyBg() {
@@ -376,68 +357,17 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     save(); renderApps(); closeDlg();
   });
 
-  // ---------- today on your Google Calendar (read-only) ----------
-  var CAL = "my-workspace-gcal", calEvents = null, calErr = "", calTimer = null;
-  function calPass() { try { var c = JSON.parse(localStorage.getItem(CAL) || "null"); return c && c.token && c.exp > Date.now() ? c.token : null; } catch (e) { return null; } }
-  function hm(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
-  function loadCal() {
-    var t = calPass(); clearTimeout(calTimer);
-    if (!t) { calEvents = null; renderCal(); return; }
-    var a = new Date(); a.setHours(0, 0, 0, 0); var z = new Date(a); z.setDate(z.getDate() + 1);
-    var q = "timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(z.toISOString()) + "&singleEvents=true&orderBy=startTime&maxResults=50";
-    fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?" + q, { headers: { Authorization: "Bearer " + t } })
-      .then(function (r) {
-        if (r.status === 401) { try { localStorage.removeItem(CAL); } catch (e) {} throw new Error("expired"); }
-        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || ("Google Calendar error " + r.status)); });
-        return r.json();
-      })
-      .then(function (j) { calErr = ""; calEvents = (j.items || []).filter(function (e) { return e.status !== "cancelled"; }); renderCal(); calTimer = setTimeout(loadCal, 5 * 60 * 1000); })
-      .catch(function (e) { calEvents = null; calErr = e.message === "expired" ? "" : e.message; renderCal(); });
-  }
-  function renderCal() {
-    var el = $("cal"), head = '<div class="k">Today</div>';
-    if (!calPass()) {
-      var was = (function () { try { return !!localStorage.getItem("my-workspace-gcal-on"); } catch (e) { return false; } })();
-      el.innerHTML = head + (calErr ? '<div class="note" style="margin-bottom:8px">' + esc(calErr) + '</div>' : "") +
-        '<button class="conn" type="button" id="calConn">' + I.cal.replace(/width="24" height="24"/, 'width="16" height="16"') + (was ? "Reconnect Google Calendar" : "Show today’s Google Calendar") + '</button>';
-      return;
-    }
-    if (!calEvents) { el.innerHTML = head + (calErr ? '<div class="note">' + esc(calErr) + '</div>' : '<div class="note">Loading…</div>'); return; }
-    var now = Date.now(), MAX = 6;
-    var rows = calEvents.map(function (e) {
-      var allDay = !e.start.dateTime, s = allDay ? null : new Date(e.start.dateTime), f = allDay ? null : new Date(e.end.dateTime);
-      var cls = allDay ? "" : f < now ? "past" : s <= now ? "now" : "";
-      return { cls: cls, allDay: allDay, html: '<a class="ev ' + cls + '" href="' + esc(e.htmlLink || "https://calendar.google.com/") + '" target="_blank" rel="noopener"><span class="tm">' + (allDay ? "All day" : hm(s) + " – " + hm(f)) + '</span><span class="tt">' + esc(e.summary || "(No title)") + '</span></a>' };
-    });
-    // show what's still ahead first; past events only if there's room
-    var day = rows.filter(function (r) { return r.allDay; }), timed = rows.filter(function (r) { return !r.allDay; });
-    var ahead = timed.filter(function (r) { return r.cls !== "past"; }), past = timed.filter(function (r) { return r.cls === "past"; });
-    var room = Math.max(0, MAX - day.length);
-    var show = day.slice(0, MAX).concat(past.slice(Math.max(0, past.length - Math.max(0, room - ahead.length))), ahead.slice(0, room));
-    el.innerHTML = head + (rows.length ? show.map(function (r) { return r.html; }).join("") + (rows.length > show.length ? '<div class="more">+ ' + (rows.length - show.length) + ' more</div>' : "")
-      : '<div class="note">Nothing on your calendar today.</div>');
-  }
-  $("cal").addEventListener("click", function (e) {
-    if (!e.target.closest("#calConn")) return;
-    if (!window.wsAccount || !window.wsAccount.connectCalendar) return;
-    calErr = "";
-    window.wsAccount.connectCalendar().then(function (t) { if (t) { try { localStorage.setItem("my-workspace-gcal-on", "1"); } catch (e) {} loadCal(); } })
-      .catch(function (e) { calErr = "Couldn’t connect: " + (e && e.message || e); renderCal(); });
-  });
-  window.wsCalChanged = loadCal;
-  setInterval(function () { if (calEvents) renderCal(); else if (!calPass() && $("cal").querySelector(".ev")) renderCal(); }, 60000);   // keep "Now" current
-
   // ---------- go ----------
   if (location.hash === "#study") location.replace("study.html");   // old bookmark
+  try { localStorage.removeItem("my-workspace-gcal"); localStorage.removeItem("my-workspace-gcal-on"); } catch (e) {}   // the calendar connection was removed
   window.addEventListener("storage", function (e) {   // another tab changed something
     if (e.key === BG) return applyBg();
-    if (e.key === CAL) return loadCal();
     if (e.key === "personal-budget-v1") showTitle();
     st = load(); renderApps(); renderDl(); renderTodo(); renderMoney();
   });
-  window.addEventListener("focus", function () { renderDl(); renderMoney(); if (!calPass() && calEvents) loadCal(); });
+  window.addEventListener("focus", function () { renderDl(); renderMoney(); });
   applyBg(); showTitle(); setInterval(tick, 15000);
-  save(); renderApps(); renderDl(); renderTodo(); renderMoney(); loadCal();
+  save(); renderApps(); renderDl(); renderTodo(); renderMoney();
 })();
 </script>
 </body>

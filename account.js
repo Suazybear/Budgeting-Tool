@@ -106,15 +106,7 @@
     showName();
   }
   function setUser(u) {
-    if (!u || (curUser && curUser.email !== u.email)) { try { localStorage.removeItem(CAL); } catch (e) {} }   // signed out or switched account: forget the calendar pass
     curUser = u; showUser();
-    if (window.wsCalChanged) window.wsCalChanged();
-  }
-  // Google Calendar (read-only), for the workspace's "Today" list. Google gives the page a pass that lasts about an hour.
-  var CAL = "my-workspace-gcal", CAL_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
-  function connectCalendar() {
-    if (!auth.connectCal) return Promise.reject(new Error(window.FIREBASE_CONFIG ? "Sign-in is still loading. Try again in a moment." : "Sign-in isn't set up yet."));
-    return auth.connectCal();
   }
   function showUser() {
     var u = curUser, em = document.getElementById("wssEmail");
@@ -194,7 +186,7 @@
     showUser(); showBg(); applyTheme();
     document.getElementById("wss").hidden = false;
   }
-  window.wsAccount = { openSettings: openSettings, setUser: setUser, connectCalendar: connectCalendar };
+  window.wsAccount = { openSettings: openSettings, setUser: setUser };
 
   function mount() {
     var host = document.getElementById("acct");
@@ -219,7 +211,7 @@
     document.getElementById("wsaSet").addEventListener("click", function () { open(false); openSettings(); });
     document.getElementById("wsaIn").addEventListener("click", function () { open(false); signIn(); });
     document.getElementById("wsaOut").addEventListener("click", function () { open(false); signOut(); });
-    showName(); showUser();   // not signed in until sign-in says otherwise
+    showName(); setUser(null);
     startAuth();
   }
 
@@ -236,21 +228,6 @@
         });
       };
       auth.signOut = function () { A.signOut(a); };
-      auth.connectCal = function () {   // same Google account as your sign-in; asks once for permission to read your calendar
-        var p = new A.GoogleAuthProvider(); p.addScope(CAL_SCOPE);
-        if (a.currentUser && a.currentUser.email) p.setCustomParameters({ login_hint: a.currentUser.email });
-        return (a.currentUser ? A.reauthenticateWithPopup(a.currentUser, p) : A.signInWithPopup(a, p)).then(function (r) {
-          var c = A.GoogleAuthProvider.credentialFromResult(r), t = c && c.accessToken;
-          if (!t) throw new Error("Google didn't share your calendar.");
-          try { localStorage.setItem(CAL, JSON.stringify({ token: t, exp: Date.now() + 55 * 60 * 1000 })); } catch (e) {}
-          if (window.wsCalChanged) window.wsCalChanged();
-          return t;
-        }).catch(function (e) {
-          if (e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request")) return null;
-          if (e && e.code === "auth/user-mismatch") throw new Error("Pick the same Google account you're signed in with.");
-          throw e;
-        });
-      };
       A.onAuthStateChanged(a, function (u) { setUser(u ? { email: u.email || u.displayName || "Google account" } : null); });
     }).catch(function (e) { console.warn("Sign-in unavailable:", e); });
   }
