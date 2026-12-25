@@ -83,12 +83,11 @@
   function signOut() { if (hooks().signOut) hooks().signOut(); else if (auth.signOut) auth.signOut(); }
 
   function showName() {
-    var n = "";
-    try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); n = (b && b.user && b.user.name || "").trim(); } catch (e) {}
-    n = readName();
+    var n = readName();
     var av = document.getElementById("wsaAv"), nm = document.getElementById("wsaName");
     if (av) av.textContent = n ? n.charAt(0).toUpperCase() : "?";
     if (nm) nm.textContent = n || "My account";
+    if (window.wsNameChanged) window.wsNameChanged(n);
   }
   function readName() {
     try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); return (b && b.user && b.user.name || "").trim(); } catch (e) { return ""; }
