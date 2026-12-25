@@ -15,7 +15,8 @@
   --page: #ebe5db; --surface: #f7f4ef; --surface-2: #efe9e0; --border: rgba(27,24,20,0.09);
   --text: #1b1814; --text-2: #7d7264; --accent: #8f6c45; --accent-soft: rgba(168,131,90,0.13);
   --btn: #1b1814; --btn-ink: #f7f4ef; --glow: rgba(255,250,240,0.7); --input-bg: #fffdf9; --bad: #b3261e;
-  --exam: #b3261e; --project: #6a4fa3;
+  --tile: #f7f4ef; --tile-ink: #8f6c45; --fin: #a8835a; --fin-ink: #fffaf2; --study: #2b2620; --study-ink: #f7f1e8;
+  --panel: #f7f4ef; --line: rgba(27,24,20,0.08); --exam: #b3261e;
   --shadow: 0 1px 2px rgba(60,45,30,0.05), 0 14px 36px rgba(60,45,30,0.07);
   --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
 }
@@ -24,149 +25,158 @@
     color-scheme: dark;
     --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
     --text: #efe8dd; --text-2: #9e9284; --accent: #c8a97a; --accent-soft: rgba(200,169,122,0.13);
-    --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e; --input-bg: #151210; --bad: #e5806f;
-    --exam: #ef8a7a; --project: #b6a1e6; --shadow: none;
+    --btn: #efe8dd; --btn-ink: #141110; --glow: rgba(200,169,122,0.10); --input-bg: #151210; --bad: #e5806f;
+    --tile: #1c1815; --tile-ink: #c8a97a; --fin: #c8a97a; --fin-ink: #1b1814; --study: #2b2620; --study-ink: #f1ebe2;
+    --panel: #1c1815; --line: rgba(239,232,221,0.07); --exam: #ef8a7a; --shadow: none;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #141110; --surface: #1c1815; --surface-2: #25201c; --border: rgba(239,232,221,0.09);
   --text: #efe8dd; --text-2: #9e9284; --accent: #c8a97a; --accent-soft: rgba(200,169,122,0.13);
-  --btn: #efe8dd; --btn-ink: #141110; --glow: #2b241e; --input-bg: #151210; --bad: #e5806f;
-  --exam: #ef8a7a; --project: #b6a1e6; --shadow: none;
+  --btn: #efe8dd; --btn-ink: #141110; --glow: rgba(200,169,122,0.10); --input-bg: #151210; --bad: #e5806f;
+  --tile: #1c1815; --tile-ink: #c8a97a; --fin: #c8a97a; --fin-ink: #1b1814; --study: #2b2620; --study-ink: #f1ebe2;
+  --panel: #1c1815; --line: rgba(239,232,221,0.07); --exam: #ef8a7a; --shadow: none;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
-body { background: radial-gradient(120% 70% at 12% 0%, var(--glow), transparent 60%) fixed, var(--page); color: var(--text);
+body { background: radial-gradient(70% 70% at 15% 85%, var(--glow), transparent 60%) fixed, var(--page); color: var(--text);
   font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 svg { flex: none; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 22px 16px 80px; position: relative; z-index: 1; }
 
-/* background picture (chosen in Settings) */
-html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
-html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.34), rgba(0,0,0,.1) 45%, rgba(0,0,0,.22)); pointer-events: none; }
-html.has-bg .hero { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.35); }
-html.has-bg .hero .sub { color: rgba(255,255,255,.88); }
+.layout { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 400px; position: relative; z-index: 1; }
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .panel { height: auto !important; position: static !important; } }
 
-/* header */
-.bar { display: flex; justify-content: flex-end; margin-bottom: 26px; }
-.hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.hero .sub { font-size: 13.5px; color: var(--text-2); }
-h1 { font-family: var(--serif); font-weight: 400; font-size: 58px; line-height: 1; letter-spacing: -0.02em; margin: 6px 0 0; }
-.clock { font-family: var(--serif); font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums; }
-.search { margin: 26px 0 26px; position: relative; }
-.search input { width: 100%; padding: 13px 18px 13px 46px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
+/* left side */
+.main { padding: 40px 60px; display: flex; flex-direction: column; min-height: 100vh; }
+.ws-name { font-size: 14px; color: var(--text-2); }
+.clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.hello { font-size: 22px; margin-top: 12px; color: var(--text-2); }
+.search { margin-top: 28px; width: min(540px, 100%); position: relative; }
+.search input { width: 100%; padding: 13px 18px 13px 48px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
 .search input:focus { border-color: var(--accent); }
-.search svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
+.search svg { position: absolute; left: 19px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
+.apps { display: flex; flex-wrap: wrap; gap: 18px; margin: 30px 0 auto; }
+.ap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 74px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border: 0; background: none; padding: 0; }
+.ap .sq { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--tile); border: 1px solid var(--border); color: var(--tile-ink); box-shadow: var(--shadow); transition: transform .15s; }
+.ap .sq img { width: 26px; height: 26px; border-radius: 5px; }
+.ap:hover .sq { transform: translateY(-2px); }
+.ap:hover { color: var(--text); }
+.ap .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap.fin .sq { background: var(--fin); color: var(--fin-ink); border-color: transparent; }
+.ap.study .sq { background: var(--study); color: var(--study-ink); border-color: transparent; }
+.ap.add .sq { border-style: dashed; box-shadow: none; background: transparent; }
+.ap .ed { position: absolute; top: -6px; right: -2px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.ap:hover .ed, .ap .ed:focus { opacity: 1; }
+.ap .ed:hover { color: var(--text); }
 
-/* three cards */
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
-@media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } .grid .card:first-child { grid-column: 1 / -1; } }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 20px 16px; }
-.card h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.card h2 small { font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: var(--text-2); }
-.grp { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin: 14px 0 4px; }
-.grp:first-of-type { margin-top: 0; }
+/* right panel */
+.panel { margin: 20px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px 24px 20px;
+  display: flex; flex-direction: column; height: calc(100vh - 40px); position: sticky; top: 20px; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ph h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+.k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); margin: 20px 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
+.k a, .k button { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 12.5px; color: var(--accent); border: 0; background: none; padding: 0; cursor: pointer; }
+.empty { color: var(--text-2); font-size: 14px; padding: 6px 0; }
+.empty a { color: var(--accent); }
 
-/* pages */
-.pg { display: flex; align-items: center; gap: 12px; padding: 7px 8px; margin: 0 -8px; border-radius: 10px; position: relative; }
-.pg:hover { background: var(--surface-2); }
-.pg .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
-.pg .ic img { width: 18px; height: 18px; border-radius: 3px; }
-.pg .nm { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg .x { opacity: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; padding: 0; }
-.pg:hover .x { opacity: 1; }
-.pg .x:hover { background: var(--border); color: var(--text); }
-.subs { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 0 4px 46px; font-size: 13px; }
-.subs a { color: var(--text-2); }
-.subs a:hover { color: var(--accent); }
-.add { display: flex; align-items: center; gap: 12px; padding: 7px 8px; margin: 2px -8px 0; border-radius: 10px; border: 0; background: none; color: var(--text-2); cursor: pointer; width: calc(100% + 16px); text-align: left; font-size: 14px; }
-.add:hover { background: var(--surface-2); color: var(--text); }
-.add .ic { width: 34px; height: 34px; border-radius: 10px; border: 1.5px dashed var(--border); display: grid; place-items: center; }
-
-/* coming up */
-.dl { display: flex; gap: 12px; align-items: flex-start; padding: 8px; margin: 0 -8px; border-radius: 10px; }
-.dl:hover { background: var(--surface-2); }
-.dl .dt { width: 46px; flex: none; text-align: center; border-radius: 10px; background: var(--surface-2); padding: 4px 0 5px; line-height: 1.1; }
-.dl:hover .dt { background: var(--surface); }
+.dl { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.dl:hover .tt { color: var(--accent); }
+.dl .dt { width: 44px; flex: none; text-align: center; line-height: 1.05; }
+.dl .dt span { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
 .dl .dt b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; }
-.dl .dt span { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
-.dl .dt.soon span { color: var(--accent); }
-.dl .bd { min-width: 0; flex: 1; padding-top: 2px; }
-.dl .tt { font-weight: 500; overflow-wrap: anywhere; }
-.dl .mt { font-size: 12.5px; color: var(--text-2); }
-.dl .ty { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-right: 6px; }
-.ty.exam { color: var(--exam); } .ty.project { color: var(--project); } .ty.due { color: var(--accent); }
-.more { display: block; margin-top: 10px; font-size: 13px; color: var(--accent); }
-.empty { color: var(--text-2); font-size: 14px; padding: 4px 0 6px; }
+.dl .bd { min-width: 0; flex: 1; }
+.dl .tt { display: block; font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
+.dl .mt { font-size: 12px; color: var(--text-2); }
+.dl .mt .exam { color: var(--exam); font-weight: 600; }
 
-/* to do */
-.tform { display: flex; gap: 8px; margin-bottom: 8px; }
-.tform input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); outline: none; font-size: 14px; }
-.tform input:focus { border-color: var(--accent); }
-.tform button { border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-ink); font-weight: 600; font-size: 14px; padding: 0 14px; cursor: pointer; }
 .tl { list-style: none; margin: 0; padding: 0; }
-.tl li { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 -8px; border-radius: 10px; }
-.tl li:hover { background: var(--surface-2); }
-.tl input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex: none; cursor: pointer; }
-.tl .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14.5px; }
+.tl li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.tl .cb { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--text-2); flex: none; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--btn-ink); }
+.tl .cb:hover { border-color: var(--accent); }
+.tl li.done .cb { background: var(--accent); border-color: var(--accent); }
+.tl .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tl li.done .tx { color: var(--text-2); text-decoration: line-through; }
 .tl .x { opacity: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 2px; display: grid; }
 .tl li:hover .x { opacity: 1; }
-.clear { border: 0; background: none; font-size: 13px; color: var(--accent); cursor: pointer; padding: 0; margin-top: 8px; }
+.tform { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.tform .plus { width: 18px; display: grid; place-items: center; color: var(--accent); flex: none; }
+.tform input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 14.5px; padding: 2px 0; }
+.tform input::placeholder { color: var(--accent); opacity: 1; }
+.tform input:focus::placeholder { color: var(--text-2); }
 
-/* add-a-page dialog */
+.money { display: block; margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--surface-2); flex: none; }
+.money:hover { outline: 1px solid var(--border); }
+.money .lb { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.money .v { font-family: var(--serif); font-size: 34px; line-height: 1.1; margin-top: 2px; }
+.money .v.over { color: var(--bad); }
+.money .bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 10px; overflow: hidden; }
+.money .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.money .bar i.over { background: var(--bad); }
+.money .none { font-size: 14px; color: var(--text-2); margin-top: 4px; }
+
+/* background picture (chosen in Settings) */
+html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
+html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 60%); pointer-events: none; }
+html.has-bg .main { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
+html.has-bg .ws-name, html.has-bg .hello, html.has-bg .ap { color: rgba(255,255,255,.92); }
+html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
+html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
+html.has-bg .ap:not(.fin):not(.study) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+html.has-bg .ap.add .sq { background: transparent; }
+html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+
+/* add / edit a link */
 .dlg { position: fixed; inset: 0; background: rgba(20,15,10,.38); display: none; place-items: center; z-index: 60; padding: 16px; }
 .dlg.open { display: grid; }
-.dlg .box { background: var(--surface); border-radius: 18px; padding: 22px 24px; width: min(420px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+.dlg .box { background: var(--surface); color: var(--text); border-radius: 18px; padding: 22px 24px; width: min(420px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
 .dlg h3 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0 0 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
 .field input { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; font-size: 15px; }
 .field input:focus { border-color: var(--accent); }
-.seg { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 2px; margin-bottom: 4px; }
-.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-size: 13px; color: var(--text-2); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .row-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .btn { padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 500; font-size: 14px; }
 .btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.danger { color: var(--bad); margin-right: auto; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="bar"><div id="acct"></div></div>
-  <header class="hero">
-    <div><div class="sub" id="hello"></div><h1 id="title">My Workspace</h1></div>
-    <div style="text-align:right"><div class="clock" id="clock"></div><div class="sub" id="date"></div></div>
-  </header>
-  <form class="search" action="https://www.google.com/search" method="get" role="search">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input type="search" name="q" placeholder="Search Google" aria-label="Search Google" autocomplete="off">
-  </form>
+<div class="layout">
+  <main class="main">
+    <div class="ws-name" id="title">My Workspace</div>
+    <div class="clock" id="clock"></div>
+    <div class="hello" id="hello"></div>
+    <form class="search" action="https://www.google.com/search" method="get" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" placeholder="Search Google" aria-label="Search Google" autocomplete="off">
+    </form>
+    <nav class="apps" id="apps" aria-label="Pages and links"></nav>
+  </main>
 
-  <div class="grid">
-    <section class="card"><h2>Pages</h2><div id="pages"></div></section>
-    <section class="card"><h2>Coming up <small id="dlN"></small></h2><div id="dl"></div></section>
-    <section class="card">
-      <h2>To Do <small id="todoN"></small></h2>
-      <form class="tform" id="todoForm"><input id="todoIn" placeholder="Add a task" maxlength="200" aria-label="Add a task"><button>Add</button></form>
+  <aside class="panel">
+    <div class="ph"><h2 id="pdate"></h2><div id="acct"></div></div>
+    <div class="scroll">
+      <div class="k">Due soon <a href="study.html" id="dlAll" hidden>See all</a></div>
+      <div id="dl"></div>
+      <div class="k">To do <button type="button" id="todoClear" hidden>Clear finished</button></div>
       <ul class="tl" id="todoList"></ul>
-      <button class="clear" id="todoClear" type="button">Clear finished</button>
-    </section>
-  </div>
+      <form class="tform" id="todoForm"><span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><input id="todoIn" placeholder="Add a task" maxlength="200" aria-label="Add a task"></form>
+    </div>
+    <a class="money" href="index.html#budget" id="money"></a>
+  </aside>
 </div>
 
-<!-- add a page -->
+<!-- add / edit a link -->
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <form class="box" id="dlgForm">
-    <h3 id="dlgT">Add a page</h3>
-    <div class="field" style="margin-bottom:6px">Group</div>
-    <div class="seg" id="lkGrp"><button type="button" data-g="fin">Finances</button><button type="button" data-g="school">School</button><button type="button" data-g="links">Links</button></div>
-    <label class="field" style="margin-top:10px">Name<input id="lkName" maxlength="40" placeholder="e.g. Calendar" required></label>
-    <label class="field">Web address<input id="lkUrl" maxlength="500" placeholder="e.g. calendar.google.com" required></label>
-    <div class="row-end"><button type="button" class="btn" id="dlgCancel">Cancel</button><button class="btn primary">Add</button></div>
+    <h3 id="dlgT">Add a link</h3>
+    <label class="field">Name<input id="lkName" maxlength="40" placeholder="e.g. Gmail" required></label>
+    <label class="field">Web address<input id="lkUrl" maxlength="500" placeholder="e.g. mail.google.com" required></label>
+    <div class="row-end"><button type="button" class="btn danger" id="dlgDel" hidden>Remove</button><button type="button" class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">Add</button></div>
   </form>
 </div>
 
@@ -178,39 +188,59 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 58px; line-height: 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function uid() { return Math.random().toString(36).slice(2, 10); }
+  // Calendar and Canvas start as ordinary links, so they can be edited (e.g. your school's Canvas address) or removed
+  var DEFAULT_LINKS = [
+    { id: "cal", name: "Calendar", url: "https://calendar.google.com/", icon: "cal" },
+    { id: "canvas", name: "Canvas", url: "https://canvas.instructure.com/", icon: "canvas" }
+  ];
+  var ICON_MATCH = { cal: /calendar/i, canvas: /canvas|instructure/i };
   function load() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     s = s && typeof s === "object" ? s : {};
-    return {
-      links: Array.isArray(s.links) ? s.links.filter(function (l) { return l && l.url; }) : [],
-      todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : []
-    };
+    var links = Array.isArray(s.links) ? s.links.filter(function (l) { return l && l.url; }) : [];
+    if (!s.v2) {   // first visit to this layout: add Calendar and Canvas, unless you already had them
+      var add = DEFAULT_LINKS.filter(function (d) {
+        var have = links.filter(function (l) { return ICON_MATCH[d.icon].test(l.name + " " + l.url); })[0];
+        if (have) have.icon = d.icon;
+        return !have;
+      }).map(function (l) { return Object.assign({}, l); });
+      links = add.concat(links);
+    }
+    return { v2: true, links: links, todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : [] };
   }
   var st = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-  function ic(d) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  function ic(d, w) { return '<svg width="' + (w || 24) + '" height="' + (w || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
   var I = {
     budget: ic('<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 8h-6a4 4 0 0 0 0 8h6z"/>'),
     study: ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
+    cal: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+    canvas: ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'),
     link: ic('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
-    plus: ic('<path d="M12 5v14M5 12h14"/>')
+    plus: ic('<path d="M12 5v14M5 12h14"/>'),
+    pen: ic('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 12),
+    check: ic('<path d="m5 12 5 5L20 7"/>', 12)
   };
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 
   // ---------- header ----------
   function readName() { try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); return (b && b.user && b.user.name || "").trim(); } catch (e) { return ""; } }
   function showTitle() {
     var n = readName(), t = n ? n + (/s$/i.test(n) ? "’" : "’s") + " Workspace" : "My Workspace";
-    $("title").textContent = t; document.title = t;
+    $("title").textContent = t; document.title = t; tick();
   }
   window.wsNameChanged = showTitle;
+  var lastDay = "";
   function tick() {
-    var d = new Date(), h = d.getHours();
-    $("hello").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    $("clock").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    $("date").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    var d = new Date(), h = d.getHours(), n = readName().split(/\s+/)[0];
+    var hi = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    $("hello").textContent = n ? hi + ", " + n : hi;
+    $("clock").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, "");
+    $("pdate").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+    var day = iso(d); if (day !== lastDay) { if (lastDay) { renderDl(); renderMoney(); } lastDay = day; }
   }
   var BG = "my-workspace-bg";
   function applyBg() {
@@ -220,94 +250,111 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 58px; line-height: 
   }
   window.wsBgChanged = applyBg;
 
-  // ---------- pages, grouped ----------
-  var GROUPS = [["fin", "Finances"], ["school", "School"], ["links", "Links"]];
-  function linkRow(l) {
-    var h = host(l.url);
-    return '<a class="pg" href="' + esc(l.url) + '"><span class="ic">' + (h ? '<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link) + '</span>' +
-      '<span class="nm">' + esc(l.name) + '</span><button class="x" type="button" data-del="' + esc(l.id) + '" title="Remove" aria-label="Remove ' + esc(l.name) + '">' + X + '</button></a>';
+  // ---------- icons: Finances, Study Plan, your links, Add ----------
+  function renderApps() {
+    var links = st.links.map(function (l) {
+      var h = host(l.url), art = I[l.icon] || (h ? '<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
+      return '<a class="ap" href="' + esc(l.url) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
+        '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
+    }).join("");
+    $("apps").innerHTML =
+      '<a class="ap fin" href="index.html#home"><span class="sq">' + I.budget + '</span><span class="nm">Finances</span></a>' +
+      '<a class="ap study" href="study.html"><span class="sq">' + I.study + '</span><span class="nm">Study Plan</span></a>' +
+      links +
+      '<button class="ap add" type="button" id="addLink"><span class="sq">' + I.plus + '</span><span class="nm">Add</span></button>';
+    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { im.outerHTML = I.link; }; });
   }
-  function renderPages() {
-    var mine = function (g) { return st.links.filter(function (l) { return (l.group || "links") === g; }).map(linkRow).join(""); };
-    $("pages").innerHTML =
-      '<div class="grp">Finances</div>' +
-      '<a class="pg" href="index.html#home"><span class="ic">' + I.budget + '</span><span class="nm">Personal Budget</span></a>' +
-      '<div class="subs"><a href="index.html#year">Yearly Outline</a><a href="index.html#budget">Monthly Budgeting</a><a href="index.html#savings">Savings</a></div>' +
-      mine("fin") +
-      '<div class="grp">School</div>' +
-      '<a class="pg" href="study.html"><span class="ic">' + I.study + '</span><span class="nm">Weekly Study Plan</span></a>' +
-      mine("school") +
-      (mine("links") ? '<div class="grp">Links</div>' + mine("links") : "") +
-      '<button class="add" type="button" id="addPage"><span class="ic">' + I.plus + '</span>Add a page</button>';
-    $("pages").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { im.outerHTML = I.link; }; });
-  }
-  $("pages").addEventListener("click", function (e) {
-    var d = e.target.closest("[data-del]");
-    if (d) { e.preventDefault(); st.links = st.links.filter(function (l) { return l.id !== d.dataset.del; }); save(); renderPages(); return; }
-    if (e.target.closest("#addPage")) openDlg();
+  $("apps").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-edit]");
+    if (b) { e.preventDefault(); openDlg(b.dataset.edit); return; }
+    if (e.target.closest("#addLink")) openDlg(null);
   });
 
-  // ---------- coming up (due dates, exams, projects from the study plan) ----------
-  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  // ---------- due soon (due dates, exams, projects from the study plan) ----------
   function renderDl() {
     var p = null; try { p = JSON.parse(localStorage.getItem("study-planner-v1") || "null"); } catch (e) {}
     var today = iso(new Date()), cls = {}, list = [];
     if (p && Array.isArray(p.entries)) {
       (p.classes || []).forEach(function (c) { cls[c.id] = c.name; });
-      list = p.entries.filter(function (e) { return !e.done && e.date >= today && (e.type === "due" || e.type === "exam" || e.type === "project"); })
+      list = p.entries.filter(function (e) { return e && !e.done && e.date >= today && (e.type === "due" || e.type === "exam" || e.type === "project"); })
         .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.type === "exam" ? -1 : 1); });
     }
     var TYPE = { due: "Due", exam: "Exam", project: "Project" };
     var show = list.slice(0, 5);
-    $("dlN").textContent = list.length ? list.length + " ahead" : "";
+    $("dlAll").hidden = list.length <= show.length;
+    $("dlAll").textContent = "See all " + list.length;
     $("dl").innerHTML = show.length ? show.map(function (e) {
       var dt = new Date(e.date + "T00:00"), days = Math.round((dt - new Date(today + "T00:00")) / 864e5);
-      var top = days === 0 ? "Today" : days === 1 ? "Tmrw" : dt.toLocaleDateString("en-US", { weekday: "short" });
-      return '<a class="dl" href="study.html"><span class="dt' + (days <= 2 ? " soon" : "") + '"><span>' + top + '</span><b>' + dt.getDate() + '</b></span>' +
-        '<span class="bd"><span class="tt">' + esc(e.text) + '</span><span class="mt" style="display:block"><span class="ty ' + e.type + '">' + TYPE[e.type] + '</span>' + esc(cls[e.classId] || "") + (days > 6 ? " · " + dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "") + '</span></span></a>';
-    }).join("") + (list.length > show.length ? '<a class="more" href="study.html">See all ' + list.length + ' in your study plan →</a>' : "")
-      : '<div class="empty">Nothing due. Add due dates, exams and projects in your <a href="study.html" style="color:var(--accent)">Weekly Study Plan</a>.</div>';
+      var top = days === 0 ? "Today" : days === 1 ? "Tmrw" : days < 7 ? dt.toLocaleDateString("en-US", { weekday: "short" }) : dt.toLocaleDateString("en-US", { month: "short" });
+      return '<a class="dl" href="study.html"><span class="dt"><span>' + top + '</span><b>' + dt.getDate() + '</b></span>' +
+        '<span class="bd"><span class="tt">' + esc(e.text) + '</span><span class="mt"><span class="' + (e.type === "exam" ? "exam" : "") + '">' + TYPE[e.type] + '</span>' + (cls[e.classId] ? " · " + esc(cls[e.classId]) : "") + '</span></span></a>';
+    }).join("")
+      : '<div class="empty">Nothing due. Add due dates and exams in your <a href="study.html">Study Plan</a>.</div>';
   }
 
   // ---------- to do ----------
   function renderTodo() {
-    var open = st.todos.filter(function (t) { return !t.done; }).length, done = st.todos.length - open;
-    $("todoN").textContent = open ? open + " left" : st.todos.length ? "All done" : "";
-    $("todoClear").hidden = !done;
-    $("todoList").innerHTML = st.todos.length ? st.todos.map(function (t) {
-      return '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '"><input type="checkbox"' + (t.done ? " checked" : "") + ' aria-label="Done"><span class="tx">' + esc(t.text) + '</span><button class="x" type="button" aria-label="Delete">' + X + '</button></li>';
-    }).join("") : '<li class="empty">Nothing yet.</li>';
+    $("todoClear").hidden = !st.todos.some(function (t) { return t.done; });
+    $("todoList").innerHTML = st.todos.map(function (t) {
+      return '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '"><button class="cb" type="button" aria-label="' + (t.done ? "Mark not done" : "Mark done") + '">' + (t.done ? I.check : "") + '</button><span class="tx">' + esc(t.text) + '</span><button class="x" type="button" aria-label="Delete">' + X + '</button></li>';
+    }).join("");
   }
   $("todoForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var v = $("todoIn").value.trim(); if (!v) return;
     st.todos.push({ id: uid(), text: v.slice(0, 200), done: false }); $("todoIn").value = ""; save(); renderTodo();
   });
-  $("todoList").addEventListener("change", function (e) {
-    var li = e.target.closest("li"), t = li && st.todos.filter(function (x) { return x.id === li.dataset.id; })[0];
-    if (t) { t.done = e.target.checked; save(); renderTodo(); }
-  });
   $("todoList").addEventListener("click", function (e) {
-    var b = e.target.closest(".x"), li = b && b.closest("li");
-    if (li) { st.todos = st.todos.filter(function (x) { return x.id !== li.dataset.id; }); save(); renderTodo(); }
+    var li = e.target.closest("li"); if (!li) return;
+    if (e.target.closest(".x")) st.todos = st.todos.filter(function (x) { return x.id !== li.dataset.id; });
+    else if (e.target.closest(".cb")) st.todos.forEach(function (x) { if (x.id === li.dataset.id) x.done = !x.done; });
+    else return;
+    save(); renderTodo();
   });
   $("todoClear").addEventListener("click", function () { st.todos = st.todos.filter(function (t) { return !t.done; }); save(); renderTodo(); });
 
-  // ---------- add a page ----------
-  var grp = "links";
-  function showGrp() { $("lkGrp").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.g === grp)); }); }
-  function openDlg() { grp = "links"; showGrp(); $("lkName").value = ""; $("lkUrl").value = ""; $("dlg").classList.add("open"); $("lkName").focus(); }
-  function closeDlg() { $("dlg").classList.remove("open"); }
-  $("lkGrp").addEventListener("click", function (e) { var b = e.target.closest("[data-g]"); if (b) { grp = b.dataset.g; showGrp(); } });
+  // ---------- this month's money (the budget page writes this summary in this browser) ----------
+  var fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  function renderMoney() {
+    var m = null; try { m = JSON.parse(localStorage.getItem("personal-budget-v1-month") || "null"); } catch (e) {}
+    var now = new Date(), ym = iso(now).slice(0, 7), month = now.toLocaleDateString("en-US", { month: "long" });
+    if (!m || m.ym !== ym || !(m.income > 0)) {
+      $("money").innerHTML = '<div class="lb"><span>' + month + '</span></div><div class="none">Open Finances to see what’s left this month.</div>';
+      return;
+    }
+    var left = m.income - m.spent, pct = Math.min(100, Math.max(0, m.spent / m.income * 100)), over = left < 0;
+    $("money").innerHTML = '<div class="lb"><span>' + month + '</span><span>' + Math.round(pct) + '% spent</span></div>' +
+      '<div class="v' + (over ? " over" : "") + '">' + fmt.format(Math.abs(Math.round(left))) + (over ? " over" : " left") + '</div>' +
+      '<div class="bar"><i class="' + (over ? "over" : "") + '" style="width:' + pct.toFixed(1) + '%"></i></div>';
+  }
+
+  // ---------- add / edit a link ----------
+  var editing = null;
+  function openDlg(id) {
+    editing = id ? st.links.filter(function (l) { return l.id === id; })[0] || null : null;
+    $("dlgT").textContent = editing ? "Edit link" : "Add a link";
+    $("dlgOk").textContent = editing ? "Save" : "Add";
+    $("dlgDel").hidden = !editing;
+    $("lkName").value = editing ? editing.name : ""; $("lkUrl").value = editing ? editing.url : "";
+    $("dlg").classList.add("open"); $("lkName").focus();
+  }
+  function closeDlg() { $("dlg").classList.remove("open"); editing = null; }
   $("dlgCancel").addEventListener("click", closeDlg);
+  $("dlgDel").addEventListener("click", function () {
+    if (editing) { var id = editing.id; st.links = st.links.filter(function (l) { return l.id !== id; }); save(); renderApps(); }
+    closeDlg();
+  });
   $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) closeDlg(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("dlg").classList.contains("open")) closeDlg(); });
   $("dlgForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var url = $("lkUrl").value.trim();
+    var url = $("lkUrl").value.trim(), name = $("lkName").value.trim().slice(0, 40);
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    st.links.push({ id: uid(), name: $("lkName").value.trim().slice(0, 40), url: url, group: grp });
-    save(); renderPages(); closeDlg();
+    if (editing) {
+      if (editing.icon && !(ICON_MATCH[editing.icon] && ICON_MATCH[editing.icon].test(url))) delete editing.icon;   // a different site gets its own icon
+      editing.name = name; editing.url = url;
+    } else st.links.push({ id: uid(), name: name, url: url });
+    save(); renderApps(); closeDlg();
   });
 
   // ---------- go ----------
@@ -315,10 +362,11 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 58px; line-height: 
   window.addEventListener("storage", function (e) {   // another tab changed something
     if (e.key === BG) return applyBg();
     if (e.key === "personal-budget-v1") showTitle();
-    st = load(); renderPages(); renderDl(); renderTodo();
+    st = load(); renderApps(); renderDl(); renderTodo(); renderMoney();
   });
-  applyBg(); showTitle(); tick(); setInterval(tick, 15000);
-  renderPages(); renderDl(); renderTodo();
+  window.addEventListener("focus", function () { renderDl(); renderMoney(); });
+  applyBg(); showTitle(); setInterval(tick, 15000);
+  save(); renderApps(); renderDl(); renderTodo(); renderMoney();
 })();
 </script>
 </body>

@@ -2767,6 +2767,9 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     updateYear(tm);
     // --- budget: pay is entered per pay period; expenses, limits and "left" are monthly ---
     var b = budgetTotals(), P = period(), avg = state.payPeriod !== "monthly", pp = pf();
+    // this month's totals for the My Workspace home panel (stays in this browser only)
+    try { var keepYM = viewYM; viewYM = curYM(); var bt = budgetTotals(); viewYM = keepYM;
+      localStorage.setItem("personal-budget-v1-month", JSON.stringify({ ym: curYM(), income: state.setupDone ? Math.round(bt.income) : 0, spent: Math.round(bt.exp) })); } catch (e) {}
     var mName = monthName(viewYM);
     text("monthLabel", mName);
     $("periodSel").value = state.payPeriod;
