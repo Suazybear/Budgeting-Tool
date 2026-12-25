@@ -183,8 +183,12 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 56px; line-height: 
   var st = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-  // the budget's own theme choice carries over
-  try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); if (b && (b.theme === "light" || b.theme === "dark")) document.documentElement.dataset.theme = b.theme; } catch (e) {}
+  function applyTheme() {   // one appearance for every page (budget, workspace, study plan)
+    var t = null;
+    try { t = localStorage.getItem("workspace-theme"); if (!t) { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); t = b && b.theme; } } catch (e) {}
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  }
+  applyTheme();
 
   // ---------- clock ----------
   function tick() {
@@ -293,7 +297,7 @@ h1 { font-family: var(--serif); font-weight: 400; font-size: 56px; line-height: 
   // ---------- pages ----------
   if (location.hash === "#study") location.replace("study.html");   // old bookmark
   function go() { renderGrid(); }
-  window.addEventListener("storage", function () { st = load(); go(); renderTodo(); });   // another tab changed something
+  window.addEventListener("storage", function () { applyTheme(); st = load(); go(); renderTodo(); });   // another tab changed something
   renderTodo();
   go();
 })();

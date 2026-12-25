@@ -852,9 +852,10 @@ document.addEventListener('keydown', ev => {
 });
 
 // ---------- theme ----------
-const THEME_KEY = 'study-planner-theme';
-function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
-try { applyTheme(localStorage.getItem(THEME_KEY)); } catch (_) {}
+const THEME_KEY = 'workspace-theme';   // shared with the budget and My Workspace
+function applyTheme(t) { if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+try { applyTheme(localStorage.getItem(THEME_KEY) || (JSON.parse(localStorage.getItem('personal-budget-v1') || 'null') || {}).theme); } catch (_) {}
+window.addEventListener('storage', e => { if (e.key === THEME_KEY) applyTheme(e.newValue); });
 $('themeBtn').onclick = () => {
   const dark = document.documentElement.dataset.theme
     ? document.documentElement.dataset.theme === 'dark'

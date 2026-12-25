@@ -1391,7 +1391,10 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   // the sign-in code (a separate module below) talks to the app through this
   var bridge = window.budgetApp = { onSave: null, applying: false };
   // ---------- appearance: auto / light (camel) / dark (members club) ----------
+  // one appearance for every page (budget, workspace, study plan)
+  try { var wt = localStorage.getItem("workspace-theme"); if (["auto", "light", "dark"].indexOf(wt) >= 0) state.theme = wt; } catch (e) {}
   function applyTheme() {
+    try { localStorage.setItem("workspace-theme", state.theme); } catch (e) {}
     if (state.theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", state.theme);
     document.querySelectorAll("#themeSeg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.theme === state.theme)); });
