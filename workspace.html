@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
-<script>try { if (localStorage.getItem("my-workspace-panel") === "off") document.documentElement.classList.add("panel-off"); } catch (e) {}</script>
 <style>
 :root {
   color-scheme: light;
@@ -48,28 +47,21 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 svg { flex: none; }
 
-.layout { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 400px; position: relative; z-index: 1; transition: grid-template-columns .25s ease; }
-html.panel-off .layout { grid-template-columns: minmax(0, 1fr) 0px; }
-html.panel-off .panel { opacity: 0; transform: translateX(40px); pointer-events: none; visibility: hidden; }
-/* account and the panel button stay in the top right, panel open or not */
-.topr { position: fixed; top: 38px; right: 44px; z-index: 40; display: flex; align-items: center; gap: 8px; }
-.ptog { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer; padding: 0; }
-.ptog:hover { color: var(--text); background: var(--surface-2); }
-.ptog svg { transition: transform .25s; }
-html.panel-off .ptog svg { transform: scaleX(-1); }
-@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .panel { height: auto !important; position: static !important; } }
+.layout { min-height: 100vh; position: relative; z-index: 1; }
+/* account button in the top right */
+.topr { position: fixed; top: 32px; right: 40px; z-index: 40; }
 
 /* left side */
-.main { padding: 40px 60px; display: flex; flex-direction: column; min-height: 100vh; }
-.ws-name { font-size: 14px; color: var(--text-2); }
+.main { padding: 40px 60px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+.ws-name { position: fixed; top: 42px; left: 44px; z-index: 40; font-size: 14px; color: var(--text-2); }
 .clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .hello { font-size: 22px; margin-top: 12px; color: var(--text-2); }
-.search { margin-top: 28px; width: min(540px, 100%); position: relative; }
+.search { margin-top: 28px; width: min(580px, 100%); position: relative; text-align: left; }
 .search input { width: 100%; padding: 13px 18px 13px 48px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; font-size: 15px; }
 .search input:focus { border-color: var(--accent); }
 .search svg { position: absolute; left: 19px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
-.apps { margin: 30px 0 auto; }
-.row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; min-height: 40px; }
+.apps { margin: 34px 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; align-items: flex-start; min-height: 40px; }
 .ap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 74px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border: 0; background: none; padding: 0; }
 .ap .sq { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--tile); border: 1px solid var(--border); color: var(--tile-ink); box-shadow: var(--shadow); transition: transform .15s; }
 .ap .sq img { width: 26px; height: 26px; border-radius: 5px; pointer-events: none; }
@@ -87,8 +79,8 @@ html.panel-off .ptog svg { transform: scaleX(-1); }
 .row.over { outline: 1.5px dashed var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* bookmark folders, below the favorites */
 .sep { height: 1px; background: var(--border); margin: 26px 0 22px; width: min(640px, 100%); }
-.folders { display: flex; flex-wrap: wrap; gap: 26px 44px; align-items: flex-start; }
-.fold .fh { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.folders { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 44px; align-items: flex-start; }
+.fold .fh { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
 .fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
 .fold:hover .fh button, .fold .fh button:focus { opacity: 1; }
 .fold .fh button:hover { color: var(--text); background: var(--border); }
@@ -99,52 +91,6 @@ html.panel-off .ptog svg { transform: scaleX(-1); }
 .fold .drop { height: 52px; margin: 0 -8px; }
 .newf { display: inline-flex; align-items: center; gap: 6px; align-self: center; border: 1px dashed var(--border); background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .newf:hover { color: var(--text); border-color: var(--accent); }
-
-/* right panel */
-.panel { transition: opacity .2s, transform .25s; margin: 20px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px 24px 20px;
-  display: flex; flex-direction: column; height: calc(100vh - 40px); position: sticky; top: 20px; }
-.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 58px; }   /* room for the account button above */
-.ph h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0; }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
-.k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); margin: 20px 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
-.k a, .k button { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 12.5px; color: var(--accent); border: 0; background: none; padding: 0; cursor: pointer; }
-.empty { color: var(--text-2); font-size: 14px; padding: 6px 0; }
-.empty a { color: var(--accent); }
-
-.dl { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
-.dl:hover .tt { color: var(--accent); }
-.dl .dt { width: 44px; flex: none; text-align: center; line-height: 1.05; }
-.dl .dt span { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
-.dl .dt b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; }
-.dl .bd { min-width: 0; flex: 1; }
-.dl .tt { display: block; font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
-.dl .mt { font-size: 12px; color: var(--text-2); }
-.dl .mt .exam { color: var(--exam); font-weight: 600; }
-
-.tl { list-style: none; margin: 0; padding: 0; }
-.tl li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-.tl .cb { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--text-2); flex: none; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--btn-ink); }
-.tl .cb:hover { border-color: var(--accent); }
-.tl li.done .cb { background: var(--accent); border-color: var(--accent); }
-.tl .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tl li.done .tx { color: var(--text-2); text-decoration: line-through; }
-.tl .x { opacity: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 2px; display: grid; }
-.tl li:hover .x { opacity: 1; }
-.tform { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
-.tform .plus { width: 18px; display: grid; place-items: center; color: var(--accent); flex: none; }
-.tform input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 14.5px; padding: 2px 0; }
-.tform input::placeholder { color: var(--accent); opacity: 1; }
-.tform input:focus::placeholder { color: var(--text-2); }
-
-.money { display: block; margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--surface-2); flex: none; }
-.money:hover { outline: 1px solid var(--border); }
-.money .lb { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
-.money .v { font-family: var(--serif); font-size: 34px; line-height: 1.1; margin-top: 2px; }
-.money .v.over { color: var(--bad); }
-.money .bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 10px; overflow: hidden; }
-.money .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.money .bar i.over { background: var(--bad); }
-.money .none { font-size: 14px; color: var(--text-2); margin-top: 4px; }
 
 /* background picture (chosen in Settings) */
 html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
@@ -157,7 +103,6 @@ html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgb
 html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
 html.has-bg .ap:not(.fin):not(.study) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 html.has-bg .ap.add .sq { background: transparent; }
-html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
 
 /* add / edit a link */
 .dlg { position: fixed; inset: 0; background: rgba(20,15,10,.38); display: none; place-items: center; z-index: 60; padding: 16px; }
@@ -175,7 +120,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
 </style>
 </head>
 <body>
-<div class="topr"><button class="ptog" type="button" id="ptog" title="Hide side panel" aria-label="Hide side panel" aria-controls="panel" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/><path d="m9 10 2 2-2 2"/></svg></button><div id="acct"></div></div>
+<div class="topr"><div id="acct"></div></div>
 <div class="layout">
   <main class="main">
     <div class="ws-name" id="title">My Workspace</div>
@@ -188,17 +133,6 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     <nav class="apps" id="apps" aria-label="Pages and links"></nav>
   </main>
 
-  <aside class="panel" id="panel">
-    <div class="ph"><h2 id="pdate"></h2></div>
-    <div class="scroll">
-      <div class="k">Due soon <a href="study.html" id="dlAll" hidden>See all</a></div>
-      <div id="dl"></div>
-      <div class="k">To do <button type="button" id="todoClear" hidden>Clear finished</button></div>
-      <ul class="tl" id="todoList"></ul>
-      <form class="tform" id="todoForm"><span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><input id="todoIn" placeholder="Add a task" maxlength="200" aria-label="Add a task"></form>
-    </div>
-    <a class="money" href="index.html#budget" id="money"></a>
-  </aside>
 </div>
 
 <!-- add / edit a link -->
@@ -289,8 +223,6 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
     var hi = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
     $("hello").textContent = n ? hi + ", " + n : hi;
     $("clock").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, "");
-    $("pdate").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-    var day = iso(d); if (day !== lastDay) { if (lastDay) { renderDl(); renderMoney(); } lastDay = day; }
   }
   var BG = "my-workspace-bg";
   function applyBg() {
@@ -375,64 +307,6 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   });
   $("apps").addEventListener("dragend", function () { dragId = null; clearDrag(); });
 
-  // ---------- due soon (due dates, exams, projects from the study plan) ----------
-  function renderDl() {
-    var p = null; try { p = JSON.parse(localStorage.getItem("study-planner-v1") || "null"); } catch (e) {}
-    var today = iso(new Date()), cls = {}, list = [];
-    if (p && Array.isArray(p.entries)) {
-      (p.classes || []).forEach(function (c) { cls[c.id] = c.name; });
-      list = p.entries.filter(function (e) { return e && !e.done && e.date >= today && (e.type === "due" || e.type === "exam" || e.type === "project"); })
-        .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.type === "exam" ? -1 : 1); });
-    }
-    var TYPE = { due: "Due", exam: "Exam", project: "Project" };
-    var show = list.slice(0, 5);
-    $("dlAll").hidden = list.length <= show.length;
-    $("dlAll").textContent = "See all " + list.length;
-    $("dl").innerHTML = show.length ? show.map(function (e) {
-      var dt = new Date(e.date + "T00:00"), days = Math.round((dt - new Date(today + "T00:00")) / 864e5);
-      var top = days === 0 ? "Today" : days === 1 ? "Tmrw" : days < 7 ? dt.toLocaleDateString("en-US", { weekday: "short" }) : dt.toLocaleDateString("en-US", { month: "short" });
-      return '<a class="dl" href="study.html"><span class="dt"><span>' + top + '</span><b>' + dt.getDate() + '</b></span>' +
-        '<span class="bd"><span class="tt">' + esc(e.text) + '</span><span class="mt"><span class="' + (e.type === "exam" ? "exam" : "") + '">' + TYPE[e.type] + '</span>' + (cls[e.classId] ? " · " + esc(cls[e.classId]) : "") + '</span></span></a>';
-    }).join("")
-      : '<div class="empty">Nothing due. Add due dates and exams in your <a href="study.html">Study Plan</a>.</div>';
-  }
-
-  // ---------- to do ----------
-  function renderTodo() {
-    $("todoClear").hidden = !st.todos.some(function (t) { return t.done; });
-    $("todoList").innerHTML = st.todos.map(function (t) {
-      return '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '"><button class="cb" type="button" aria-label="' + (t.done ? "Mark not done" : "Mark done") + '">' + (t.done ? I.check : "") + '</button><span class="tx">' + esc(t.text) + '</span><button class="x" type="button" aria-label="Delete">' + X + '</button></li>';
-    }).join("");
-  }
-  $("todoForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var v = $("todoIn").value.trim(); if (!v) return;
-    st.todos.push({ id: uid(), text: v.slice(0, 200), done: false }); $("todoIn").value = ""; save(); renderTodo();
-  });
-  $("todoList").addEventListener("click", function (e) {
-    var li = e.target.closest("li"); if (!li) return;
-    if (e.target.closest(".x")) st.todos = st.todos.filter(function (x) { return x.id !== li.dataset.id; });
-    else if (e.target.closest(".cb")) st.todos.forEach(function (x) { if (x.id === li.dataset.id) x.done = !x.done; });
-    else return;
-    save(); renderTodo();
-  });
-  $("todoClear").addEventListener("click", function () { st.todos = st.todos.filter(function (t) { return !t.done; }); save(); renderTodo(); });
-
-  // ---------- this month's money (the budget page writes this summary in this browser) ----------
-  var fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-  function renderMoney() {
-    var m = null; try { m = JSON.parse(localStorage.getItem("personal-budget-v1-month") || "null"); } catch (e) {}
-    var now = new Date(), ym = iso(now).slice(0, 7), month = now.toLocaleDateString("en-US", { month: "long" });
-    if (!m || m.ym !== ym || !(m.income > 0)) {
-      $("money").innerHTML = '<div class="lb"><span>' + month + '</span></div><div class="none">Open Finances to see what’s left this month.</div>';
-      return;
-    }
-    var left = m.income - m.spent, pct = Math.min(100, Math.max(0, m.spent / m.income * 100)), over = left < 0;
-    $("money").innerHTML = '<div class="lb"><span>' + month + '</span><span>' + Math.round(pct) + '% spent</span></div>' +
-      '<div class="v' + (over ? " over" : "") + '">' + fmt.format(Math.abs(Math.round(left))) + (over ? " over" : " left") + '</div>' +
-      '<div class="bar"><i class="' + (over ? "over" : "") + '" style="width:' + pct.toFixed(1) + '%"></i></div>';
-  }
-
   // ---------- add / edit a link ----------
   var editing = null;
   function openDlg(id, folder) {
@@ -500,30 +374,16 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if ($("dlg").classList.contains("open")) closeDlg(); if ($("fdlg").classList.contains("open")) closeFolder(); } });
 
-  // ---------- hide / show the side panel ----------
-  var PANEL = "my-workspace-panel";
-  function showPanel(on) {
-    document.documentElement.classList.toggle("panel-off", !on);
-    var b = $("ptog"), t = on ? "Hide side panel" : "Show side panel";
-    b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(on));
-  }
-  showPanel((function () { try { return localStorage.getItem(PANEL) !== "off"; } catch (e) { return true; } })());
-  $("ptog").addEventListener("click", function () {
-    var on = document.documentElement.classList.contains("panel-off");
-    showPanel(on); try { localStorage.setItem(PANEL, on ? "on" : "off"); } catch (e) {}
-  });
-
   // ---------- go ----------
   if (location.hash === "#study") location.replace("study.html");   // old bookmark
   try { localStorage.removeItem("my-workspace-gcal"); localStorage.removeItem("my-workspace-gcal-on"); } catch (e) {}   // the calendar connection was removed
   window.addEventListener("storage", function (e) {   // another tab changed something
     if (e.key === BG) return applyBg();
     if (e.key === "personal-budget-v1") showTitle();
-    st = load(); renderApps(); renderDl(); renderTodo(); renderMoney();
+    st = load(); renderApps();
   });
-  window.addEventListener("focus", function () { renderDl(); renderMoney(); });
   applyBg(); showTitle(); setInterval(tick, 15000);
-  save(); renderApps(); renderDl(); renderTodo(); renderMoney();
+  save(); renderApps();
 })();
 </script>
 </body>
