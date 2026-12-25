@@ -1261,7 +1261,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       yTrans: [{ id: "transit", name: "Metro & bus", yearly: 0 }],
       yOther: [{ id: "subs", name: "Subscriptions", yearly: 0 }, { id: "hair", name: "Haircuts", yearly: 0 }],
       rentUnit: "month", foodUnit: "month", transUnit: "week", otherUnit: "month",   // how Year page amounts are typed
-      efund: { starter: 1000, starterIn: 2, months: 4, saved: 0, within: 12, startYM: curYM(), lastYM: curYM() },   // startYM: when the plan began; lastYM: last month already added to "saved"
+      efund: { starter: 0, starterIn: 2, months: 4, saved: 0, within: 12, startYM: curYM(), lastYM: curYM() },   // startYM: when the plan began; lastYM: last month already added to "saved"
       ySave: [],                         // other savings accounts added on the Year page
       saveUnit: "month",
       yHidden: [],                       // Yearly outline sections you removed (e.g. "med")
@@ -1337,7 +1337,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       return { id: idOf(c), name: str(c.name, 40), unit: ["week", "month", "year"].indexOf(c.unit) >= 0 ? c.unit : "month", items: Array.isArray(c.items) ? yItems(c.items) : [] };
     });
     if (raw.efund && typeof raw.efund === "object") s.efund = {
-      starter: raw.efund.starter == null ? 1000 : Math.max(0, num(raw.efund.starter)), starterIn: clamp(Math.round(num(raw.efund.starterIn)) || 2, 1, 24),
+      starter: raw.efund.starter == null ? 0 : Math.max(0, num(raw.efund.starter)), starterIn: clamp(Math.round(num(raw.efund.starterIn)) || 2, 1, 24),
       months: clamp(Math.round(num(raw.efund.months)) || 4, 1, 24), saved: Math.max(0, num(raw.efund.saved)), within: clamp(Math.round(num(raw.efund.within)) || 12, 1, 60),
       startYM: isYM(raw.efund.startYM) && raw.efund.startYM <= curYM() ? raw.efund.startYM : curYM() };
     if (raw.efund && typeof raw.efund === "object") s.efund.lastYM = isYM(raw.efund.lastYM) && raw.efund.lastYM >= s.efund.startYM && raw.efund.lastYM <= curYM() ? raw.efund.lastYM : curYM();
@@ -3353,7 +3353,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   bridge.hasData = function () { return state.setupDone && (state.k401.gross > 0 || state.expenses.length > 0 || state.trips.length > 0); };
   bridge.replace = function (raw) {   // load data from your account without sending it back
     bridge.applying = true;
-    try { state = normalize(raw); viewYM = curYM(); rerenderAll(); if (!setupEl.hidden && state.setupDone) { closeSetup(); go(); } }
+    try { state = normalize(raw); viewYM = curYM(); rerenderAll(); if (!setupEl.hidden && state.setupDone) { closeSetup(); go(); } else if (setupEl.hidden && !state.setupDone) startSetup(); }
     finally { bridge.applying = false; }
   };
   bridge.toast = showToast;
@@ -3407,7 +3407,12 @@ async function start() {
   function onSnap(snap) {
     if (snap.metadata.hasPendingWrites) return;   // our own upload echoing back
     const m = readMeta(), mine = m.uid === user.uid;
-    if (!snap.exists()) { if (snap.metadata.fromCache) return; ready = true; upload(); return; }   // first time: your account starts with this browser's data
+    const other = !!m.uid && !mine;   // this browser's data belongs to a different account
+    if (!snap.exists()) {   // first time signing in with this account
+      if (snap.metadata.fromCache) return;
+      if (other) app.replace(null);   // a new account starts empty, never with someone else's numbers
+      ready = true; upload(); return;   // (data typed here before ever signing in goes into the account)
+    }
     const d = snap.data();
     if (mine && d.rev === m.rev) { ready = true; if (m.dirty) upload(); else app.syncText("Synced"); return; }
     if (mine && m.dirty && !ready) { ready = true; upload(); return; }   // edits made here before they could upload win
@@ -3416,7 +3421,7 @@ async function start() {
     app.replace(raw);
     writeMeta({ uid: user.uid, rev: d.rev, dirty: false });
     ready = true; app.syncText("Synced");
-    if (first && hadData) app.toast("Loaded your data from your account", () => { app.replace(JSON.parse(before)); ready = true; app.onSave(); });
+    if (first && hadData && !other) app.toast("Loaded your data from your account", () => { app.replace(JSON.parse(before)); ready = true; app.onSave(); });
     else if (first) app.toast("Loaded your data from your account");
   }
   A.onAuthStateChanged(auth, (u) => {
