@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<script src="firebase-config.js"></script>
+<script src="account.js"></script>
 <style>
 :root {
   /* light: camel · dark: members club */
@@ -450,7 +452,7 @@ input[type=file] { display: none; }
 .acct-menu button { border: none; background: transparent; width: 100%; border-radius: 8px; }
 .acct-menu button:hover { background: var(--surface-2); }
 .acct-menu .danger { color: var(--bad); }
-.acct-menu #signInBtn { display: flex; align-items: center; gap: 8px; }
+.acct-menu #signInBtn, .acct-menu .acct-set { display: flex; align-items: center; gap: 8px; }
 .acct-menu button[hidden] { display: none !important; }
 .acct-who { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 4px; font-size: 13px; overflow-wrap: anywhere; }
 .acct-who[hidden] { display: none; }
@@ -644,7 +646,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
           <button type="button" data-act="signin" id="signInBtn"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
           <button type="button" data-act="signout" id="signOutBtn" hidden>Sign out</button>
           <div class="divider"></div>
-          <div class="theme-row"><span>Appearance</span><span class="theme-seg" id="themeSeg"><button type="button" data-theme="auto">Auto</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></span></div>
+          <button type="button" data-act="settings" class="acct-set"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
           <div class="divider"></div>
           <button type="button" data-act="setup">Edit my setup</button>
           <button type="button" data-act="export">Export a backup</button>
@@ -1096,7 +1098,6 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   <footer id="footNote">Your data never leaves this browser. To keep a backup or move to another device, use Export in the account menu.</footer>
 </div>
 
-<script src="firebase-config.js"></script>
 <script>
 (function () {
   "use strict";
@@ -3065,6 +3066,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     },
     import: function () { $("importFile").click(); },
+    settings: function () { if (window.wsAccount) window.wsAccount.openSettings(); },
     signin: function () {
       if (!window.FIREBASE_CONFIG) { alert("Sign-in isn't set up yet. Add your Firebase settings to firebase-config.js (see the setup steps)."); return; }
       if (bridge.signIn) bridge.signIn(); else alert("Sign-in is still loading. Check your internet connection and try again.");
@@ -3083,11 +3085,13 @@ button.home-card.add-card:hover { border-color: var(--accent); }
     var b = e.target.closest("button[data-act]");
     if (b) { menu(false); ACTIONS[b.dataset.act](); }
   });
-  $("themeSeg").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-theme]");
-    if (!b) return;
-    state.theme = b.dataset.theme; applyTheme(); save(); update(); drawCharts();
-  });
+  // the shared Settings window (account.js) changes the budget's own state through these
+  window.wsHooks = {
+    setTheme: function (t) { state.theme = t; applyTheme(); save(); update(); drawCharts(); },
+    setName: function (n) { if (n === state.user.name) return; state.user.name = n; save(); applyAccount(); },
+    signIn: function () { ACTIONS.signin(); },
+    signOut: function () { ACTIONS.signout(); }
+  };
   $("importFile").addEventListener("change", function (e) {
     var f = e.target.files[0];
     if (!f) return;
@@ -3344,6 +3348,7 @@ button.home-card.add-card:hover { border-color: var(--accent); }
   bridge.toast = showToast;
   bridge.status = function (msg) { savedEl.textContent = msg; savedEl.style.opacity = 1; };
   bridge.setUser = function (u) {   // u: { email } when signed in, null when signed out
+    if (window.wsAccount) window.wsAccount.setUser(u);
     $("acctWho").hidden = !u; $("signOutBtn").hidden = !u; $("signInBtn").hidden = !!u;
     text("acctEmail", u ? u.email : "");
     text("footNote", u ? "Signed in with Google. Your data is saved to your private account and syncs across your devices."
