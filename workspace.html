@@ -254,12 +254,12 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   function renderApps() {
     var links = st.links.map(function (l) {
       var h = host(l.url), art = I[l.icon] || (h ? '<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
-      return '<a class="ap" href="' + esc(l.url) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
+      return '<a class="ap" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
         '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
     }).join("");
     $("apps").innerHTML =
-      '<a class="ap fin" href="index.html#home"><span class="sq">' + I.budget + '</span><span class="nm">Finances</span></a>' +
-      '<a class="ap study" href="study.html"><span class="sq">' + I.study + '</span><span class="nm">Study Plan</span></a>' +
+      '<a class="ap fin" href="index.html#home" target="_blank"><span class="sq">' + I.budget + '</span><span class="nm">Finances</span></a>' +
+      '<a class="ap study" href="study.html" target="_blank"><span class="sq">' + I.study + '</span><span class="nm">Study Plan</span></a>' +
       links +
       '<button class="ap add" type="button" id="addLink"><span class="sq">' + I.plus + '</span><span class="nm">Add</span></button>';
     $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { im.outerHTML = I.link; }; });
