@@ -303,7 +303,7 @@ html.has-bg .panel { background: color-mix(in srgb, var(--panel) 84%, transparen
   // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
   function tile(l) {
     var h = host(l.url), art = I[l.icon] || (h && !l.builtin ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
-    return '<a class="ap ' + (l.cls || "") + '" href="' + esc(l.url) + '" target="_blank" rel="noopener" draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
+    return '<a class="ap ' + (l.cls || "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
       '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
   }
   function inF(f) { return st.links.filter(function (l) { return l.f === f; }); }
