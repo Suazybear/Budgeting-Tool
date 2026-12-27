@@ -131,6 +131,9 @@
     th.style.backgroundImage = u ? 'url("' + u + '")' : "";
     th.textContent = u ? "" : "None";
     document.getElementById("wssBgDel").hidden = !u;
+    document.getElementById("wssBgMove").hidden = !u || !window.wsBgMove;
+    var pos = null; try { pos = localStorage.getItem(BG_KEY + "-pos"); } catch (e) {}
+    th.style.backgroundPosition = pos || "";
   }
   function pickBg(f) {
     var img = new Image(), url = URL.createObjectURL(f);
@@ -141,12 +144,14 @@
       URL.revokeObjectURL(url);
       var q = 0.85, data = c.toDataURL("image/jpeg", q);
       while (data.length > 1500000 && q > 0.4) { q -= 0.1; data = c.toDataURL("image/jpeg", q); }
-      try { localStorage.setItem(BG_KEY, data); } catch (e) { alert("That picture is too large to save. Try a smaller one."); return; }
+      try { localStorage.setItem(BG_KEY, data); localStorage.removeItem(BG_KEY + "-pos"); } catch (e) { alert("That picture is too large to save. Try a smaller one."); return; }
       showBg(); if (window.wsBgChanged) window.wsBgChanged();
+      if (window.wsBgMove) { closeSettings(); window.wsBgMove(); }   // on the home page: drag the new picture into place
     };
     img.onerror = function () { URL.revokeObjectURL(url); alert("That file isn't a picture this browser can open."); };
     img.src = url;
   }
+  function closeSettings() { var d = document.getElementById("wss"); if (d && !d.hidden) { saveName(document.getElementById("wssName").value); d.hidden = true; } }
   function buildSettings() {
     if (!document.getElementById("wsaCss")) { var st = document.createElement("style"); st.id = "wsaCss"; st.textContent = css; document.head.appendChild(st); }
     var d = document.createElement("div");
@@ -162,7 +167,7 @@
         '<div class="wss-sec"><h3>Appearance</h3>' +
         '<div class="wss-row"><span>Light or dark</span><span class="wss-seg" id="wssTheme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span></div></div>' +
         '<div class="wss-sec"><h3>Background picture</h3>' +
-        '<div class="wss-bg"><div class="wss-thumb" id="wssThumb"></div><div class="wss-bgb"><button type="button" class="wss-b" id="wssBgPick">Choose a picture</button><button type="button" class="wss-b" id="wssBgDel" hidden>Remove</button><span class="wss-note">Shows on your My Workspace home page.</span></div></div>' +
+        '<div class="wss-bg"><div class="wss-thumb" id="wssThumb"></div><div class="wss-bgb"><button type="button" class="wss-b" id="wssBgPick">Choose a picture</button><button type="button" class="wss-b" id="wssBgMove" hidden>Move picture</button><button type="button" class="wss-b" id="wssBgDel" hidden>Remove</button><span class="wss-note">Shows on your My Workspace home page.</span></div></div>' +
         '<input type="file" id="wssBgFile" accept="image/*" hidden></div>' +
         '<div class="wss-foot"><button type="button" class="wss-b primary" id="wssDone">Done</button></div>' +
       '</div>';
@@ -178,7 +183,8 @@
     document.getElementById("wssOut").addEventListener("click", signOut);
     document.getElementById("wssBgPick").addEventListener("click", function () { document.getElementById("wssBgFile").click(); });
     document.getElementById("wssBgFile").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (f) pickBg(f); });
-    document.getElementById("wssBgDel").addEventListener("click", function () { try { localStorage.removeItem(BG_KEY); } catch (e) {} showBg(); if (window.wsBgChanged) window.wsBgChanged(); });
+    document.getElementById("wssBgMove").addEventListener("click", function () { closeSettings(); window.wsBgMove(); });
+    document.getElementById("wssBgDel").addEventListener("click", function () { try { localStorage.removeItem(BG_KEY); localStorage.removeItem(BG_KEY + "-pos"); } catch (e) {} showBg(); if (window.wsBgChanged) window.wsBgChanged(); });
   }
   function openSettings() {
     if (!document.getElementById("wss")) buildSettings();

@@ -52,7 +52,7 @@ svg { flex: none; }
 .topr { position: fixed; top: 32px; right: 40px; z-index: 40; }
 
 /* left side */
-.main { padding: 40px 60px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+.main { padding: max(80px, 11vh) 60px 48px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
 .clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .hello { font-size: 22px; margin-top: 12px; color: var(--text-2); }
 .search { margin-top: 28px; width: min(580px, 100%); position: relative; text-align: left; }
@@ -110,7 +110,15 @@ svg { flex: none; }
 .fold .row:empty::after { content: "Empty"; grid-column: 1 / -1; font-size: 12px; color: var(--text-2); opacity: .6; padding: 16px 0; text-align: left; }
 
 /* background picture (chosen in Settings) */
-html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
+html.has-bg body { background: var(--bgimg) var(--bgpos, center) / cover no-repeat fixed, var(--page); }
+/* moving the background picture into place */
+html.bg-move, html.bg-move body { cursor: grab; user-select: none; }
+html.bg-move.grabbing, html.bg-move.grabbing body { cursor: grabbing; }
+html.bg-move .main, html.bg-move .topr { opacity: 0; pointer-events: none; transition: opacity .2s; }
+.bgm { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 20px; border-radius: 999px; background: rgba(20,18,15,.78); color: #fff; font-size: 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgba(0,0,0,.35); cursor: default; white-space: nowrap; }
+.bgm button { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.bgm .ok { background: #fff; color: #1a1712; }
+.bgm .rs { background: rgba(255,255,255,.14); color: #fff; }
 html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 60%); pointer-events: none; }
 html.has-bg .main { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
 html.has-bg .hello, html.has-bg .ap, html.has-bg .fold .fh, html.has-bg .fold .fh button, html.has-bg .newf { color: rgba(255,255,255,.92); }
@@ -244,7 +252,44 @@ html.has-bg .ap.add .sq { background: transparent; }
     var u = null; try { u = localStorage.getItem(BG); } catch (e) {}
     document.documentElement.classList.toggle("has-bg", !!u);
     if (u) document.documentElement.style.setProperty("--bgimg", 'url("' + u + '")'); else document.documentElement.style.removeProperty("--bgimg");
+    var p = null; try { p = localStorage.getItem(BG + "-pos"); } catch (e) {}
+    if (p) document.documentElement.style.setProperty("--bgpos", p); else document.documentElement.style.removeProperty("--bgpos");
   }
+  // drag the background picture to choose which part shows; saved as "x% y%"
+  window.wsBgMove = function () {
+    var u = null; try { u = localStorage.getItem(BG); } catch (e) {}
+    if (!u || document.querySelector(".bgm")) return;
+    var root = document.documentElement, img = new Image(), x = 50, y = 50, start = null;
+    var p = null; try { p = localStorage.getItem(BG + "-pos"); } catch (e) {}
+    if (p) { var m = p.match(/([\d.]+)% ([\d.]+)%/); if (m) { x = +m[1]; y = +m[2]; } }
+    img.src = u;
+    function set() { root.style.setProperty("--bgpos", x.toFixed(1) + "% " + y.toFixed(1) + "%"); }
+    function spare() {   // how many pixels of picture hang off the screen each way
+      var w = innerWidth, h = innerHeight, k = Math.max(w / (img.naturalWidth || w), h / (img.naturalHeight || h));
+      return [img.naturalWidth * k - w, img.naturalHeight * k - h];
+    }
+    var bar = document.createElement("div");
+    bar.className = "bgm";
+    bar.innerHTML = '<span>Drag to move your picture</span><button type="button" class="rs">Center</button><button type="button" class="ok">Done</button>';
+    document.body.appendChild(bar); root.classList.add("bg-move"); set();
+    function down(e) { if (bar.contains(e.target)) return; start = { cx: e.clientX, cy: e.clientY, x: x, y: y }; root.classList.add("grabbing"); e.preventDefault(); }
+    function move(e) {
+      if (!start) return; var s = spare();
+      if (s[0] > 1) x = Math.max(0, Math.min(100, start.x - (e.clientX - start.cx) / s[0] * 100));
+      if (s[1] > 1) y = Math.max(0, Math.min(100, start.y - (e.clientY - start.cy) / s[1] * 100));
+      set();
+    }
+    function up() { start = null; root.classList.remove("grabbing"); }
+    function key(e) { if (e.key === "Escape" || e.key === "Enter") done(); }
+    function done() {
+      try { localStorage.setItem(BG + "-pos", x.toFixed(1) + "% " + y.toFixed(1) + "%"); } catch (e) {}
+      root.classList.remove("bg-move", "grabbing"); bar.remove();
+      removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("keydown", key);
+    }
+    bar.querySelector(".rs").onclick = function () { x = 50; y = 50; set(); };
+    bar.querySelector(".ok").onclick = done;
+    addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("keydown", key);
+  };
   window.wsBgChanged = applyBg;
 
   // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
@@ -467,7 +512,7 @@ html.has-bg .ap.add .sq { background: transparent; }
   if (location.hash === "#study") location.replace("study.html");   // old bookmark
   try { localStorage.removeItem("my-workspace-gcal"); localStorage.removeItem("my-workspace-gcal-on"); } catch (e) {}   // the calendar connection was removed
   window.addEventListener("storage", function (e) {   // another tab changed something
-    if (e.key === BG) return applyBg();
+    if (e.key === BG || e.key === BG + "-pos") return applyBg();
     if (e.key === "personal-budget-v1") showTitle();
     st = load(); renderApps();
   });
