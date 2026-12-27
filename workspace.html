@@ -53,7 +53,6 @@ svg { flex: none; }
 
 /* left side */
 .main { padding: 40px 60px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
-.ws-name { position: fixed; top: 42px; left: 44px; z-index: 40; font-size: 14px; color: var(--text-2); }
 .clock { font-family: var(--serif); font-size: 150px; line-height: .85; margin-top: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .hello { font-size: 22px; margin-top: 12px; color: var(--text-2); }
 .search { margin-top: 28px; width: min(580px, 100%); position: relative; text-align: left; }
@@ -110,7 +109,7 @@ svg { flex: none; }
 html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
 html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 60%); pointer-events: none; }
 html.has-bg .main { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
-html.has-bg .ws-name, html.has-bg .hello, html.has-bg .ap, html.has-bg .fold .fh, html.has-bg .fold .fh button, html.has-bg .newf { color: rgba(255,255,255,.92); }
+html.has-bg .hello, html.has-bg .ap, html.has-bg .fold .fh, html.has-bg .fold .fh button, html.has-bg .newf { color: rgba(255,255,255,.92); }
 html.has-bg .sep::before { background: rgba(255,255,255,.22); }
 html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
 html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
@@ -136,7 +135,6 @@ html.has-bg .ap.add .sq { background: transparent; }
 <div class="topr"><div id="acct"></div></div>
 <div class="layout">
   <main class="main">
-    <div class="ws-name" id="title">My Workspace</div>
     <div class="clock" id="clock"></div>
     <div class="hello" id="hello"></div>
     <form class="search" action="https://www.google.com/search" method="get" target="_blank" role="search">
@@ -227,7 +225,7 @@ html.has-bg .ap.add .sq { background: transparent; }
   function readName() { try { var b = JSON.parse(localStorage.getItem("personal-budget-v1") || "null"); return (b && b.user && b.user.name || "").trim(); } catch (e) { return ""; } }
   function showTitle() {
     var n = readName(), t = n ? n + (/s$/i.test(n) ? "’" : "’s") + " Workspace" : "My Workspace";
-    $("title").textContent = t; document.title = t; tick();
+    document.title = t; tick();
   }
   window.wsNameChanged = showTitle;
   var lastDay = "";
