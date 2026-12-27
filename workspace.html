@@ -90,7 +90,7 @@ svg { flex: none; }
 .row.over { outline: 1.5px dashed var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* bookmark folders, below the favorites */
 .sep { display: flex; align-items: center; gap: 10px; margin: 24px 0 22px; width: min(860px, 100%); }
-.sep::before { content: ""; flex: 1; height: 1px; background: var(--border); }
+.sep { justify-content: flex-end; }
 .folders { width: 100%; display: grid; grid-template-columns: repeat(3, 260px); justify-content: center; gap: 34px 40px; align-items: start; }
 .fold .fh { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
 .fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
@@ -104,9 +104,9 @@ svg { flex: none; }
 .fold .ap.logo.small .sq img { width: 20px; height: 20px; border-radius: 4px; }
 .fold .ap .mono { font-size: 19px; }
 .fold .ap.ins::before { left: -4px; height: 52px; }
-.newf { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 6px; cursor: pointer; opacity: .5; transition: opacity .15s; }
+.newf { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 500; padding: 5px; border-radius: 8px; cursor: pointer; opacity: .5; transition: opacity .15s; }
 .apps:hover .newf { opacity: .8; }
-.newf:hover, .newf:focus-visible { opacity: 1 !important; color: var(--text); }
+.newf:hover, .newf:focus-visible { opacity: 1 !important; color: var(--text); background: var(--border); }
 .fold .row:empty::after { content: "Empty"; grid-column: 1 / -1; font-size: 12px; color: var(--text-2); opacity: .6; padding: 16px 0; text-align: left; }
 
 /* background picture (chosen in Settings) */
@@ -280,7 +280,7 @@ html.has-bg .ap.add .sq { background: transparent; }
   function renderApps() {
     $("apps").innerHTML =
       '<div class="row" data-f="fav">' + inF("fav").map(tile).join("") + addTile("fav", "Add") + '</div>' +
-      '<div class="sep"><button class="newf" type="button" id="newFolder" title="New folder">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + 'New folder</button></div>' +
+      '<div class="sep"><button class="newf" type="button" id="newFolder" title="New folder" aria-label="New folder">' + I.plus.replace(/width="24" height="24"/, 'width="16" height="16"') + '</button></div>' +
       '<div class="folders">' + st.folders.map(function (f) {
         return '<div class="fold" data-fold="' + esc(f.id) + '"><div class="fh" draggable="true" title="Drag to move this folder"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button>' +
           '<button type="button" data-add="' + esc(f.id) + '" title="Add a bookmark to ' + esc(f.name) + '" aria-label="Add a bookmark to ' + esc(f.name) + '">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + '</button></div>' +
