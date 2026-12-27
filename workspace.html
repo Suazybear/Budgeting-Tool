@@ -78,35 +78,38 @@ svg { flex: none; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
 .ap .ed:hover { color: var(--text); }
 .ap.dragging { opacity: .3; }
-.ap.ins::before, .fold.ins::before, .newf.ins::before { content: ""; position: absolute; left: -10px; top: 0; width: 3px; height: 64px; border-radius: 2px; background: var(--accent); }
-.fold, .newf { position: relative; }
-.fold.ins::before, .newf.ins::before { left: -23px; height: 100%; }
+.ap.ins::before, .fold.ins::before, .fend.ins::before { content: ""; position: absolute; left: -10px; top: 0; width: 3px; height: 64px; border-radius: 2px; background: var(--accent); }
+.fold, .fend { position: relative; }
+.fend { width: 0; align-self: stretch; }   /* drop spot after the last folder */
+.fold.ins::before, .fend.ins::before { left: -23px; height: 100%; }
 .fold.dragging { opacity: .3; }
 .fold .fh { cursor: grab; }
 .row.over { outline: 1.5px dashed var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* bookmark folders, below the favorites */
-.sep { height: 1px; background: var(--border); margin: 26px 0 22px; width: min(640px, 100%); }
-.folders { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 44px; align-items: flex-start; }
-.fold .fh { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.sep { display: flex; align-items: center; gap: 10px; margin: 24px 0 20px; width: min(640px, 100%); }
+.sep::before { content: ""; flex: 1; height: 1px; background: var(--border); }
+.folders { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 44px; align-items: flex-start; }
+.fold .fh { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin-bottom: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
 .fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
 .fold:hover .fh button, .fold .fh button:focus { opacity: 1; }
 .fold .fh button:hover { color: var(--text); background: var(--border); }
-.fold .row { display: grid; grid-template-columns: repeat(3, 60px); justify-content: center; gap: 16px 14px; }   /* 3 a row */
+.fold .row { display: grid; grid-template-columns: repeat(3, 60px); justify-content: start; gap: 16px 14px; }   /* 3 a row */
 .fold .ap { width: 60px; font-size: 12px; gap: 7px; }
 .fold .ap .sq { width: 52px; height: 52px; border-radius: 15px; }
 .fold .ap .sq img { width: 22px; height: 22px; }
 .fold .ap.logo .sq img { width: 38px; height: 38px; border-radius: 9px; }
 .fold .ap.ins::before { left: -9px; height: 52px; }
-.newf { display: inline-flex; align-items: center; gap: 6px; align-self: center; border: 1px dashed var(--border); background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
-.newf:hover { color: var(--text); border-color: var(--accent); }
+.newf { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 6px; cursor: pointer; opacity: .5; transition: opacity .15s; }
+.apps:hover .newf { opacity: .8; }
+.newf:hover, .newf:focus-visible { opacity: 1 !important; color: var(--text); }
+.fold .row:empty::after { content: "Empty"; grid-column: 1 / -1; font-size: 12px; color: var(--text-2); opacity: .6; padding: 16px 0; text-align: left; }
 
 /* background picture (chosen in Settings) */
 html.has-bg body { background: var(--bgimg) center / cover no-repeat fixed, var(--page); }
 html.has-bg body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 60%); pointer-events: none; }
 html.has-bg .main { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.3); }
 html.has-bg .ws-name, html.has-bg .hello, html.has-bg .ap, html.has-bg .fold .fh, html.has-bg .fold .fh button, html.has-bg .newf { color: rgba(255,255,255,.92); }
-html.has-bg .sep { background: rgba(255,255,255,.22); }
-html.has-bg .newf { border-color: rgba(255,255,255,.35); }
+html.has-bg .sep::before { background: rgba(255,255,255,.22); }
 html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
 html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
 html.has-bg .ap:not(.fin):not(.study):not(.logo) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
@@ -252,11 +255,12 @@ html.has-bg .ap.add .sq { background: transparent; }
   function renderApps() {
     $("apps").innerHTML =
       '<div class="row" data-f="fav">' + inF("fav").map(tile).join("") + addTile("fav", "Add") + '</div>' +
-      '<div class="sep"></div>' +
+      '<div class="sep"><button class="newf" type="button" id="newFolder" title="New folder">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + 'New folder</button></div>' +
       '<div class="folders">' + st.folders.map(function (f) {
-        return '<div class="fold" data-fold="' + esc(f.id) + '"><div class="fh" draggable="true" title="Drag to move this folder"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button></div>' +
-          '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + addTile(f.id, "Add") + '</div></div>';
-      }).join("") + '<button class="newf" type="button" id="newFolder">' + I.folder + 'New folder</button></div>';
+        return '<div class="fold" data-fold="' + esc(f.id) + '"><div class="fh" draggable="true" title="Drag to move this folder"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button>' +
+          '<button type="button" data-add="' + esc(f.id) + '" title="Add a bookmark to ' + esc(f.name) + '" aria-label="Add a bookmark to ' + esc(f.name) + '">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + '</button></div>' +
+          '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + '</div></div>';
+      }).join("") + '<span class="fend"></span></div>';
     $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { var a = im.closest(".ap"); if (a) a.classList.remove("logo"); im.outerHTML = I.link; }; });
   }
   $("apps").addEventListener("click", function (e) {
@@ -298,7 +302,7 @@ html.has-bg .ap.add .sq { background: transparent; }
     if (dragFold) {
       var box = e.target.closest(".folders"); if (!box) return;
       e.preventDefault(); e.dataTransfer.dropEffect = "move";
-      mark(firstAfter([].slice.call(box.querySelectorAll(".fold:not(.dragging)")), e) || box.querySelector(".newf"));
+      mark(firstAfter([].slice.call(box.querySelectorAll(".fold:not(.dragging)")), e) || box.querySelector(".fend"));
       return;
     }
     var row = dragId && e.target.closest(".row"); if (!row) return;
