@@ -246,9 +246,25 @@ html.has-bg .ap.add .sq { background: transparent; }
   window.wsBgChanged = applyBg;
 
   // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
+  function s2(h) { return "https://www.google.com/s2/favicons?sz=128&domain=" + encodeURIComponent(h); }
+  // Google's own apps all share the plain "G" favicon, so use each product's real icon
+  function brandIcon(url) {
+    var u; try { u = new URL(url); } catch (e) { return null; }
+    var h = u.hostname.replace(/^www\./, ""), p = u.pathname, n = null;
+    if (h === "mail.google.com" || h === "gmail.com") n = "gmail";
+    else if (h === "calendar.google.com") n = "calendar";
+    else if (h === "drive.google.com") n = "drive";
+    else if (h === "meet.google.com") n = "meet";
+    else if (h === "keep.google.com") n = "keep";
+    else if (h === "sheets.google.com" || (h === "docs.google.com" && /^\/spreadsheets/.test(p))) n = "sheets";
+    else if (h === "slides.google.com" || (h === "docs.google.com" && /^\/presentation/.test(p))) n = "slides";
+    else if (h === "forms.google.com" || (h === "docs.google.com" && /^\/forms/.test(p))) n = "forms";
+    else if (h === "docs.google.com") n = "docs";
+    return n && "https://ssl.gstatic.com/images/branding/product/2x/" + n + "_2020q4_48dp.png";
+  }
   function tile(l) {
     var h = host(l.url), logo = !I[l.icon] && h && !l.builtin;
-    var art = I[l.icon] || (logo ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h) + '" data-fb="' + esc(h) + '">' : I.link);
+    var art = I[l.icon] || (logo ? '<img alt="" draggable="false" src="' + esc(brandIcon(l.url) || s2(h)) + '" data-fb="' + esc(h) + '"' + (brandIcon(l.url) ? ' data-brand="1"' : '') + '>' : I.link);
     return '<a class="ap ' + (l.cls || "") + (logo ? " logo" : "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
       '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
   }
@@ -263,19 +279,21 @@ html.has-bg .ap.add .sq { background: transparent; }
           '<button type="button" data-add="' + esc(f.id) + '" title="Add a bookmark to ' + esc(f.name) + '" aria-label="Add a bookmark to ' + esc(f.name) + '">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + '</button></div>' +
           '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + '</div></div>';
       }).join("") + '<span class="fend"></span></div>';
-    // logo: Google's icon service at 128px. If it only has a small one (could be its blurry stand-in globe),
-    // ask the site for its own favicon.ico instead; if that fails too, show the link icon.
+    // logo: a Google product icon if it is one, else Google's icon service at 128px. If that only has a small one
+    // (could be its blurry stand-in globe), ask the site for its own favicon.ico; if that fails too, show the link icon.
     // A small real icon sits inside the tile box so it isn't blown up blurry.
     $("apps").querySelectorAll("img[data-fb]").forEach(function (im) {
-      var a = im.closest(".ap"), own = false;
-      function tryOwn() { own = true; im.src = "https://" + im.dataset.fb + "/favicon.ico"; }
-      im.onerror = function () {
-        if (!own) return tryOwn();
-        if (a) a.classList.remove("logo", "small"); im.outerHTML = I.link;
-      };
+      var a = im.closest(".ap"), h = im.dataset.fb, stage = im.dataset.brand ? 0 : 1;
+      function next() {
+        stage++;
+        if (stage === 1) im.src = s2(h);
+        else if (stage === 2) im.src = "https://" + h + "/favicon.ico";
+        else { if (a) a.classList.remove("logo", "small"); im.outerHTML = I.link; }
+      }
+      im.onerror = next;
       im.onload = function () {
         if (!im.naturalWidth) return;
-        if (!own && im.naturalWidth < 32) return tryOwn();
+        if (stage === 1 && im.naturalWidth < 32) return next();
         if (a && im.naturalWidth < 48) { a.classList.remove("logo"); a.classList.add("small"); }
       };
       if (im.complete && im.naturalWidth) im.onload();
