@@ -61,13 +61,14 @@ svg { flex: none; }
 .search input:focus { border-color: var(--accent); }
 .search svg { position: absolute; left: 19px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
 .apps { margin: 34px 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
-.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; align-items: flex-start; min-height: 40px; }
-.ap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 74px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border: 0; background: none; padding: 0; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 8px; align-items: flex-start; min-height: 40px; }
+.ap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 84px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border: 0; background: none; padding: 0; }
 .ap .sq { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--tile); border: 1px solid var(--border); color: var(--tile-ink); box-shadow: var(--shadow); transition: transform .15s; }
 .ap .sq img { width: 26px; height: 26px; border-radius: 5px; pointer-events: none; }
 .ap:hover .sq { transform: translateY(-2px); }
 .ap:hover { color: var(--text); }
-.ap .nm { max-width: 100%; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ap .nm { width: 100%; line-height: 1.25; text-align: center; overflow-wrap: normal; }   /* wrap only between words; fitNames() shrinks a word that is too long */
+.ap .nm.brk { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 /* a site's own logo, shown without a box */
 .ap.logo .sq { background: transparent; border-color: transparent; box-shadow: none; }
 .ap.logo .sq img { width: 44px; height: 44px; border-radius: 10px; }
@@ -78,7 +79,7 @@ svg { flex: none; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
 .ap .ed:hover { color: var(--text); }
 .ap.dragging { opacity: .3; }
-.ap.ins::before, .fold.ins::before, .fend.ins::before { content: ""; position: absolute; left: -10px; top: 0; width: 3px; height: 64px; border-radius: 2px; background: var(--accent); }
+.ap.ins::before, .fold.ins::before, .fend.ins::before { content: ""; position: absolute; left: -6px; top: 0; width: 3px; height: 64px; border-radius: 2px; background: var(--accent); }
 .fold, .fend { position: relative; }
 .fend { width: 0; align-self: stretch; }   /* drop spot after the last folder */
 .fold.ins::before, .fend.ins::before { left: -23px; height: 100%; }
@@ -93,12 +94,12 @@ svg { flex: none; }
 .fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
 .fold:hover .fh button, .fold .fh button:focus { opacity: 1; }
 .fold .fh button:hover { color: var(--text); background: var(--border); }
-.fold .row { display: grid; grid-template-columns: repeat(3, 60px); justify-content: start; gap: 16px 14px; }   /* 3 a row */
-.fold .ap { width: 60px; font-size: 12px; gap: 7px; }
+.fold .row { display: grid; grid-template-columns: repeat(3, 76px); justify-content: start; gap: 16px 4px; }   /* 3 a row */
+.fold .ap { width: 76px; font-size: 12px; gap: 7px; }
 .fold .ap .sq { width: 52px; height: 52px; border-radius: 15px; }
 .fold .ap .sq img { width: 22px; height: 22px; }
 .fold .ap.logo .sq img { width: 38px; height: 38px; border-radius: 9px; }
-.fold .ap.ins::before { left: -9px; height: 52px; }
+.fold .ap.ins::before { left: -4px; height: 52px; }
 .newf { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 6px; cursor: pointer; opacity: .5; transition: opacity .15s; }
 .apps:hover .newf { opacity: .8; }
 .newf:hover, .newf:focus-visible { opacity: 1 !important; color: var(--text); }
@@ -261,8 +262,21 @@ html.has-bg .ap.add .sq { background: transparent; }
           '<button type="button" data-add="' + esc(f.id) + '" title="Add a bookmark to ' + esc(f.name) + '" aria-label="Add a bookmark to ' + esc(f.name) + '">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + '</button></div>' +
           '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + '</div></div>';
       }).join("") + '<span class="fend"></span></div>';
-    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { var a = im.closest(".ap"); if (a) a.classList.remove("logo"); im.outerHTML = I.link; }; });
+    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { var a = im.closest(".ap"); if (a) a.classList.remove("logo"); im.outerHTML = I.link; };
+      im.onload = function () { if (im.naturalWidth && im.naturalWidth < 32) im.onerror(); };   // no real logo (Google's small globe): use the link icon tile
+      if (im.complete && im.naturalWidth) im.onload(); });
+    fitNames();
   }
+  // a single long word (e.g. "Interdisciplinary") gets a smaller font so it isn't split; split only as a last resort
+  function fitNames() {
+    $("apps").querySelectorAll(".ap .nm").forEach(function (n) {
+      n.style.fontSize = ""; n.classList.remove("brk");
+      var fs = parseFloat(getComputedStyle(n).fontSize);
+      while (n.scrollWidth > n.clientWidth + 1 && fs > 10) { fs -= 0.5; n.style.fontSize = fs + "px"; }
+      if (n.scrollWidth > n.clientWidth + 1) n.classList.add("brk");
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitNames(); });
   $("apps").addEventListener("click", function (e) {
     var b = e.target.closest("[data-edit]");
     if (b) { e.preventDefault(); openDlg(b.dataset.edit); return; }
