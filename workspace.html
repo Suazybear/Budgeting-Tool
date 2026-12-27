@@ -67,7 +67,10 @@ svg { flex: none; }
 .ap .sq img { width: 26px; height: 26px; border-radius: 5px; pointer-events: none; }
 .ap:hover .sq { transform: translateY(-2px); }
 .ap:hover { color: var(--text); }
-.ap .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .nm { max-width: 100%; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+/* a site's own logo, shown without a box */
+.ap.logo .sq { background: transparent; border-color: transparent; box-shadow: none; }
+.ap.logo .sq img { width: 44px; height: 44px; border-radius: 10px; }
 .ap.fin .sq { background: var(--fin); color: var(--fin-ink); border-color: transparent; }
 .ap.study .sq { background: var(--study); color: var(--study-ink); border-color: transparent; }
 .ap.add .sq { border-style: dashed; box-shadow: none; background: transparent; }
@@ -75,7 +78,11 @@ svg { flex: none; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
 .ap .ed:hover { color: var(--text); }
 .ap.dragging { opacity: .3; }
-.drop { width: 3px; height: 64px; border-radius: 2px; background: var(--accent); margin: 0 -10px; flex: none; }
+.ap.ins::before, .fold.ins::before, .newf.ins::before { content: ""; position: absolute; left: -10px; top: 0; width: 3px; height: 64px; border-radius: 2px; background: var(--accent); }
+.fold, .newf { position: relative; }
+.fold.ins::before, .newf.ins::before { left: -23px; height: 100%; }
+.fold.dragging { opacity: .3; }
+.fold .fh { cursor: grab; }
 .row.over { outline: 1.5px dashed var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* bookmark folders, below the favorites */
 .sep { height: 1px; background: var(--border); margin: 26px 0 22px; width: min(640px, 100%); }
@@ -84,11 +91,12 @@ svg { flex: none; }
 .fold .fh button { border: 0; background: none; color: var(--text-2); padding: 2px; border-radius: 6px; cursor: pointer; display: grid; opacity: 0; transition: opacity .15s; }
 .fold:hover .fh button, .fold .fh button:focus { opacity: 1; }
 .fold .fh button:hover { color: var(--text); background: var(--border); }
-.fold .row { gap: 14px; }
+.fold .row { display: grid; grid-template-columns: repeat(3, 60px); justify-content: center; gap: 16px 14px; }   /* 3 a row */
 .fold .ap { width: 60px; font-size: 12px; gap: 7px; }
 .fold .ap .sq { width: 52px; height: 52px; border-radius: 15px; }
 .fold .ap .sq img { width: 22px; height: 22px; }
-.fold .drop { height: 52px; margin: 0 -8px; }
+.fold .ap.logo .sq img { width: 38px; height: 38px; border-radius: 9px; }
+.fold .ap.ins::before { left: -9px; height: 52px; }
 .newf { display: inline-flex; align-items: center; gap: 6px; align-self: center; border: 1px dashed var(--border); background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .newf:hover { color: var(--text); border-color: var(--accent); }
 
@@ -101,7 +109,7 @@ html.has-bg .sep { background: rgba(255,255,255,.22); }
 html.has-bg .newf { border-color: rgba(255,255,255,.35); }
 html.has-bg .search input { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
 html.has-bg .search input::placeholder, html.has-bg .search svg { color: rgba(255,255,255,.8); }
-html.has-bg .ap:not(.fin):not(.study) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+html.has-bg .ap:not(.fin):not(.study):not(.logo) .sq { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 html.has-bg .ap.add .sq { background: transparent; }
 
 /* add / edit a link */
@@ -234,8 +242,9 @@ html.has-bg .ap.add .sq { background: transparent; }
 
   // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
   function tile(l) {
-    var h = host(l.url), art = I[l.icon] || (h && !l.builtin ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
-    return '<a class="ap ' + (l.cls || "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
+    var h = host(l.url), logo = !I[l.icon] && h && !l.builtin;
+    var art = I[l.icon] || (logo ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
+    return '<a class="ap ' + (l.cls || "") + (logo ? " logo" : "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
       '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
   }
   function inF(f) { return st.links.filter(function (l) { return l.f === f; }); }
@@ -245,10 +254,10 @@ html.has-bg .ap.add .sq { background: transparent; }
       '<div class="row" data-f="fav">' + inF("fav").map(tile).join("") + addTile("fav", "Add") + '</div>' +
       '<div class="sep"></div>' +
       '<div class="folders">' + st.folders.map(function (f) {
-        return '<div class="fold"><div class="fh"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button></div>' +
+        return '<div class="fold" data-fold="' + esc(f.id) + '"><div class="fh" draggable="true" title="Drag to move this folder"><span>' + esc(f.name) + '</span><button type="button" data-fedit="' + esc(f.id) + '" title="Rename or remove folder" aria-label="Edit folder ' + esc(f.name) + '">' + I.pen + '</button></div>' +
           '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + addTile(f.id, "Add") + '</div></div>';
       }).join("") + '<button class="newf" type="button" id="newFolder">' + I.folder + 'New folder</button></div>';
-    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { im.outerHTML = I.link; }; });
+    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { var a = im.closest(".ap"); if (a) a.classList.remove("logo"); im.outerHTML = I.link; }; });
   }
   $("apps").addEventListener("click", function (e) {
     var b = e.target.closest("[data-edit]");
@@ -260,52 +269,70 @@ html.has-bg .ap.add .sq { background: transparent; }
     if (e.target.closest("#newFolder")) openFolder(null);
   });
 
-  var dragId = null, marker = document.createElement("span"); marker.className = "drop";
+  // drag an icon (dragId) or a whole folder by its name (dragFold); a gold bar shows where it lands
+  var dragId = null, dragFold = null, insAt = null;
+  function mark(el) { if (insAt === el) return; if (insAt) insAt.classList.remove("ins"); insAt = el; if (el) el.classList.add("ins"); }
   function clearDrag() {
-    if (marker.parentNode) marker.parentNode.removeChild(marker);
+    mark(null);
     $("apps").querySelectorAll(".dragging, .over").forEach(function (x) { x.classList.remove("dragging", "over"); });
   }
+  // the first item that sits after the pointer (items wrap onto several lines)
+  function firstAfter(items, e) {
+    for (var k = 0; k < items.length; k++) {
+      var r = items[k].getBoundingClientRect();
+      if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) return items[k];
+    }
+    return null;
+  }
   $("apps").addEventListener("dragstart", function (e) {
-    var t = e.target.closest && e.target.closest(".ap[data-id]"); if (!t) return;
-    dragId = t.dataset.id;
+    var fh = e.target.closest && e.target.closest(".fh[draggable]");
+    var t = !fh && e.target.closest && e.target.closest(".ap[data-id]");
+    if (!fh && !t) return;
+    var el = fh ? fh.closest(".fold") : t;
+    if (fh) dragFold = el.dataset.fold; else dragId = t.dataset.id;
     e.dataTransfer.effectAllowed = "move";
-    try { e.dataTransfer.setData("text/plain", t.href); } catch (x) {}
-    setTimeout(function () { t.classList.add("dragging"); }, 0);
+    try { e.dataTransfer.setData("text/plain", fh ? el.dataset.fold : t.href); } catch (x) {}
+    setTimeout(function () { el.classList.add("dragging"); }, 0);
   });
   $("apps").addEventListener("dragover", function (e) {
+    if (dragFold) {
+      var box = e.target.closest(".folders"); if (!box) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      mark(firstAfter([].slice.call(box.querySelectorAll(".fold:not(.dragging)")), e) || box.querySelector(".newf"));
+      return;
+    }
     var row = dragId && e.target.closest(".row"); if (!row) return;
     e.preventDefault(); e.dataTransfer.dropEffect = "move";
     $("apps").querySelectorAll(".row.over").forEach(function (r) { if (r !== row) r.classList.remove("over"); });
     row.classList.add("over");
-    // the marker goes before the first icon that sits after the pointer
-    var before = null;
-    row.querySelectorAll(".ap").forEach(function (el) {
-      if (before) return;
-      var r = el.getBoundingClientRect();
-      if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) before = el;
-    });
-    before = before || row.querySelector(".ap.add");
-    if (marker.parentNode !== row || marker.nextSibling !== before) row.insertBefore(marker, before);
+    mark(firstAfter([].slice.call(row.querySelectorAll(".ap:not(.dragging)")), e) || row.querySelector(".ap.add"));
   });
   $("apps").addEventListener("drop", function (e) {
+    if (dragFold) {
+      e.preventDefault();
+      var fo = st.folders.filter(function (f) { return f.id === dragFold; })[0], nf = insAt && insAt.dataset.fold || null;
+      if (fo && e.target.closest(".folders") && nf !== fo.id) {
+        st.folders = st.folders.filter(function (f) { return f !== fo; });
+        var fi = nf ? st.folders.findIndex(function (f) { return f.id === nf; }) : -1;
+        st.folders.splice(fi < 0 ? st.folders.length : fi, 0, fo); save();
+      }
+      dragFold = null; clearDrag(); renderApps(); return;
+    }
     var row = dragId && e.target.closest(".row"); if (!row) return;
     e.preventDefault();
     var item = st.links.filter(function (l) { return l.id === dragId; })[0];
-    var next = marker.parentNode === row ? marker.nextElementSibling : null;   // the icon the dragged one lands in front of
-    if (item) {
-      var nextId = next && next.dataset.id || null;
-      if (nextId !== item.id) {
-        st.links = st.links.filter(function (l) { return l !== item; });
-        item.f = row.dataset.f;
-        var at = nextId ? st.links.findIndex(function (l) { return l.id === nextId; }) : -1;
-        if (at < 0) { var last = -1; st.links.forEach(function (l, i) { if (l.f === item.f) last = i; }); at = last + 1; }
-        st.links.splice(at, 0, item);
-        save();
-      }
+    var nextId = insAt && row.contains(insAt) && insAt.dataset.id || null;   // the icon the dragged one lands in front of
+    if (item && nextId !== item.id) {
+      st.links = st.links.filter(function (l) { return l !== item; });
+      item.f = row.dataset.f;
+      var at = nextId ? st.links.findIndex(function (l) { return l.id === nextId; }) : -1;
+      if (at < 0) { var last = -1; st.links.forEach(function (l, i) { if (l.f === item.f) last = i; }); at = last + 1; }
+      st.links.splice(at, 0, item);
+      save();
     }
     dragId = null; clearDrag(); renderApps();
   });
-  $("apps").addEventListener("dragend", function () { dragId = null; clearDrag(); });
+  $("apps").addEventListener("dragend", function () { dragId = dragFold = null; clearDrag(); });
 
   // ---------- add / edit a link ----------
   var editing = null;
