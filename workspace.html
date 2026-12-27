@@ -98,6 +98,7 @@ svg { flex: none; }
 .fold .ap { width: 76px; font-size: 12px; gap: 7px; }
 .fold .ap .sq { width: 52px; height: 52px; border-radius: 15px; }
 .fold .ap .sq img { width: 22px; height: 22px; }
+.ap.small .sq img { width: 26px; height: 26px; border-radius: 5px; }
 .fold .ap.logo .sq img { width: 38px; height: 38px; border-radius: 9px; }
 .fold .ap.ins::before { left: -4px; height: 52px; }
 .newf { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 6px; cursor: pointer; opacity: .5; transition: opacity .15s; }
@@ -247,7 +248,7 @@ html.has-bg .ap.add .sq { background: transparent; }
   // ---------- favorites row, then bookmark folders; drag icons to reorder or move them ----------
   function tile(l) {
     var h = host(l.url), logo = !I[l.icon] && h && !l.builtin;
-    var art = I[l.icon] || (logo ? '<img alt="" draggable="false" src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h) + '" data-fb="1">' : I.link);
+    var art = I[l.icon] || (logo ? '<img alt="" draggable="false" src="https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&size=128&url=' + encodeURIComponent("https://" + h) + '" data-fb="' + esc(h) + '">' : I.link);
     return '<a class="ap ' + (l.cls || "") + (logo ? " logo" : "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' draggable="true" data-id="' + esc(l.id) + '"><span class="sq">' + art + '</span><span class="nm">' + esc(l.name) + '</span>' +
       '<button class="ed" type="button" data-edit="' + esc(l.id) + '" title="Edit ' + esc(l.name) + '" aria-label="Edit ' + esc(l.name) + '">' + I.pen + '</button></a>';
   }
@@ -262,9 +263,17 @@ html.has-bg .ap.add .sq { background: transparent; }
           '<button type="button" data-add="' + esc(f.id) + '" title="Add a bookmark to ' + esc(f.name) + '" aria-label="Add a bookmark to ' + esc(f.name) + '">' + I.plus.replace(/width="24" height="24"/, 'width="13" height="13"') + '</button></div>' +
           '<div class="row" data-f="' + esc(f.id) + '">' + inF(f.id).map(tile).join("") + '</div></div>';
       }).join("") + '<span class="fend"></span></div>';
-    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) { im.onerror = function () { var a = im.closest(".ap"); if (a) a.classList.remove("logo"); im.outerHTML = I.link; };
-      im.onload = function () { if (im.naturalWidth && im.naturalWidth < 32) im.onerror(); };   // no real logo (Google's small globe): use the link icon tile
-      if (im.complete && im.naturalWidth) im.onload(); });
+    // logo: Google's icon service (404s when it has none, so no blurry globe) -> the site's own favicon.ico -> the link icon.
+    // A small real icon (16-32px) sits inside the tile box so it isn't blown up blurry.
+    $("apps").querySelectorAll("img[data-fb]").forEach(function (im) {
+      var a = im.closest(".ap"), tried = false;
+      im.onerror = function () {
+        if (!tried) { tried = true; im.src = "https://" + im.dataset.fb + "/favicon.ico"; return; }
+        if (a) a.classList.remove("logo", "small"); im.outerHTML = I.link;
+      };
+      im.onload = function () { if (a && im.naturalWidth && im.naturalWidth < 48) { a.classList.remove("logo"); a.classList.add("small"); } };
+      if (im.complete && im.naturalWidth) im.onload();
+    });
     fitNames();
   }
   // a single long word (e.g. "Interdisciplinary") gets a smaller font so it isn't split; split only as a last resort
