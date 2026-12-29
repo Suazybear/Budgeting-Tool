@@ -401,7 +401,25 @@ html.has-bg .ap.add .sq { background: transparent; }
     try { e.dataTransfer.setData("text/plain", fh ? el.dataset.fold : t.href); } catch (x) {}
     setTimeout(function () { el.classList.add("dragging"); }, 0);
   });
+  // a link dragged in from outside the page (e.g. the browser's bookmarks bar): drop it on a folder to add it there
+  function outside(e) { return !dragId && !dragFold && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], "text/uri-list") >= 0; }
+  function dropRow(e) { var fo = e.target.closest(".fold"); return fo ? fo.querySelector(".row") : e.target.closest(".row"); }
+  function dropped(dt) {
+    var url = (dt.getData("text/uri-list") || "").split(/\r?\n/).filter(function (x) { return x && x[0] !== "#"; })[0] || dt.getData("text/plain").trim(), name = "";
+    var moz = dt.getData("text/x-moz-url").split(/\r?\n/); if (moz[1]) name = moz[1];
+    if (!name) { var a = new DOMParser().parseFromString(dt.getData("text/html") || "", "text/html").querySelector("a"); if (a) name = a.textContent.trim(); }
+    if (!name || name === url) name = (host(url) || "").replace(/^www\./, "").split(".")[0];
+    return { url: url, name: name.charAt(0).toUpperCase() + name.slice(1) };
+  }
   $("apps").addEventListener("dragover", function (e) {
+    if (outside(e)) {
+      var r = dropRow(e); if (!r) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+      $("apps").querySelectorAll(".row.over").forEach(function (x) { if (x !== r) x.classList.remove("over"); });
+      r.classList.add("over");
+      mark(firstAfter([].slice.call(r.querySelectorAll(".ap[data-id]")), e));
+      return;
+    }
     if (dragFold) {
       var box = e.target.closest(".folders"); if (!box) return;
       e.preventDefault(); e.dataTransfer.dropEffect = "move";
@@ -414,7 +432,16 @@ html.has-bg .ap.add .sq { background: transparent; }
     row.classList.add("over");
     mark(firstAfter([].slice.call(row.querySelectorAll(".ap:not(.dragging)")), e) || row.querySelector(".ap.add"));
   });
+  $("apps").addEventListener("dragleave", function (e) { if (!dragId && !dragFold && !$("apps").contains(e.relatedTarget)) clearDrag(); });
   $("apps").addEventListener("drop", function (e) {
+    if (outside(e)) {
+      var r = dropRow(e); if (!r) return;
+      e.preventDefault();
+      var d = dropped(e.dataTransfer), before = insAt && r.contains(insAt) && insAt.dataset.id || null;
+      clearDrag();
+      if (/^https?:\/\//i.test(d.url)) openDlg(null, r.dataset.f, d, before);
+      return;
+    }
     if (dragFold) {
       e.preventDefault();
       var fo = st.folders.filter(function (f) { return f.id === dragFold; })[0], nf = insAt && insAt.dataset.fold || null;
@@ -442,8 +469,9 @@ html.has-bg .ap.add .sq { background: transparent; }
   $("apps").addEventListener("dragend", function () { dragId = dragFold = null; clearDrag(); });
 
   // ---------- add / edit a link ----------
-  var editing = null;
-  function openDlg(id, folder) {
+  var editing = null, addBefore = null;
+  function openDlg(id, folder, pre, before) {
+    addBefore = before || null;
     editing = id ? st.links.filter(function (l) { return l.id === id; })[0] || null : null;
     var f = editing ? editing.f : folder || "fav";
     $("dlgT").textContent = editing ? "Edit bookmark" : "Add a bookmark";
@@ -452,8 +480,8 @@ html.has-bg .ap.add .sq { background: transparent; }
     $("lkUrlF").hidden = !!(editing && editing.builtin); $("lkUrl").required = !(editing && editing.builtin);
     $("lkFold").innerHTML = '<option value="fav">Favorites</option>' + st.folders.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join("");
     $("lkFold").value = f;
-    $("lkName").value = editing ? editing.name : ""; $("lkUrl").value = editing ? editing.url : "";
-    $("dlg").classList.add("open"); $("lkName").focus();
+    $("lkName").value = editing ? editing.name : pre ? pre.name : ""; $("lkUrl").value = editing ? editing.url : pre ? pre.url : "";
+    $("dlg").classList.add("open"); $("lkName").focus(); if (pre) $("lkName").select();
   }
   function closeDlg() { $("dlg").classList.remove("open"); editing = null; }
   $("dlgCancel").addEventListener("click", closeDlg);
@@ -473,7 +501,10 @@ html.has-bg .ap.add .sq { background: transparent; }
       }
       editing.name = name;
       if (editing.f !== f) { st.links = st.links.filter(function (l) { return l !== editing; }); editing.f = f; st.links.push(editing); }   // moved: goes to the end of that row
-    } else st.links.push({ id: uid(), name: name, url: url, f: f });
+    } else {
+      var nl = { id: uid(), name: name, url: url, f: f }, at = addBefore ? st.links.findIndex(function (l) { return l.id === addBefore && l.f === f; }) : -1;
+      if (at < 0) st.links.push(nl); else st.links.splice(at, 0, nl);
+    }
     save(); renderApps(); closeDlg();
   });
 
