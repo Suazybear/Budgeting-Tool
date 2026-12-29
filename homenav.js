@@ -43,23 +43,25 @@
 
   var css = document.createElement("style");
   css.textContent =
-    ".hn { position: fixed; left: 18px; top: 18px; width: 40px; height: 40px; z-index: 60; }" +
-    ".hn-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; text-decoration: none; position: relative; z-index: 2; transition: transform .2s, background .2s; }" +
+    ".hn { position: fixed; left: 18px; top: 18px; width: 48px; height: 48px; z-index: 60; }" +
+    ".hn-btn { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; text-decoration: none; position: relative; z-index: 2; transition: transform .2s, background .2s; }" +
     ".hn:hover .hn-btn, .hn.open .hn-btn { transform: scale(1.06); }" +
     ".hn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%,-50%); border-radius: 50%; }" +   // hover area that covers the fan
     ".hn.open::before { width: var(--hit); height: var(--hit); }" +
-    ".hn-bg { position: absolute; left: 50%; top: 50%; width: var(--bg); height: var(--bg); margin: calc(var(--bg) / -2) 0 0 calc(var(--bg) / -2); border-radius: 50%; background: color-mix(in srgb, var(--surface) 78%, transparent); border: 1px solid var(--border); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); clip-path: var(--clip); transform: scale(.2); opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.2,.9,.3,1), opacity .2s; }" +
-    ".hn.open .hn-bg { transform: scale(1); opacity: 1; }" +
-    ".hn-i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 14px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--accent); box-shadow: var(--shadow); text-decoration: none;" +
+    ".hn-bg { position: absolute; left: 50%; top: 50%; width: var(--bg); height: var(--bg); margin: calc(var(--bg) / -2) 0 0 calc(var(--bg) / -2); border-radius: 50%; border: 1.5px solid var(--text-2); opacity: 0; clip-path: inset(50% 0 0 50%); transform: scale(.3); pointer-events: none; transition: transform .35s cubic-bezier(.2,.9,.3,1), opacity .2s; }" +
+    ".hn.open .hn-bg { transform: scale(1); opacity: .35; }" +
+    ".hn-i { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 11px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--accent); box-shadow: var(--shadow); text-decoration: none;" +
     "  opacity: 0; transform: translate(0,0) scale(.4); pointer-events: none; transition: transform .32s cubic-bezier(.2,.9,.3,1.2), opacity .2s; transition-delay: 0s; }" +
     ".hn.open .hn-i { opacity: 1; transform: translate(var(--x), var(--y)) scale(1); pointer-events: auto; transition-delay: var(--d); }" +
     ".hn-i:hover { border-color: var(--accent); }" +
     ".hn.open .hn-i:hover { transform: translate(var(--x), var(--y)) scale(1.07); transition-delay: 0s; }" +
     ".hn-i.fin { background: var(--accent); color: var(--surface); border-color: transparent; }" +
     ".hn-i.study { background: var(--text); color: var(--surface); border-color: transparent; }" +
-    ".hn-i.here::after { content: ''; position: absolute; bottom: -7px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }" +
-    ".hn-i img { width: 24px; height: 24px; border-radius: 6px; }" +
-    ".hn-mono { font: 700 18px/1 Inter, system-ui, sans-serif; }" +
+    ".hn-i.here::after { content: ''; position: absolute; bottom: -6px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }" +
+    ".hn-i img { width: 18px; height: 18px; border-radius: 4px; }" +
+    ".hn-i svg { width: 17px; height: 17px; }" +
+    ".hn-btn svg { width: 22px; height: 22px; }" +
+    ".hn-mono { font: 700 14px/1 Inter, system-ui, sans-serif; }" +
     ".hn-t { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; white-space: nowrap; font: 500 11px/1.2 Inter, system-ui, sans-serif; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 3px 7px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; }" +
     ".hn-i:hover { z-index: 3; }" +
     ".hn-i:hover .hn-t { opacity: 1; }";
@@ -85,27 +87,22 @@
     hn.addEventListener("focusout", function (e) { if (!hn.contains(e.relatedTarget)) hn.classList.remove("open"); });
     window.addEventListener("resize", function () { place(hn); });
   }
-  // pack the icons in quarter rings out from the button, each ring touching the one inside it; inner rings fill first
-  var BTN = 20, HALF = 22, GAP = 5, STEP = 2 * HALF + GAP;
+  // one quarter ring round the button, icons spaced evenly; the ring grows when there are more icons
+  var SPACE = 52;   // between icon centers along the ring
   function place(hn) {
     var top = document.querySelector("header.top");   // narrow window: move the header over so the button doesn't cover the title
-    if (top) { top.style.paddingLeft = ""; if (top.getBoundingClientRect().left < 70) top.style.paddingLeft = "52px"; }
+    if (top) { top.style.paddingLeft = ""; if (top.getBoundingClientRect().left < 76) top.style.paddingLeft = "60px"; }
     var items = hn.querySelectorAll(".hn-i"), n = items.length; if (!n) return;
-    var rings = [], left = n, R = BTN + GAP + HALF;
-    while (left > 0) { var c = Math.min(left, Math.floor(Math.PI / 2 * R / STEP) + 1); rings.push({ R: R, c: c }); left -= c; R += STEP; }
-    var k = 0;
-    rings.forEach(function (g) {
-      for (var m = 0; m < g.c; m++, k++) {
-        var a = g.c === 1 ? Math.PI / 4 : Math.PI / 2 * (1 - m / (g.c - 1));   // straight down round to straight right
-        items[k].style.setProperty("--x", Math.round(Math.cos(a) * g.R) + "px");
-        items[k].style.setProperty("--y", Math.round(Math.sin(a) * g.R) + "px");
-        items[k].style.setProperty("--d", (k * 22) + "ms");
-      }
+    var a0 = Math.PI * 0.46, a1 = Math.PI * 0.04, span = a0 - a1;   // from nearly straight down round to nearly straight right
+    var R = Math.max(110, SPACE * (n - 1) / span);
+    items.forEach(function (el, k) {
+      var a = n === 1 ? Math.PI / 4 : a0 + (a1 - a0) * k / (n - 1);
+      el.style.setProperty("--x", Math.round(Math.cos(a) * R) + "px");
+      el.style.setProperty("--y", Math.round(Math.sin(a) * R) + "px");
+      el.style.setProperty("--d", (k * 25) + "ms");
     });
-    var out = rings[rings.length - 1].R + HALF + 10;
-    hn.style.setProperty("--hit", (2 * out + 20) + "px");
-    hn.style.setProperty("--bg", (2 * out) + "px");
-    hn.style.setProperty("--clip", "inset(calc(50% - 30px) 0 0 calc(50% - 30px) round 0 0 999px 0)");
+    hn.style.setProperty("--hit", (2 * R + 110) + "px");
+    hn.style.setProperty("--bg", (2 * R + 64) + "px");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
