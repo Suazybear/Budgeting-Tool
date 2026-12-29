@@ -49,8 +49,6 @@ body { background: radial-gradient(120% 70% at 12% 0%, var(--glow), transparent 
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .brand { font-family: var(--serif); font-size: 26px; letter-spacing: -0.01em; }
 .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.ws-link { font-size: 13px; color: var(--text-2); text-decoration: none; margin-right: 4px; }
-.ws-link:hover { color: var(--text); }
 .saved { color: var(--text-2); font-size: 12px; margin-right: 4px; opacity: 0; transition: opacity .3s; }
 .saved.show { opacity: 1; }
 
@@ -218,7 +216,6 @@ dialog h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; c
   <header class="top">
     <div class="brand">Study plan</div>
     <div class="toolbar">
-      <a class="ws-link" href="workspace.html">← My Workspace</a>
       <span class="saved" id="saved">Saved</span>
       <button id="settingsBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Quarter &amp; classes</button>
       <div id="acct"></div>
