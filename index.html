@@ -3403,7 +3403,7 @@ async function start() {
     const rev = Math.random().toString(36).slice(2) + Date.now().toString(36), uid = user.uid;
     lastRev = rev;
     try {
-      await F.setDoc(ref, { data: app.getJSON(), rev: rev, updatedAt: F.serverTimestamp() });
+      await F.setDoc(ref, { data: app.getJSON(), rev: rev, updatedAt: F.serverTimestamp() }, { merge: true });   // merge keeps the home page data (account.js) in the same document
       if (user && user.uid === uid && lastRev === rev) { writeMeta({ uid: uid, rev: rev, dirty: false }); app.syncText("Synced"); app.status("Saved to your account"); }
     } catch (e) { app.syncText("Couldn't sync — your changes are kept in this browser"); console.warn(e); }
   }
@@ -3411,7 +3411,7 @@ async function start() {
     if (snap.metadata.hasPendingWrites) return;   // our own upload echoing back
     const m = readMeta(), mine = m.uid === user.uid;
     const other = !!m.uid && !mine;   // this browser's data belongs to a different account
-    if (!snap.exists()) {   // first time signing in with this account
+    if (!snap.exists() || snap.data().data == null) {   // first time signing in with this account (or only home page data saved so far)
       if (snap.metadata.fromCache) return;
       if (other) app.replace(null);   // a new account starts empty, never with someone else's numbers
       ready = true; upload(); return;   // (data typed here before ever signing in goes into the account)

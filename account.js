@@ -8,6 +8,24 @@
   "use strict";
   var THEME_KEY = "workspace-theme", BG_KEY = "my-workspace-bg";
 
+  // Saved items that follow your Google account (field name in the cloud → localStorage key).
+  // The budget syncs itself; these ride along in the same private document, under "ls".
+  var SYNC = { ws: "my-workspace-v1", study: "study-planner-v1", theme: THEME_KEY, bg: BG_KEY, bgpos: BG_KEY + "-pos" };
+  var SYNC_META = "ws-cloud-sync";   // { uid, base: { name: { l, c } } }: fingerprints of what this browser last synced
+  var byKey = {}, readKeys = {}, applying = false, onLocalChange = null;
+  Object.keys(SYNC).forEach(function (n) { byKey[SYNC[n]] = n; });
+  var rawGet, rawSet, rawRemove;
+  (function watchStorage() {   // notice when any page saves one of the synced items
+    var P = Storage.prototype, gi = P.getItem, si = P.setItem, ri = P.removeItem;
+    function isLS(s) { try { return s === window.localStorage; } catch (e) { return false; } }
+    rawGet = function (k) { try { return gi.call(localStorage, k); } catch (e) { return null; } };
+    rawSet = function (k, v) { si.call(localStorage, k, v); };
+    rawRemove = function (k) { try { ri.call(localStorage, k); } catch (e) {} };
+    P.getItem = function (k) { if (byKey[k] && isLS(this)) readKeys[k] = true; return gi.apply(this, arguments); };
+    P.setItem = function (k) { var r = si.apply(this, arguments); if (byKey[k] && !applying && onLocalChange && isLS(this)) onLocalChange(); return r; };
+    P.removeItem = function (k) { var r = ri.apply(this, arguments); if (byKey[k] && !applying && onLocalChange && isLS(this)) onLocalChange(); return r; };
+  })();
+
   function readTheme() {
     var t = null;
     try {
@@ -226,16 +244,127 @@
     var cfg = window.FIREBASE_CONFIG;
     if (!cfg || !cfg.apiKey || window.budgetApp) return;   // the budget page runs its own sign-in
     var base = "https://www.gstatic.com/firebasejs/13.4.0/";
-    Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js")]).then(function (m) {
-      var A = m[1], a = A.getAuth(m[0].initializeApp(cfg));
+    Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]).then(function (m) {
+      var fb = m[0].initializeApp(cfg), A = m[1], a = A.getAuth(fb), sync = startSync(m[2], m[2].getFirestore(fb));
       auth.signIn = function () {
         A.signInWithPopup(a, new A.GoogleAuthProvider()).catch(function (e) {
           if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") alert("Couldn't sign in: " + (e.message || e.code));
         });
       };
       auth.signOut = function () { A.signOut(a); };
-      A.onAuthStateChanged(a, function (u) { setUser(u ? { email: u.email || u.displayName || "Google account" } : null); });
+      A.onAuthStateChanged(a, function (u) { setUser(u ? { email: u.email || u.displayName || "Google account" } : null); sync(u); });
     }).catch(function (e) { console.warn("Sign-in unavailable:", e); });
+  }
+
+  // ---------- keep the home page, study plan, theme and background in your Google account ----------
+  function hash(s) {   // short fingerprint, so a big picture is never stored twice
+    if (s == null) return "-";
+    var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) | 0;
+    return s.length + ":" + h;
+  }
+  function shrinkPic(data, max) {   // a smaller copy of the background for the account (each account's data has a 1 MB limit)
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        var q = 0.8, out = c.toDataURL("image/jpeg", q);
+        while (out.length > max && q > 0.35) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+        res(out.length <= max ? out : null);
+      };
+      img.onerror = function () { res(null); };
+      img.src = data;
+    });
+  }
+  function describe(n, v) {   // "3 folders, 12 bookmarks" for the which-one-to-keep question
+    try {
+      var s = JSON.parse(v);
+      if (n === "ws") return (s.folders || []).length + " folders, " + (s.links || []).length + " bookmarks";
+      if (n === "study") return (s.classes || []).length + " classes, " + (s.entries || []).length + " study blocks";
+    } catch (e) {}
+    return "saved data";
+  }
+  function startSync(F, db) {
+    var BG_MAX = 600000, user = null, ref = null, unsub = null, ready = false, timer = null, sent = {}, warned = false;
+    function meta() { try { return JSON.parse(rawGet(SYNC_META)) || {}; } catch (e) { return {}; } }
+    function setMeta(m) { try { rawSet(SYNC_META, JSON.stringify(m)); } catch (e) {} }
+    onLocalChange = function () { if (user && ready) { clearTimeout(timer); timer = setTimeout(push, 1500); } };
+    function push() {   // upload whatever changed in this browser since the last sync
+      if (!user) return;
+      var m = meta(), b = m.uid === user.uid ? m.base || {} : {};
+      var names = Object.keys(SYNC).filter(function (n) { return !b[n] || hash(rawGet(SYNC[n])) !== b[n].l; });
+      if (names.length) upload(names);
+    }
+    function upload(names) {
+      var uid = user.uid;
+      return Promise.all(names.map(function (n) {
+        var v = rawGet(SYNC[n]);
+        return (n === "bg" && v && v.length > BG_MAX ? shrinkPic(v, BG_MAX) : Promise.resolve(v)).then(function (c) { return { n: n, l: v, c: c }; });
+      })).then(function (rows) {
+        rows = rows.filter(function (r) { return !(r.n === "bg" && r.l && !r.c); });   // a picture that can't shrink enough stays on this device
+        if (!rows.length || !user || user.uid !== uid) return;
+        var ls = {};
+        rows.forEach(function (r) { ls[r.n] = { v: r.c == null ? null : r.c, t: Date.now() }; sent[r.n] = hash(r.c); });
+        return F.setDoc(ref, { ls: ls }, { merge: true }).then(function () {
+          if (!user || user.uid !== uid) return;
+          var m = meta(); if (m.uid !== uid) m = { uid: uid, base: {} };
+          m.base = m.base || {};
+          rows.forEach(function (r) { m.base[r.n] = { l: hash(r.l), c: hash(r.c) }; });
+          setMeta(m);
+        });
+      }).catch(function (e) {
+        console.warn("Couldn't save to your account:", e);
+        if (!warned && e && e.code === "permission-denied") { warned = true; alert("Your home page couldn't be saved to your Google account (permission denied). The Firebase security rules need updating."); }
+      });
+    }
+    function apply(vals) {   // put the account's versions into this browser, then let the page redraw
+      var names = Object.keys(vals);
+      if (!names.length) return;
+      applying = true;
+      names.forEach(function (n) { try { if (vals[n] == null) rawRemove(SYNC[n]); else rawSet(SYNC[n], vals[n]); } catch (e) {} });
+      applying = false;
+      names.forEach(function (n) { try { window.dispatchEvent(new StorageEvent("storage", { key: SYNC[n] })); } catch (e) {} });
+      if (vals.hasOwnProperty("study") && readKeys[SYNC.study]) location.reload();   // the study plan only reads its data on load
+    }
+    function onSnap(snap) {
+      if (snap.metadata.hasPendingWrites || (!ready && snap.metadata.fromCache)) return;
+      var cloud = (snap.exists() && snap.data().ls) || {}, m = meta(), first = m.uid !== user.uid;
+      var base = first ? {} : m.base || {}, vals = {}, same = [], up = [], conflicts = [];
+      Object.keys(SYNC).forEach(function (n) {
+        var has = !!cloud[n], c = has ? cloud[n].v : null, cH = hash(c), l = rawGet(SYNC[n]), b = base[n];
+        if (has && sent[n] === cH) return;   // our own upload coming back
+        if (b) {   // synced here before: whichever side changed wins (this browser, if both did)
+          if (hash(l) !== b.l) up.push(n); else if (has && cH !== b.c) vals[n] = c;
+          return;
+        }
+        if (!has) { if (l != null) up.push(n); return; }   // the account doesn't have it yet
+        if (l === c) { same.push(n); return; }
+        if (l == null) { vals[n] = c; return; }
+        if (n === "ws" || n === "study") conflicts.push({ n: n, c: c, l: l }); else vals[n] = c;
+      });
+      if (conflicts.length) {
+        var msg = "Your Google account already has saved data from another device:\n\n" + conflicts.map(function (x) {
+          return (x.n === "ws" ? "Home page" : "Study plan") + "\n   In your account: " + describe(x.n, x.c) + "\n   In this browser: " + describe(x.n, x.l);
+        }).join("\n\n") + "\n\nOK = use your account's version here (replaces this browser's).\nCancel = keep this browser's and save it to your account.";
+        var useCloud = confirm(msg);
+        conflicts.forEach(function (x) { if (useCloud) vals[x.n] = x.c; else up.push(x.n); });
+      }
+      m = first ? { uid: user.uid, base: {} } : m;
+      m.base = m.base || {};
+      Object.keys(vals).concat(same).forEach(function (n) { var v = vals.hasOwnProperty(n) ? vals[n] : rawGet(SYNC[n]); m.base[n] = { l: hash(v), c: hash(v) }; });
+      setMeta(m);
+      ready = true;
+      apply(vals);
+      if (up.length) upload(up);
+    }
+    return function (u) {
+      if (unsub) { unsub(); unsub = null; }
+      clearTimeout(timer); user = u; ready = false; sent = {};
+      if (!u) return;
+      ref = F.doc(db, "users", u.uid);
+      unsub = F.onSnapshot(ref, onSnap, function (e) { console.warn("Couldn't reach your account:", e); });
+    };
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
