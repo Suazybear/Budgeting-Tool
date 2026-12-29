@@ -64,6 +64,7 @@
     ".hn-mono { font: 700 14px/1 Inter, system-ui, sans-serif; }" +
     ".hn-t { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; white-space: nowrap; font: 500 11px/1.2 Inter, system-ui, sans-serif; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 3px 7px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; }" +
     ".hn-i:hover { z-index: 3; }" +
+    ".hn-i[hidden] { display: none; }" +
     ".hn-i:hover .hn-t { opacity: 1; }";
   document.head.appendChild(css);
 
@@ -86,23 +87,32 @@
     hn.addEventListener("focusin", function () { place(hn); hn.classList.add("open"); });
     hn.addEventListener("focusout", function (e) { if (!hn.contains(e.relatedTarget)) hn.classList.remove("open"); });
     window.addEventListener("resize", function () { place(hn); });
+    if (window.ResizeObserver) new ResizeObserver(function () { place(hn); }).observe(top.parentElement, { box: "border-box" });   // page shown or hidden (budget setup)
   }
-  // one quarter ring round the button, icons spaced evenly; the ring grows when there are more icons
-  var SPACE = 52;   // between icon centers along the ring
+  // One quarter ring round the button, kept inside the empty margin left of the page so it never covers text.
+  // A wider screen has a wider margin, so the ring is bigger and holds more icons; extra favorites are left off.
+  // When there's hardly any margin (small laptop), the page is nudged right to make a small gutter for it.
+  var CX = 42, SPACE = 52, MIN_SPACE = 46, GUTTER = 170, LINE = 26, A0 = Math.PI * 0.46, A1 = Math.PI * 0.04, SPAN = A0 - A1;
   function place(hn) {
-    var top = document.querySelector("header.top");   // narrow window: move the header over so the button doesn't cover the title
-    if (top) { top.style.paddingLeft = ""; if (top.getBoundingClientRect().left < 76) top.style.paddingLeft = "60px"; }
+    var top = document.querySelector("header.top"), wrap = top && top.parentElement;
+    if (!wrap || !top.offsetParent) { hn.style.display = "none"; return; }   // e.g. the budget setup screen
+    hn.style.display = "";
+    wrap.style.paddingLeft = "";
+    var cs = getComputedStyle(wrap), pad = parseFloat(cs.paddingLeft), left = wrap.getBoundingClientRect().left + pad;
+    if (left < GUTTER) { wrap.style.paddingLeft = (pad + GUTTER - left) + "px"; left = GUTTER; }
     var items = hn.querySelectorAll(".hn-i"), n = items.length; if (!n) return;
-    var a0 = Math.PI * 0.46, a1 = Math.PI * 0.04, span = a0 - a1;   // from nearly straight down round to nearly straight right
-    var R = Math.max(110, SPACE * (n - 1) / span);
+    var rMax = Math.min(left - CX - LINE - 10, innerHeight - CX - 40, 260);   // ring and its line stay in the margin and on screen
+    var show = Math.max(1, Math.min(n, 1 + Math.floor(SPAN * rMax / MIN_SPACE)));
+    var R = Math.min(rMax, Math.max(95, SPACE * (show - 1) / SPAN));
     items.forEach(function (el, k) {
-      var a = n === 1 ? Math.PI / 4 : a0 + (a1 - a0) * k / (n - 1);
+      el.hidden = k >= show;
+      var a = show === 1 ? Math.PI / 4 : A0 + (A1 - A0) * k / (show - 1);
       el.style.setProperty("--x", Math.round(Math.cos(a) * R) + "px");
       el.style.setProperty("--y", Math.round(Math.sin(a) * R) + "px");
       el.style.setProperty("--d", (k * 25) + "ms");
     });
-    hn.style.setProperty("--hit", (2 * R + 110) + "px");
-    hn.style.setProperty("--bg", (2 * R + 64) + "px");
+    hn.style.setProperty("--hit", (2 * (R + LINE + 8)) + "px");
+    hn.style.setProperty("--bg", (2 * (R + LINE)) + "px");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
