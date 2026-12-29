@@ -1,7 +1,6 @@
 // Home button for the built-in pages: hover it to fan out the Favorites row from the home page in a half circle.
 (function () {
   "use strict";
-  var V = window.HOMENAV_VARIANT || "below";   // mockup switch: "below" | "corner" | "labels"
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ic(d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
   var I = {
@@ -44,8 +43,7 @@
 
   var css = document.createElement("style");
   css.textContent =
-    ".hn { position: relative; width: 40px; height: 40px; flex: none; z-index: 60; }" +
-    ".hn.corner { position: fixed; left: 18px; top: 18px; }" +
+    ".hn { position: fixed; left: 18px; top: 18px; width: 40px; height: 40px; z-index: 60; }" +
     ".hn-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; text-decoration: none; position: relative; z-index: 2; transition: transform .2s, background .2s; }" +
     ".hn:hover .hn-btn, .hn.open .hn-btn { transform: scale(1.06); }" +
     ".hn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%,-50%); border-radius: 50%; }" +   // hover area that covers the fan
@@ -56,30 +54,29 @@
     "  opacity: 0; transform: translate(0,0) scale(.4); pointer-events: none; transition: transform .32s cubic-bezier(.2,.9,.3,1.2), opacity .2s; transition-delay: 0s; }" +
     ".hn.open .hn-i { opacity: 1; transform: translate(var(--x), var(--y)) scale(1); pointer-events: auto; transition-delay: var(--d); }" +
     ".hn-i:hover { border-color: var(--accent); }" +
-    ".hn.open .hn-i:hover { transform: translate(var(--x), var(--y)) scale(1.12); transition-delay: 0s; }" +
+    ".hn.open .hn-i:hover { transform: translate(var(--x), var(--y)) scale(1.07); transition-delay: 0s; }" +
     ".hn-i.fin { background: var(--accent); color: var(--surface); border-color: transparent; }" +
     ".hn-i.study { background: var(--text); color: var(--surface); border-color: transparent; }" +
     ".hn-i.here::after { content: ''; position: absolute; bottom: -7px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }" +
     ".hn-i img { width: 24px; height: 24px; border-radius: 6px; }" +
     ".hn-mono { font: 700 18px/1 Inter, system-ui, sans-serif; }" +
     ".hn-t { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; white-space: nowrap; font: 500 11px/1.2 Inter, system-ui, sans-serif; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 3px 7px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; }" +
-    ".hn-i:hover .hn-t { opacity: 1; }" +
-    ".hn.labels .hn-t { opacity: 1; background: none; border: 0; padding: 0; color: var(--text-2); }" +
-    ".hn.labels .hn-i:hover .hn-t { color: var(--text); }";
+    ".hn-i:hover { z-index: 3; }" +
+    ".hn-i:hover .hn-t { opacity: 1; }";
   document.head.appendChild(css);
 
   function build() {
     var top = document.querySelector("header.top"); if (!top || document.querySelector(".hn")) return;
     var hn = document.createElement("div");
-    hn.className = "hn " + V;
-    var favs = favorites().filter(function (l) { return l.id !== "fin" && l.id !== "study" || true; });
+    hn.className = "hn";
+    var favs = favorites();
     hn.innerHTML = '<a class="hn-btn" href="workspace.html" title="My Workspace" aria-label="My Workspace">' + I.home + '</a><span class="hn-bg"></span>' +
       favs.map(function (l, k) {
         var h = host(l.url), art = I[l.icon] || (h && !l.builtin ? '<img alt="" src="' + esc(brandIcon(l.url) || "https://www.google.com/s2/favicons?sz=64&domain=" + encodeURIComponent(h)) + '">' : mono(l.name));
         return '<a class="hn-i ' + (l.cls || "") + (here(l) ? " here" : "") + '" href="' + esc(l.url) + '"' + (l.builtin ? "" : ' target="_blank" rel="noopener"') + ' style="--d:' + (k * 25) + 'ms"><span>' + art + '</span><span class="hn-t">' + esc(l.name) + '</span></a>';
       }).join("");
     hn.querySelectorAll("img").forEach(function (im) { im.onerror = function () { var a = im.closest(".hn-i"); im.outerHTML = mono(a.querySelector(".hn-t").textContent); }; });
-    if (V === "corner") document.body.appendChild(hn); else { var row = document.createElement("div"); row.className = "hn-row"; row.style.cssText = "display:flex;align-items:center;gap:14px"; var brand = top.querySelector(".brand"); top.insertBefore(row, brand); row.appendChild(hn); row.appendChild(brand); }
+    document.body.appendChild(hn);
     place(hn);
     var t = null;
     hn.addEventListener("mouseenter", function () { clearTimeout(t); place(hn); hn.classList.add("open"); });
@@ -88,22 +85,27 @@
     hn.addEventListener("focusout", function (e) { if (!hn.contains(e.relatedTarget)) hn.classList.remove("open"); });
     window.addEventListener("resize", function () { place(hn); });
   }
-  // spread the icons along an arc under the button: a half circle when there is room on the left, else a quarter
+  // pack the icons in quarter rings out from the button, each ring touching the one inside it; inner rings fill first
+  var BTN = 20, HALF = 22, GAP = 5, STEP = 2 * HALF + GAP;
   function place(hn) {
+    var top = document.querySelector("header.top");   // narrow window: move the header over so the button doesn't cover the title
+    if (top) { top.style.paddingLeft = ""; if (top.getBoundingClientRect().left < 70) top.style.paddingLeft = "52px"; }
     var items = hn.querySelectorAll(".hn-i"), n = items.length; if (!n) return;
-    var r0 = hn.getBoundingClientRect(), gap = V === "labels" ? 78 : 62;
-    var half = V !== "corner";
-    var R = Math.max(half ? 92 : 100, gap * (n - 1) / (half ? Math.PI : Math.PI / 2));
-    if (half && r0.left + 20 < R + 30) half = false, R = Math.max(100, gap * (n - 1) / (Math.PI / 2));
-    var a0 = half ? Math.PI : Math.PI / 2, a1 = 0;   // from the left (or straight down) round to the right
-    items.forEach(function (el, k) {
-      var a = n === 1 ? (a0 + a1) / 2 : a0 + (a1 - a0) * k / (n - 1);
-      el.style.setProperty("--x", Math.round(Math.cos(a) * R) + "px");
-      el.style.setProperty("--y", Math.round(Math.sin(a) * R) + "px");
+    var rings = [], left = n, R = BTN + GAP + HALF;
+    while (left > 0) { var c = Math.min(left, Math.floor(Math.PI / 2 * R / STEP) + 1); rings.push({ R: R, c: c }); left -= c; R += STEP; }
+    var k = 0;
+    rings.forEach(function (g) {
+      for (var m = 0; m < g.c; m++, k++) {
+        var a = g.c === 1 ? Math.PI / 4 : Math.PI / 2 * (1 - m / (g.c - 1));   // straight down round to straight right
+        items[k].style.setProperty("--x", Math.round(Math.cos(a) * g.R) + "px");
+        items[k].style.setProperty("--y", Math.round(Math.sin(a) * g.R) + "px");
+        items[k].style.setProperty("--d", (k * 22) + "ms");
+      }
     });
-    hn.style.setProperty("--hit", (2 * R + 90) + "px");
-    hn.style.setProperty("--bg", (2 * R + (V === "labels" ? 120 : 86)) + "px");
-    hn.style.setProperty("--clip", half ? "inset(calc(50% - 34px) 0 0 0 round 0 0 999px 999px)" : "inset(calc(50% - 34px) 0 0 calc(50% - 34px) round 0 0 999px 0)");
+    var out = rings[rings.length - 1].R + HALF + 10;
+    hn.style.setProperty("--hit", (2 * out + 20) + "px");
+    hn.style.setProperty("--bg", (2 * out) + "px");
+    hn.style.setProperty("--clip", "inset(calc(50% - 30px) 0 0 calc(50% - 30px) round 0 0 999px 0)");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
