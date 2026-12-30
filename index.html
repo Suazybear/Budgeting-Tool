@@ -68,8 +68,7 @@ nav.tabs a.active { color: var(--text); border-bottom-color: var(--accent); }
 
 .view { display: none; }
 .view.active { display: block; }
-.page-title { font-family: var(--serif); font-size: 40px; font-weight: 400; line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.01em; }
-.page-sub { color: var(--text-2); margin: 0 0 20px; font-size: 14px; }
+.page-title { font-family: var(--serif); font-size: 40px; font-weight: 400; line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.01em; }
 
 button {
   font: inherit; font-size: 14px; cursor: pointer;
@@ -378,7 +377,8 @@ tr:last-child td { border-bottom: none; }
 .note { color: var(--text-2); font-size: 12px; margin-top: 12px; }
 /* Year page: pay, expenses, savings — each a list of rows subtracted from the one above */
 .lg-gap { height: 22px; }
-.y-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.y-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.y-head .page-title { margin-bottom: 0; }
 .y-view { padding: 3px; }
 .y-view button { border: 0; background: none; font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 6px; color: var(--text-2); cursor: pointer; }
 .y-view button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
@@ -667,7 +667,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   #view-budget .narrow { display: flex; flex-direction: column; }
   #view-budget .narrow > * { order: 4; }
   #view-budget .narrow > .page-title { order: 1; }
-  #view-budget .narrow > .page-sub { order: 2; margin-bottom: 10px; }
   #view-budget .narrow > .period-bar { order: 3; margin-bottom: 16px; }
 }
 </style>
@@ -724,7 +723,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <!-- ================= HOME ================= -->
   <section class="view" id="view-home">
     <h1 class="page-title" id="homeTitle">Overview</h1>
-    <p class="page-sub">Pick a page to dig in. Everything is saved automatically in this browser.</p>
     <div class="home-grid">
       <a class="card home-card" href="#year">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2M14 18h2"/></svg></span>
@@ -769,7 +767,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
         <span class="pct" id="stateRateWrap"><input type="number" min="0" max="15" step="0.1" id="stateRate" aria-label="State income tax rate"></span>
       </div>
       <h1 class="page-title">Monthly Budgeting</h1>
-      <p class="page-sub">Each monthly budget comes from your <a href="#year">Yearly outline</a>. Change amounts there. Open a category to log purchases.</p>
 
       <div class="card top-card">
         <div>
@@ -910,7 +907,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-k401">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">401(k)</h1>
-    <p class="page-sub" id="k401Sub"></p>
 
     <section class="card">
       <h2>Year by year</h2>
@@ -964,7 +960,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <!-- ================= SAVINGS ================= -->
   <section class="view" id="view-savings">
     <h1 class="page-title">Savings</h1>
-    <p class="page-sub">Pick a savings goal to see its details. What each one needs every month is counted on your Year page.</p>
     <div class="home-grid">
       <a class="card home-card" href="#emergency">
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
@@ -1018,7 +1013,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-emergency">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">Emergency Fund</h1>
-    <p class="page-sub">Save a starter amount first, then a few months of expenses. Each month the planned amount is added to Saved so far, and it stops once you reach the goal.</p>
     <section class="card">
       <h2>Your goal</h2>
       <div class="fields" style="margin-top:14px">
@@ -1047,7 +1041,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-travel">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">Travel Savings</h1>
-    <p class="page-sub">Set a yearly travel goal. What to save each month is added to your budget and your Year page.</p>
     <section class="card">
       <h2>Your goal</h2>
       <div class="fields" style="margin-top:14px">
@@ -1082,7 +1075,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-house">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">House Down Payment</h1>
-    <p class="page-sub">Save your share of a down payment. The monthly amount is added to the Savings section of your Year page.</p>
     <section class="card">
       <h2>Your goal</h2>
       <div class="fields" style="margin-top:14px">
@@ -1111,7 +1103,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-roth">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title">Roth IRA</h1>
-    <p class="page-sub">Retirement savings you put in after tax. It grows tax-free. The monthly amount is added to the Savings section of your Year page.</p>
     <section class="card">
       <h2>Your contributions</h2>
       <div class="fields" style="margin-top:14px">
@@ -1136,7 +1127,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
   <section class="view" id="view-goal">
     <a href="#savings" class="back-link">← All savings</a>
     <h1 class="page-title" id="gTitle">Savings Goal</h1>
-    <p class="page-sub">The monthly amount is added to the Savings section of your Year page. It stops once you reach your goal.</p>
     <section class="card">
       <h2>Your goal</h2>
       <div class="fields" style="margin-top:14px">
@@ -2886,7 +2876,6 @@ nav.tabs .tab-ic, nav.tabs .ts { display: none; }
     var monthlyYou = first ? first.yourAnnual / 12 : k401Monthly(), monthlyEmp = first ? first.empAnnual / 12 : 0;
     var k = state.k401, startBal = Math.max(0, k.balance), growth = end.balance - startBal - end.you - end.emp;
     var endM = planMonth(11, end.cal);
-    text("k401Sub", "Plan years run " + planStartDate(null, true) + " – " + planEndDate(null, true) + ". Each row below is one plan year.");
     text("yrHint", "Enter your salary for each plan year. Open a year to see or adjust each month's contribution. The firm matches " +
       (+k.matchRate.toFixed(2)) + "% of what you put in, up to " + (+k.matchUpTo.toFixed(2)) + "% of your salary.");
     text("yrBalHead", "Balance " + planEndDate(null));
