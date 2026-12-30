@@ -3388,6 +3388,7 @@ async function start() {
 
   app.signIn = () => (emu && emu.testUser ? A.signInWithCredential(auth, A.GoogleAuthProvider.credential(JSON.stringify(emu.testUser)))
     : A.signInWithPopup(auth, new A.GoogleAuthProvider())).catch((e) => {
+    if (e && e.code === "auth/popup-blocked" && window.wsPopupRetry) return window.wsPopupRetry(app.signIn);   // Safari: one more tap opens it
     if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") alert("Couldn't sign in: " + (e.message || e.code));
   });
   app.signOut = () => A.signOut(auth);

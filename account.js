@@ -239,6 +239,27 @@
     startAuth();
   }
 
+  // Safari blocks the Google window if sign-in took a moment to get ready after the tap. Everything is ready
+  // now, so one more tap on our own button opens it straight away. (The budget page uses this too.)
+  function popupRetry(go) {
+    var old = document.getElementById("wsRetry"); if (old) old.remove();
+    var d = document.createElement("div");
+    d.id = "wsRetry";
+    d.style.cssText = "position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(20,17,16,.35)";
+    d.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="wsRetryT" style="width:100%;max-width:340px;background:var(--surface,#f7f4ef);color:var(--text,#1b1814);border:1px solid var(--border,rgba(27,24,20,.09));border-radius:16px;padding:22px;box-shadow:0 14px 36px rgba(0,0,0,.18);font:14px/1.45 Inter,system-ui,sans-serif">' +
+      '<div id="wsRetryT" style="font-weight:600;font-size:15px;margin-bottom:6px">Finish signing in</div>' +
+      '<div style="color:var(--text-2,#7d7264);margin-bottom:18px">Your browser blocked the Google sign-in window. Tap below to open it.</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-x style="font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--border,rgba(27,24,20,.09));background:none;color:inherit;cursor:pointer">Cancel</button>' +
+      '<button type="button" data-go style="font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:0;background:var(--btn,#1b1814);color:var(--btn-ink,#f7f4ef);cursor:pointer;display:inline-flex;align-items:center;gap:8px">' + G + 'Continue with Google</button></div></div>';
+    d.addEventListener("click", function (e) {
+      if (e.target.closest("[data-go]")) { d.remove(); go(); }
+      else if (e.target.closest("[data-x]") || e.target === d) d.remove();
+    });
+    document.body.appendChild(d);
+    d.querySelector("[data-go]").focus();
+  }
+  window.wsPopupRetry = popupRetry;
+
   // the same Google sign-in as the budget (one sign-in covers every page on this site)
   function startAuth() {
     var cfg = window.FIREBASE_CONFIG;
@@ -246,8 +267,9 @@
     var base = "https://www.gstatic.com/firebasejs/13.4.0/";
     Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]).then(function (m) {
       var fb = m[0].initializeApp(cfg), A = m[1], a = A.getAuth(fb), sync = startSync(m[2], m[2].getFirestore(fb));
-      auth.signIn = function () {
+      auth.signIn = function go() {
         A.signInWithPopup(a, new A.GoogleAuthProvider()).catch(function (e) {
+          if (e && e.code === "auth/popup-blocked") return popupRetry(go);
           if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") alert("Couldn't sign in: " + (e.message || e.code));
         });
       };
