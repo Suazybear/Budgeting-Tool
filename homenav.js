@@ -44,6 +44,13 @@
   var css = document.createElement("style");
   css.textContent =
     ".hn { position: fixed; left: 18px; top: 18px; width: 48px; height: 48px; z-index: 60; }" +
+    ".hn.phone { position: absolute; left: 16px; top: 16px; width: 40px; height: 40px; }" +
+    ".hn.phone .hn-btn { width: 40px; height: 40px; }" +
+    ".hn.phone::before { display: none; }" +
+    ".hn.phone::after { content: ''; position: fixed; inset: 0; z-index: -1; background: rgba(20,17,16,.28); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .2s; }" +
+    ".hn.phone.open::after { opacity: 1; pointer-events: auto; }" +
+    ".hn.phone .hn-i { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 12px; }" +
+    ".hn.phone .hn-t { opacity: 1; background: none; border: 0; padding: 0; margin-top: 3px; font-size: 10px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }" +
     ".hn-btn { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; text-decoration: none; position: relative; z-index: 2; transition: transform .2s, background .2s; }" +
     ".hn:hover .hn-btn, .hn.open .hn-btn { transform: scale(1.06); }" +
     ".hn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%,-50%); border-radius: 50%; }" +   // hover area that covers the fan
@@ -82,10 +89,16 @@
     hn.querySelectorAll("img").forEach(function (im) { im.onerror = function () { var a = im.closest(".hn-i"); im.outerHTML = mono(a.querySelector(".hn-t").textContent); }; });
     document.body.appendChild(hn);
     place(hn);
-    var t = null;
-    hn.addEventListener("mouseenter", function () { clearTimeout(t); place(hn); hn.classList.add("open"); });
-    hn.addEventListener("mouseleave", function () { t = setTimeout(function () { hn.classList.remove("open"); }, 250); });
-    hn.addEventListener("focusin", function () { place(hn); hn.classList.add("open"); });
+    var t = null, touch = window.matchMedia && matchMedia("(hover: none)").matches;
+    // phones and tablets have no hover: the first tap opens the ring, a tap on the button again goes home
+    hn.addEventListener("mouseenter", function () { if (touch || finger) return; clearTimeout(t); place(hn); hn.classList.add("open"); });
+    hn.addEventListener("mouseleave", function () { if (touch || finger) return; t = setTimeout(function () { hn.classList.remove("open"); }, 250); });
+    var finger = false;   // was the last press a finger? (works even where the browser doesn't report "no hover")
+    hn.addEventListener("pointerdown", function (e) { finger = e.pointerType === "touch" || e.pointerType === "pen"; });
+    hn.querySelector(".hn-btn").addEventListener("click", function (e) { if ((touch || finger) && !hn.classList.contains("open")) { e.preventDefault(); place(hn); hn.classList.add("open"); } });
+    hn.addEventListener("click", function (e) { if (e.target === hn) hn.classList.remove("open"); });   // tap on the dimmed page closes it
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hn.classList.remove("open"); });
+    hn.addEventListener("focusin", function () { if (finger) return; place(hn); hn.classList.add("open"); });   // keyboard users
     hn.addEventListener("focusout", function (e) { if (!hn.contains(e.relatedTarget)) hn.classList.remove("open"); });
     window.addEventListener("resize", function () { place(hn); });
     if (window.ResizeObserver) new ResizeObserver(function () { place(hn); }).observe(top.parentElement, { box: "border-box" });   // page shown or hidden (budget setup)
@@ -98,13 +111,18 @@
     var top = document.querySelector("header.top"), wrap = top && top.parentElement;
     if (!wrap || !top.offsetParent) { hn.style.display = "none"; return; }   // e.g. the budget setup screen
     hn.style.display = "";
-    wrap.style.paddingLeft = "";
+    wrap.style.paddingLeft = ""; top.style.paddingLeft = "";
+    var phone = innerWidth < 760;   // no spare margin on a phone: the button sits beside the title and the ring opens over the page
+    hn.classList.toggle("phone", phone);
+    if (phone) top.style.paddingLeft = "52px";
     var cs = getComputedStyle(wrap), pad = parseFloat(cs.paddingLeft), left = wrap.getBoundingClientRect().left + pad;
-    if (left < GUTTER) { wrap.style.paddingLeft = (pad + GUTTER - left) + "px"; left = GUTTER; }
+    if (phone) left = innerWidth;
+    else if (left < GUTTER) { wrap.style.paddingLeft = (pad + GUTTER - left) + "px"; left = GUTTER; }
     var items = hn.querySelectorAll(".hn-i"), n = items.length; if (!n) return;
-    var rMax = Math.min(left - CX - LINE - 10, innerHeight - CX - 40, 215);   // ring and its line stay in the margin and on screen
-    var show = Math.max(1, Math.min(n, 1 + Math.floor(SPAN * rMax / MIN_SPACE)));
-    var R = Math.min(rMax, Math.max(95, SPACE * (show - 1) / SPAN));
+    var rMax = phone ? Math.min(innerWidth - 36 - LINE - 16, 230) : Math.min(left - CX - LINE - 10, innerHeight - CX - 40, 215);   // ring and its line stay in the margin and on screen
+    var sp = phone ? 62 : SPACE, msp = phone ? 58 : MIN_SPACE;   // a phone shows each name under its icon, so more room
+    var show = Math.max(1, Math.min(n, 1 + Math.floor(SPAN * rMax / msp)));
+    var R = Math.min(rMax, Math.max(phone ? 110 : 95, sp * (show - 1) / SPAN));
     items.forEach(function (el, k) {
       el.hidden = k >= show;
       var a = show === 1 ? Math.PI / 4 : A0 + (A1 - A0) * k / (show - 1);
