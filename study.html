@@ -278,7 +278,7 @@ dialog h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; c
     <label class="field" id="eDoneRow" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="eDone" style="accent-color:var(--accent)"> Done</label>
     <div class="actions">
       <button type="button" class="ghost danger" id="eDelete">Delete</button>
-      <div class="r"><button type="button" id="eCancel">Cancel</button><button id="eAnother" value="another">Save &amp; add another</button><button class="primary" value="save">Save</button></div>
+      <div class="r"><button type="button" id="eCancel">Cancel</button><button id="eAnother" value="another">Save &amp; add another</button><button class="primary" id="eSave" value="save">Save</button></div>
     </div>
   </form>
 </dialog>
@@ -702,6 +702,10 @@ $('entryForm').addEventListener('submit', ev => {
     Object.assign(e, { text: text || e.text, ...vals, date: vals.date || e.date, done: $('eDone').checked });
   }
   commit();
+});
+// Enter saves and closes (without this the browser would press the first button, "Save & add another")
+$('entryForm').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && !ev.isComposing && ev.target.matches('input:not([type=checkbox])')) { ev.preventDefault(); $('entryForm').requestSubmit($('eSave')); }
 });
 $('addBtn').onclick = () => openNew();
 $('eCancel').onclick = () => $('entryDlg').close();
