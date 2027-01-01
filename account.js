@@ -87,6 +87,10 @@
     ".wss .wss-thumb { width: 120px; height: 76px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2) center / cover no-repeat; flex: none; display: grid; place-items: center; color: var(--text-2); font-size: 12px; }",
     ".wss .wss-bgb { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }",
     ".wss .wss-note { font-size: 12px; color: var(--text-2); }",
+    ".wss .wss-link { display: flex; gap: 6px; margin-top: 10px; }",
+    ".wss .wss-link input[type=text] { max-width: none; }",
+    ".wss .wss-linkmsg { font-size: 12px; color: var(--text-2); margin-top: 6px; line-height: 1.4; }",
+    ".wss .wss-linkmsg.bad { color: var(--bad, #b3261e); }",
     ".wss .wss-foot { display: flex; justify-content: flex-end; margin-top: 22px; }"
   ].join("\n");
 
@@ -169,6 +173,36 @@
     img.onerror = function () { URL.revokeObjectURL(url); alert("That file isn't a picture this browser can open."); };
     img.src = url;
   }
+  // a picture from a web link: the link is saved (not the picture), so it's tiny and syncs everywhere
+  function linkMsg(t, bad) { var m = document.getElementById("wssBgMsg"); if (!m) return; m.hidden = !t; m.textContent = t; m.classList.toggle("bad", !!bad); }
+  function bgLinkFix(raw) {
+    var u; try { u = new URL(raw.trim()); } catch (e) { return { err: "That doesn't look like a web link. It should start with https://" }; }
+    if (!/^https?:$/.test(u.protocol)) return { err: "That doesn't look like a web link. It should start with https://" };
+    var h = u.hostname.replace(/^www\./, ""), m;
+    // Google Drive share link -> the picture itself (the file must be shared as "Anyone with the link")
+    if (h === "drive.google.com" && ((m = u.pathname.match(/\/file\/d\/([\w-]+)/)) || (m = [0, u.searchParams.get("id")])[1]))
+      return { url: "https://drive.google.com/thumbnail?id=" + encodeURIComponent(m[1]) + "&sz=w2560" };
+    // Google Photos share links open a page, not the picture
+    if (h === "photos.app.goo.gl" || h === "goo.gl" || (h === "photos.google.com" && !/\.(jpe?g|png|webp|gif)$/i.test(u.pathname)))
+      return { err: "That's a link to a Google Photos page, not the picture itself. Open the photo, right-click it (on a phone: press and hold) and choose “Copy image address”, then paste that here." };
+    return { url: u.href };
+  }
+  function useBgLink(raw) {
+    if (!raw.trim()) { document.getElementById("wssBgUrl").focus(); return; }
+    var r = bgLinkFix(raw);
+    if (r.err) return linkMsg(r.err, true);
+    var url = r.url.replace(/["\\\n\r]/g, encodeURIComponent);   // safe inside url("...")
+    linkMsg("Loading the picture…");
+    var img = new Image();
+    img.onload = function () {
+      try { localStorage.setItem(BG_KEY, url); localStorage.removeItem(BG_KEY + "-pos"); } catch (e) { return linkMsg("Couldn't save that link.", true); }
+      linkMsg(""); document.getElementById("wssBgLink").hidden = true; document.getElementById("wssBgUrl").value = "";
+      showBg(); if (window.wsBgChanged) window.wsBgChanged();
+      if (window.wsBgMove) { closeSettings(); window.wsBgMove(); }
+    };
+    img.onerror = function () { linkMsg("Couldn't load a picture from that link. Make sure it's a link to the picture itself (right-click the picture → “Copy image address”) and that it's shared publicly.", true); };
+    img.src = url;
+  }
   function closeSettings() { var d = document.getElementById("wss"); if (d && !d.hidden) { saveName(document.getElementById("wssName").value); d.hidden = true; } }
   function buildSettings() {
     if (!document.getElementById("wsaCss")) { var st = document.createElement("style"); st.id = "wsaCss"; st.textContent = css; document.head.appendChild(st); }
@@ -185,7 +219,9 @@
         '<div class="wss-sec"><h3>Appearance</h3>' +
         '<div class="wss-row"><span>Light or dark</span><span class="wss-seg" id="wssTheme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span></div></div>' +
         '<div class="wss-sec"><h3>Background picture</h3>' +
-        '<div class="wss-bg"><div class="wss-thumb" id="wssThumb"></div><div class="wss-bgb"><button type="button" class="wss-b" id="wssBgPick">Choose a picture</button><button type="button" class="wss-b" id="wssBgMove" hidden>Move picture</button><button type="button" class="wss-b" id="wssBgDel" hidden>Remove</button><span class="wss-note">Shows on your My Workspace home page.</span></div></div>' +
+        '<div class="wss-bg"><div class="wss-thumb" id="wssThumb"></div><div class="wss-bgb"><button type="button" class="wss-b" id="wssBgPick">Choose a picture</button><button type="button" class="wss-b" id="wssBgLinkBtn">Use a link</button><button type="button" class="wss-b" id="wssBgMove" hidden>Move picture</button><button type="button" class="wss-b" id="wssBgDel" hidden>Remove</button><span class="wss-note">Shows on your My Workspace home page.</span></div></div>' +
+        '<form class="wss-link" id="wssBgLink" hidden><input type="text" id="wssBgUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a picture link"><button class="wss-b primary" type="submit">Use</button></form>' +
+        '<div class="wss-linkmsg" id="wssBgMsg" hidden></div>' +
         '<input type="file" id="wssBgFile" accept="image/*" hidden></div>' +
         '<div class="wss-foot"><button type="button" class="wss-b primary" id="wssDone">Done</button></div>' +
       '</div>';
@@ -201,6 +237,11 @@
     document.getElementById("wssOut").addEventListener("click", signOut);
     document.getElementById("wssBgPick").addEventListener("click", function () { document.getElementById("wssBgFile").click(); });
     document.getElementById("wssBgFile").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (f) pickBg(f); });
+    document.getElementById("wssBgLinkBtn").addEventListener("click", function () {
+      var f = document.getElementById("wssBgLink"); f.hidden = !f.hidden; linkMsg("");
+      if (!f.hidden) document.getElementById("wssBgUrl").focus();
+    });
+    document.getElementById("wssBgLink").addEventListener("submit", function (e) { e.preventDefault(); useBgLink(document.getElementById("wssBgUrl").value); });
     document.getElementById("wssBgMove").addEventListener("click", function () { closeSettings(); window.wsBgMove(); });
     document.getElementById("wssBgDel").addEventListener("click", function () { try { localStorage.removeItem(BG_KEY); localStorage.removeItem(BG_KEY + "-pos"); } catch (e) {} showBg(); if (window.wsBgChanged) window.wsBgChanged(); });
   }
