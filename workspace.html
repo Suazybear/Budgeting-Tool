@@ -75,6 +75,7 @@ svg { flex: none; }
 .ap .mono { font-size: 22px; font-weight: 700; line-height: 1; color: var(--mc); }
 .ap.fin .sq { background: var(--fin); color: var(--fin-ink); border-color: transparent; }
 .ap.study .sq { background: var(--study); color: var(--study-ink); border-color: transparent; }
+.ap.gym .sq { background: #7f9a83; color: #fff; border-color: transparent; }
 .ap.add .sq { border-style: dashed; box-shadow: none; background: transparent; }
 .ap .ed { position: absolute; top: -6px; right: -2px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .ap:hover .ed, .ap .ed:focus { opacity: 1; }
@@ -194,7 +195,8 @@ html.has-bg .ap.add .sq { background: transparent; }
   var ICON_MATCH = { cal: /calendar/i, canvas: /canvas|instructure/i };
   var BUILTIN = [
     { id: "fin", name: "Finances", url: "index.html#home", icon: "budget", cls: "fin", builtin: true, f: "fav" },
-    { id: "study", name: "Study Plan", url: "study.html", icon: "study", cls: "study", builtin: true, f: "fav" }
+    { id: "study", name: "Study Plan", url: "study.html", icon: "study", cls: "study", builtin: true, f: "fav" },
+    { id: "gym", name: "Workouts", url: "workout.html", icon: "gym", cls: "gym", builtin: true, f: "fav" }
   ];
   function load() {
     var s = null;
@@ -210,7 +212,10 @@ html.has-bg .ap.add .sq { background: transparent; }
       links = add.concat(links);
     }
     // Finances and Study Plan are bookmarks too, so they can be moved; they can't be removed
-    BUILTIN.slice().reverse().forEach(function (b) { if (!links.some(function (l) { return l.id === b.id; })) links.unshift(Object.assign({}, b)); });
+    BUILTIN.slice().reverse().forEach(function (b) {   // a page added later (Workouts) goes at the end of Favorites, not the front
+      if (!links.some(function (l) { return l.id === b.id; })) { if (b.id === "gym") links.push(Object.assign({}, b)); else links.unshift(Object.assign({}, b)); }
+    });
+    links.forEach(function (l) { var b = BUILTIN.filter(function (x) { return x.id === l.id; })[0]; if (b) { l.url = b.url; l.icon = b.icon; l.cls = b.cls; l.builtin = true; l.name = l.name || b.name; } });   // built-in pages always keep their own icon and address
     var folders = Array.isArray(s.folders) ? s.folders.filter(function (f) { return f && f.id && f.name; }) : [];
     links.forEach(function (l) { if (l.f !== "fav" && !folders.some(function (f) { return f.id === l.f; })) l.f = "fav"; delete l.group; });
     return { v2: true, links: links, folders: folders, todos: Array.isArray(s.todos) ? s.todos.filter(function (t) { return t && t.text; }) : [] };
@@ -221,6 +226,7 @@ html.has-bg .ap.add .sq { background: transparent; }
   function ic(d, w) { return '<svg width="' + (w || 24) + '" height="' + (w || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
   var I = {
     budget: ic('<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 8h-6a4 4 0 0 0 0 8h6z"/>'),
+    gym: ic('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
     study: ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
     cal: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
     canvas: ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'),

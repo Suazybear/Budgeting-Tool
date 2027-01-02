@@ -6,19 +6,21 @@
   var I = {
     home: ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'),
     budget: ic('<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 8h-6a4 4 0 0 0 0 8h6z"/>'),
+    gym: ic('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
     study: ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
     cal: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
     canvas: ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>')
   };
   var BUILTIN = [
     { id: "fin", name: "Finances", url: "index.html#home", icon: "budget", cls: "fin", builtin: true },
-    { id: "study", name: "Study Plan", url: "study.html", icon: "study", cls: "study", builtin: true }
+    { id: "study", name: "Study Plan", url: "study.html", icon: "study", cls: "study", builtin: true },
+    { id: "gym", name: "Workouts", url: "workout.html", icon: "gym", cls: "gym", builtin: true }
   ];
   function favorites() {
     var s = null; try { s = JSON.parse(localStorage.getItem("my-workspace-v1")); } catch (e) {}
     var links = s && Array.isArray(s.links) ? s.links.filter(Boolean) : [];
     if (!s || !s.v2) links = [{ id: "cal", name: "Calendar", url: "https://calendar.google.com/", icon: "cal" }, { id: "canvas", name: "Canvas", url: "https://canvas.instructure.com/", icon: "canvas" }].concat(links);
-    BUILTIN.slice().reverse().forEach(function (b) { if (!links.some(function (l) { return l.id === b.id; })) links.unshift({ id: b.id, f: "fav" }); });
+    BUILTIN.slice().reverse().forEach(function (b) { if (!links.some(function (l) { return l.id === b.id; })) links[b.id === "gym" ? "push" : "unshift"]({ id: b.id, f: "fav" }); });
     return links.map(function (l) { var b = BUILTIN.filter(function (x) { return x.id === l.id; })[0]; return b ? Object.assign({}, l, b, { name: l.name || b.name }) : l; })
       .filter(function (l) { return l.url && (l.f || "fav") === "fav"; });
   }
@@ -63,6 +65,7 @@
     ".hn-i:hover { border-color: var(--accent); }" +
     ".hn.open .hn-i:hover { transform: translate(var(--x), var(--y)) scale(1.07); transition-delay: 0s; }" +
     ".hn-i.fin { background: var(--accent); color: var(--surface); border-color: transparent; }" +
+    ".hn-i.gym { background: #7f9a83; color: #fff; border-color: transparent; }" +
     ".hn-i.study { background: var(--text); color: var(--surface); border-color: transparent; }" +
     ".hn-i.here::after { content: ''; position: absolute; bottom: -6px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }" +
     ".hn-i > span:first-child { display: grid; place-items: center; line-height: 0; }" +   // keeps the logo dead center

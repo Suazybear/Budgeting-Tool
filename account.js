@@ -10,7 +10,7 @@
 
   // Saved items that follow your Google account (field name in the cloud → localStorage key).
   // The budget syncs itself; these ride along in the same private document, under "ls".
-  var SYNC = { ws: "my-workspace-v1", study: "study-planner-v1", theme: THEME_KEY, bg: BG_KEY, bgpos: BG_KEY + "-pos" };
+  var SYNC = { ws: "my-workspace-v1", study: "study-planner-v1", gym: "workout-tracker-v1", theme: THEME_KEY, bg: BG_KEY, bgpos: BG_KEY + "-pos" };
   var SYNC_META = "ws-cloud-sync";   // { uid, base: { name: { l, c } } }: fingerprints of what this browser last synced
   var byKey = {}, readKeys = {}, applying = false, onLocalChange = null;
   Object.keys(SYNC).forEach(function (n) { byKey[SYNC[n]] = n; });
